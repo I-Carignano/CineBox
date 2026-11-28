@@ -4,10 +4,17 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router";
 import { isAdminRole } from "../lib/roles";
+import { Avatar } from "./ui/Avatar";
 import { ChevronDownIcon } from "./ui/icons";
 
 interface UserMenuProps {
-  user: { name: string; image?: string | null; role?: string | null; username?: string | null };
+  user: {
+    name: string;
+    email?: string | null;
+    image?: string | null;
+    role?: string | null;
+    username?: string | null;
+  };
   onLogout: () => void;
 }
 
@@ -41,7 +48,6 @@ export const UserMenu = ({ user, onLogout }: UserMenuProps) => {
   }, [open]);
 
   const close = () => setOpen(false);
-  const initial = user.name.trim().charAt(0).toUpperCase() || "?";
 
   return (
     <div ref={containerRef} className="relative">
@@ -53,16 +59,7 @@ export const UserMenu = ({ user, onLogout }: UserMenuProps) => {
         onClick={() => setOpen((value) => !value)}
         className="flex items-center gap-1 rounded-full p-0.5 transition hover:bg-surface-2"
       >
-        {user.image ? (
-          <img src={user.image} alt="" className="size-9 rounded-full object-cover" />
-        ) : (
-          <span
-            aria-hidden="true"
-            className="flex size-9 items-center justify-center rounded-full bg-gold-soft font-display font-semibold text-gold"
-          >
-            {initial}
-          </span>
-        )}
+        <Avatar name={user.name} email={user.email} image={user.image} />
         <span className="sr-only">Menú de {user.name}</span>
         <ChevronDownIcon className="hidden size-4 text-muted sm:block" />
       </button>
@@ -72,9 +69,12 @@ export const UserMenu = ({ user, onLogout }: UserMenuProps) => {
           id={menuId}
           className="absolute right-0 z-40 mt-2 w-56 rounded-xl border border-border bg-surface p-1 shadow-lg"
         >
-          <div className="border-b border-border px-3 py-2">
-            <p className="truncate text-sm font-medium">{user.name}</p>
-            {user.username && <p className="truncate text-xs text-muted">@{user.username}</p>}
+          <div className="flex items-center gap-2 border-b border-border px-3 py-2">
+            <Avatar name={user.name} email={user.email} image={user.image} size="sm" />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium">{user.name}</p>
+              {user.username && <p className="truncate text-xs text-muted">@{user.username}</p>}
+            </div>
           </div>
           <ul className="pt-1">
             <li>

@@ -153,4 +153,4 @@ Cuerpo: nombre y apellido · link al repo · URL del front · usuarios de prueba
 | Trabajo individual | "Sí, obvio. Si cubrís los tres modelos con eso no hay problema." | Individual, con **3 modelos**: Títulos, Calificaciones y Listas, cada uno con CRUD completo |
 | La idea (tipo Letterboxd/Glynbox) | "Me parece que está correcto, mandale para adelante." | Aprobada. Incluye que el `user` escriba **solo sus propias** calificaciones y listas. El catálogo (Títulos) es solo del admin: el `user` recibe 403 ahí y sobre datos ajenos |
 | Commits directos a `main` del TP2 | "Si querés hacer un corte ahí para los siguientes avances, está bueno una PR. Así queda más profesional." | Mismo repo. **Corte en F0**: desde ahí, todo por PR. El README lo aclara |
-| Qué pesa | "Lo importante es la defensa." | Preparación del coloquio por modelo en F12 |
+| Qué pesa | "Lo importante es la defensa." | Preparación del coloquio por modelo en F13 |

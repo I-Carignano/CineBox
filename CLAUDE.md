@@ -67,7 +67,7 @@ Si una instrucción de Nacho contradice un requisito **obligatorio** de la consi
 - Front: la sesión sale **solo** de `useSession()`; los datos, de RTK Query; los formularios, de React Hook Form + Zod con `noValidate`. Axios con `baseURL: "/api"`.
 - UI: Tailwind v4 con los tokens de `docs/DISENO.md`, mobile-first, estados de carga, vacío y error en cada pantalla, accesible.
 
-## README final (F12): tiene que tener sí o sí
+## README final (F13): tiene que tener sí o sí
 
 1. Nombre y descripción funcional de CineBox.
 2. Integrantes y modelo a cargo (individual: Ignacio Carignano, los 3 modelos), con los campos y tipos de cada modelo.

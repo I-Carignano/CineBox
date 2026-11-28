@@ -14,7 +14,7 @@ Los tres tienen CRUD completo, panel de admin, vista pública, **baja lógica** 
 
 ### 1.1 `Title` → `/api/titulos` (catálogo de películas y series)
 
-Evoluciona el `Movie` del TP2 (`/api/peliculas` pasa a `/api/titulos` en F3, con migración de las 31 películas).
+Evoluciona el `Movie` del TP2 (`/api/peliculas` pasa a `/api/titulos` en F3, con migración de las 31 películas, que se corre solo en dev: DF30).
 
 | Campo | Tipo | Notas |
 |---|---|---|
@@ -75,7 +75,7 @@ Evoluciona el `Movie` del TP2 (`/api/peliculas` pasa a `/api/titulos` en F3, con
 
 ### 1.4 Colecciones de apoyo (no cuentan como modelo)
 
-- `Follow` (F11): `{ followerId, followedId, createdAt }`.
+- `Follow` (F12): `{ followerId, followedId, createdAt }`.
 - Puntos y nivel: **se calculan** a partir de Ratings y Lists (sin colección propia salvo que haga falta cachear).
 
 ## 2. Roles
@@ -121,7 +121,7 @@ Lo que la auditoría encontró y no estaba explícito en el plan. Lo ya cubierto
 - **F1 — baja lógica en todas las lecturas:** el filtro `active: true` va en el listado, en `QUERY` **y** en `GET /:id` (un inactivo da 404 en lo público); el admin necesita ver inactivos con un filtro propio.
 - **F1 — login con email vacío:** hoy muestra "El email no tiene un formato válido"; la consigna pide errores claros para **campos vacíos** → mensaje "El email es obligatorio" antes de validar el formato (login y registro).
 - **F8 — agente:** el repo del profe solo publicó la clase 14 (agente **sin memoria**: cada pregunta es independiente); la memoria es "clase 15" y todavía no está. El "historial de la conversación" de F8 depende de eso (o se resuelve mandando los últimos mensajes desde el front). `docs/SPEC.md` §2 dice "no se usa LangChain": se actualiza en F8.
-- **F12 — `.env.example`:** tiene `NODE_ENV`, que hoy el código no lee; documentarla o sacarla en la tabla de variables.
+- **F13 — `.env.example`:** tiene `NODE_ENV`, que hoy el código no lee; documentarla o sacarla en la tabla de variables.
 
 ### F1 — Obligatorios sobre lo existente ✅ (asegura el 4 con un modelo)
 - Películas **solo admin/superadmin** en escritura: quitar el permiso de `user`, `/mis-peliculas` y el filtro `mine`. `user` → 403. Ajustar el seed (las películas pasan a ser del admin).
@@ -139,13 +139,14 @@ Lo que la auditoría encontró y no estaba explícito en el plan. Lo ya cubierto
 - ✅ Componentes base en `components/ui/`: botón, chip, tarjeta, póster, estrellas con medias, carrusel horizontal, skeletons, estados vacío y error (el modal ya existía y tomó el tema en el PR 1).
 - **PRs:** `feat/f2-marca-y-tema`, `feat/f2-layout-responsive`, `feat/f2-login-pestanas`.
 
-### F3 — Títulos con TMDB 🔄 (modelo 1)
-- Migrar `Movie` → `Title` (`/api/titulos`), con script de migración de las 31 películas.
-- Cliente TMDB (token en `.env`), import de populares (películas y series, con elenco, directores, temporadas y plataformas AR), búsqueda bajo demanda con caché.
+### F3 — Títulos con TMDB ✅ (modelo 1)
+- Migrar `Movie` → `Title` (`/api/titulos`), con script de migración de las 31 películas (corrido solo en dev; en prod ya estaban importadas de TMDB: DF30).
+- Cliente TMDB (token en `.env`, idioma es-MX con respaldo en-US: DF29), import de populares (películas y series, con elenco, directores, temporadas y plataformas AR), búsqueda bajo demanda con caché.
 - Detalle de título: backdrop, datos, elenco, temporadas, dónde verla, promedio de la comunidad.
 - Crédito de TMDB en footer y README.
 - Admin: CRUD de títulos (alta manual, edición, baja lógica/física, "destacado").
-- **PRs:** `feat/f3-titulos-backend`, `feat/f3-tmdb-import`, `feat/f3-titulos-frontend`.
+- **PRs:** `feat/f3-titulos-backend` (#9), `feat/f3-tmdb-import` (#10), `feat/f3-titulos-frontend` (#11). Producción con ~2.500 títulos de TMDB.
+- El promedio de la comunidad en el detalle llega con las calificaciones (F4).
 
 ### F4 — Calificaciones ⏳ (modelo 2)
 - Backend `/api/calificaciones` con CRUD, validación, dueño, baja lógica/física y paginación.
@@ -165,6 +166,8 @@ Lo que la auditoría encontró y no estaba explícito en el plan. Lo ya cubierto
 ### F7 — Imágenes en Cloudflare R2 ⏳ (+1)
 - Bucket R2, subida desde el backend o con URL prefirmada; en Mongo **solo la URL**.
 - Usos: **foto de perfil** y **póster/backdrop** de títulos cargados por el admin. Validar tipo y tamaño.
+- **Foto de perfil subible** (DF32): subir, cambiar y quitar la foto desde el perfil; la URL va al `image` del usuario de Better Auth. El `Avatar` (DF33) ya muestra la foto si existe y cae a la inicial si no carga.
+- **Perfil estilo Glynbox** (DF32): encabezado con la foto grande, nombre, @usuario y datos del perfil, sobre el que F11 suma contadores, nivel y pestañas.
 - **PRs:** `feat/f7-r2-backend`, `feat/f7-r2-frontend`.
 
 ### F8 — Agente LLM ⏳ (+1)
@@ -173,26 +176,34 @@ Lo que la auditoría encontró y no estaba explícito en el plan. Lo ya cubierto
 - Burbuja flotante en el front con historial de la conversación; requiere sesión para las herramientas personales. Límite simple de uso.
 - **PRs:** `feat/f8-agente-backend`, `feat/f8-agente-frontend`.
 
-### F9 — Descubrir ⏳ (producto)
-- **Inicio:** carrusel de destacadas, Modo deslizar y ¿Qué veo hoy? (accesos), Recomendado para vos, Tendencias en CineBox (más calificados en 7 días), Populares (TMDB), Novedades de quienes seguís (F11).
+### F9 — Home estilo Glynbox ⏳ (producto, DF31)
+- **Sin sesión:** hero con el logo de CineBox grande y una descripción, "Cómo funciona" (calificá, armá listas, descubrí), **carrusel infinito de pósters en movimiento** (respeta `prefers-reduced-motion`), últimas reseñas de la comunidad (F4) y CTA a registrarse.
+- **Con sesión:** carrusel de **destacados** con backdrop grande (`featured`), **Para vos** (títulos de los géneros que el usuario calificó alto, ≥ 4), **Continuá donde lo dejaste** (su lista Para ver, F4), **Últimos estrenos** (TMDB `now_playing` para películas y `on_the_air` para series, región AR), **Tendencias** (TMDB `trending` semanal), **¿No sabés qué ver?** (link al agente, F8) y **Reseñas destacadas**.
+- Backend: endpoints auxiliares para estrenos y tendencias de TMDB (con caché del lado del servidor) y para "Para vos" y las últimas reseñas.
+- **Footer completo:** columnas Qué ver, Comunidad, Sobre CineBox, Plataformas (links), Géneros y Legal (Privacidad, **Términos**: página nueva), más la atribución de TMDB.
+- **Fuera de alcance:** guías / top 100, cumpleaños y actividad de amigos.
+- **PRs:** `feat/f9-home-backend`, `feat/f9-home-frontend`, `feat/f9-footer`.
+
+### F10 — Descubrir ⏳ (producto)
+- Los accesos a Modo deslizar y ¿Qué veo hoy? van en la home (F9).
 - **Modo deslizar:** un póster por vez con La vi / Me gusta / puntaje / Para ver / Pasar; texto corto que explique para qué sirve (calificar lo que ya viste para mejorar tus recomendaciones). Excluye lo ya calificado.
 - **¿Qué veo hoy?:** película o serie, con quién, qué ganas, cuánto tiempo → filtros de género y duración, excluye lo visto, resultados que se pueden ir pasando.
 - **Descubrir:** filtros por tipo, género, año, plataforma y orden.
 - **Recomendaciones** por contenido: puntaje por géneros, directores y actores de lo que calificaste alto (≥ 4) y penalización de lo que calificaste bajo.
-- **PRs:** `feat/f9-inicio`, `feat/f9-deslizar`, `feat/f9-que-veo-hoy`, `feat/f9-recomendaciones`.
+- **PRs:** `feat/f10-deslizar`, `feat/f10-que-veo-hoy`, `feat/f10-descubrir`, `feat/f10-recomendaciones`.
 
-### F10 — Perfil ⏳ (producto)
-- Perfil público `/u/:username`: avatar, nivel con barra de puntos, contadores (vistas, reseñas, seguidores, siguiendo), redes (Instagram, LinkedIn, Letterboxd).
+### F11 — Perfil ⏳ (producto)
+- Perfil público `/u/:username`: avatar (foto de F7 o inicial, DF33), nivel con barra de puntos, contadores (vistas, reseñas, seguidores, siguiendo), redes (Instagram, LinkedIn, Letterboxd).
 - Pestañas: Perfil (actividad reciente), Ya vi, Para ver, Me gusta, Listas, Reseñas, Estadísticas; vista en grilla o carrusel. **Sin favoritas fijadas.**
 - **Estadísticas** (aggregation pipelines): películas y series vistas, horas, vistas por mes, género, década, director y actor más vistos, mejor y peor calificada.
 - **Puntos y niveles:** calificar +1, reseña de 50+ caracteres +3, lista pública con 5+ títulos +2. Niveles: Espectador 0 · Aficionado 50 · Cinéfilo 150 · Crítico 350 · Experto 700 · Leyenda 1.500.
-- **PRs:** `feat/f10-perfil-publico`, `feat/f10-estadisticas`, `feat/f10-niveles`.
+- **PRs:** `feat/f11-perfil-publico`, `feat/f11-estadisticas`, `feat/f11-niveles`.
 
-### F11 — Comunidad ⏳ (extra, si hay tiempo)
+### F12 — Comunidad ⏳ (extra, si hay tiempo)
 - Seguir/dejar de seguir, buscar usuarios, feed de actividad de los que seguís, ranking por puntos.
-- **PRs:** `feat/f11-seguir`, `feat/f11-feed-y-ranking`.
+- **PRs:** `feat/f12-seguir`, `feat/f12-feed-y-ranking`.
 
-### F12 — Cierre y defensa ⏳
+### F13 — Cierre y defensa ⏳
 - Seed de los 3 modelos con datos de ejemplo en producción (la vista pública nunca vacía).
 - README profesional final (ver `CLAUDE.md`), `.env.example` completo, Swagger completo.
 - Checklist contra `CONSIGNA_FINAL.md` (requisito → dónde se cumple) en `docs/CHECKLIST_FINAL.md`.
@@ -208,10 +219,10 @@ Lo que la auditoría encontró y no estaba explícito en el plan. Lo ya cubierto
 | PRs con descripción, sin commits directos | F0 en adelante |
 | Baja lógica y física | F1 (películas), F3, F4, F5 |
 | Logout al inicio, redirecciones, errores de login | F1 |
-| README profesional | F1 (borrador) y F12 |
+| README profesional | F1 (borrador) y F13 |
 | 3 modelos con CRUD, admin y vista pública | F3, F4, F5 |
-| Datos de ejemplo en todos los modelos | F3–F5 (seed) y F12 |
-| Google · Paginación | ✅ TP2 (revalidar en F12) |
+| Datos de ejemplo en todos los modelos | F3–F5 (seed) y F13 |
+| Google · Paginación | ✅ TP2 (revalidar en F13) |
 | Panel de sesiones y permisos | F6 (+ lo del TP2) |
 | Swagger 2.0 | F6 |
 | Imágenes en R2 | F7 |

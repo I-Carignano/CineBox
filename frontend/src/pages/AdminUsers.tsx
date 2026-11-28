@@ -7,6 +7,7 @@
 // + el hook lib/user-management-guard.ts): acá solo se ocultan los botones y opciones que darían 403.
 import { useEffect, useState } from "react";
 import { ConfirmDialog } from "../components/ConfirmDialog";
+import { Avatar } from "../components/ui/Avatar";
 import { authClient, useSession } from "../lib/auth-client";
 import { authErrorMessage } from "../lib/auth-errors";
 import { ROLE_LABELS, roleLabel } from "../lib/roles";
@@ -17,6 +18,7 @@ type AdminUser = {
   name: string;
   username?: string | null;
   email: string;
+  image?: string | null;
   role?: string | null;
   banned?: boolean | null;
 };
@@ -238,7 +240,12 @@ export const AdminUsers = () => {
                   const canAct = canActOn(user);
                   return (
                     <tr key={user.id}>
-                      <td className="px-3 py-2">{user.username ? `@${user.username}` : "—"}</td>
+                      <td className="px-3 py-2">
+                        <span className="flex items-center gap-2">
+                          <Avatar name={user.name} email={user.email} image={user.image} size="sm" />
+                          {user.username ? `@${user.username}` : "—"}
+                        </span>
+                      </td>
                       <td className="px-3 py-2 font-medium">
                         {user.name}
                         {isSelf && (
