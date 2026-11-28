@@ -7,7 +7,7 @@
 import { useEffect, useState } from "react";
 import { authClient, useSession } from "../lib/auth-client";
 import { authErrorMessage } from "../lib/auth-errors";
-import { useGetAuthProvidersQuery } from "../store/moviesApi";
+import { useGetAuthProvidersQuery } from "../store/api";
 import { AddPasswordModal } from "./AddPasswordModal";
 import { ProviderIcon, SocialButton, type SocialProvider } from "./SocialButton";
 

@@ -25,9 +25,9 @@ interface NavItem {
   icon: ComponentType<{ className?: string }>;
 }
 
-// Inicio es el catálogo actual (/peliculas). El resto, por ahora, son páginas "Próximamente".
+// Inicio es el catálogo de títulos (/titulos). Descubrir, ¿Qué veo hoy? y Comunidad, por ahora, son "Próximamente".
 const TOP_ITEMS: NavItem[] = [
-  { to: "/peliculas", label: "Inicio", icon: HomeIcon },
+  { to: "/titulos", label: "Inicio", icon: HomeIcon },
   { to: "/descubrir", label: "Descubrir", icon: CompassIcon },
   { to: "/que-veo-hoy", label: "¿Qué veo hoy?", icon: SparklesIcon },
   { to: "/comunidad", label: "Comunidad", icon: UsersIcon },
@@ -35,7 +35,7 @@ const TOP_ITEMS: NavItem[] = [
 
 // Perfil sin sesión cae en ProtectedRoute: va a /login y después vuelve a /perfil.
 const BOTTOM_ITEMS: NavItem[] = [
-  { to: "/peliculas", label: "Inicio", icon: HomeIcon },
+  { to: "/titulos", label: "Inicio", icon: HomeIcon },
   { to: "/buscar", label: "Buscar", icon: SearchIcon },
   { to: "/que-veo-hoy", label: "Qué veo", icon: SparklesIcon },
   { to: "/comunidad", label: "Comunidad", icon: UsersIcon },
@@ -72,7 +72,7 @@ export const Layout = () => {
     window.location.replace("/");
   };
 
-  // Por ahora el buscador solo navega a /buscar?q=... (página "Próximamente" hasta F3).
+  // El buscador del header navega a la página de búsqueda (/buscar?q=...), que busca en el catálogo y en TMDB.
   const handleSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const q = query.trim();

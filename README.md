@@ -59,7 +59,7 @@ Modelo **`Title`** (F3): películas y series del catálogo, cargadas a mano por 
 | `active` / `deletedAt` | booleano / fecha o vacío | baja lógica, igual que en películas |
 | `createdAt` / `updatedAt` | fecha | automáticos |
 
-**Películas del TP2 (`Movie`, `/api/peliculas`, deprecado).** El modelo anterior sigue andando hasta que el front pase a `/api/titulos` (F3, PR 3). `npm run migrate:titulos` copia sus películas a `Title` (ver la sección 3). Sus campos:
+**Películas del TP2 (`Movie`, `/api/peliculas`, deprecado).** El modelo anterior sigue andando en el backend, pero el front ya no lo usa: desde F3 (PR 3) todo pasa por `/api/titulos`. `npm run migrate:titulos` copia sus películas a `Title` (ver la sección 3). Sus campos:
 
 | Campo | Tipo | Reglas |
 |---|---|---|
@@ -235,14 +235,17 @@ Base: `/api`. Respuestas de error con el formato `{ success: false, error: { mes
 
 Filtros de `/api/titulos`: `page`, `limit` (máximo 50), `search` (título o título original), `type` (`movie` o `series`), `genre`, `featured` (`true` o `false`), `sortBy` (`createdAt`, `title`, `releaseDate`, `tmdbRating`) y `sortOrder`. Solo para admin: `estado` (`activas`, `inactivas` o `todas`; por defecto `activas`; para cualquier otro rol se ignora). Un valor inválido de `estado` da 400. Misma convención que películas, incluida la baja física con `?permanente=true`.
 
-Las rutas de `/api/peliculas` (deprecadas) siguen igual hasta que el front use `/api/titulos`. Filtros: `page`, `limit` (máximo 50), `search` (título o director), `genre`, `available`, `minRating`, `sortBy` y `sortOrder`. Solo para admin: `estado` (`activas`, `inactivas` o `todas`; para cualquier otro rol se ignora).
+Las rutas de `/api/peliculas` (deprecadas) siguen en el backend, pero el front ya usa solo `/api/titulos` (F3); las direcciones viejas `/peliculas` y `/peliculas/:id` del front redirigen a `/titulos`. Filtros: `page`, `limit` (máximo 50), `search` (título o director), `genre`, `available`, `minRating`, `sortBy` y `sortOrder`. Solo para admin: `estado` (`activas`, `inactivas` o `todas`; para cualquier otro rol se ignora).
 
 ## 7. Funcionalidades
 
 - **Opcionales de la consigna ya implementados:** login con Google (y GitHub), paginación en backend y frontend, y panel de usuarios con cambio de roles (`/admin/usuarios`).
 - **Autenticación:** registro y login con validaciones y mensajes de error visibles; logout con vuelta al inicio; las rutas privadas sin sesión redirigen al login y, después de entrar, vuelven a donde se iba.
 - **Perfil:** nombre de usuario único, nombre y apellido editables, cuentas de GitHub y Google vinculables, y contraseña agregable a una cuenta social.
-- **Panel de administración** (`/admin`): ABM de películas con pestañas **Activas / Inactivas**. En Activas, "Editar" y "Dar de baja" (baja lógica); en Inactivas, "Restaurar" y "Eliminar definitivamente" (baja física). Cada baja tiene su propio modal de confirmación con Cancelar y Confirmar. Los cambios se reflejan solos en el catálogo público: una película dada de baja desaparece y su dirección muestra el 404 de la app.
+- **Catálogo** (`/titulos`): películas y series para calificar, con carrusel de destacados, pestañas Todo / Películas / Series, filtro por género, orden y paginación.
+- **Detalle** (`/titulos/:id`): fondo con degradado, póster, datos, sinopsis, dirección o creadores, elenco, temporadas (series) y dónde verla en Argentina (plataformas con suscripción, según TMDB).
+- **Búsqueda** (`/buscar`): primero lo que ya está en CineBox y abajo "Más resultados en TMDB"; abrir un resultado de TMDB lo suma al catálogo y lleva a su detalle.
+- **Panel de administración** (`/admin`): ABM de títulos con pestañas **Activas / Inactivas / Todas**, búsqueda y filtros, alta manual, edición, destacar con un clic e "Importar de TMDB" (cantidades de películas y series, con resumen). En títulos activos, "Editar" y "Dar de baja" (baja lógica); en inactivos, "Restaurar" y "Eliminar definitivamente" (baja física). Cada baja tiene su propio modal de confirmación con Cancelar y Confirmar. Los cambios se reflejan solos en el catálogo público: un título dado de baja desaparece y su dirección muestra el 404 de la app.
 - Método `QUERY` además del GET para el listado, y página de privacidad (`/privacidad`).
 
 ## 8. Deploy
@@ -268,5 +271,7 @@ Dos servicios de Render sobre este repositorio: el backend como **Web Service** 
 - Historia del TP2 en [`docs/tp2/`](docs/tp2/).
 
 ## 11. Créditos
+
+<a href="https://www.themoviedb.org/"><img src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="TMDB" height="16"></a>
 
 This product uses the TMDB API but is not endorsed or certified by TMDB. Datos e imágenes de películas y series: [The Movie Database (TMDB)](https://www.themoviedb.org/).

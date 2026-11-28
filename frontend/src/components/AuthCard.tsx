@@ -65,7 +65,7 @@ export const AuthCard = ({ active, socialCallbackURL, children }: AuthCardProps)
   return (
     <div className="flex min-h-screen flex-col">
       <main className="flex flex-1 flex-col items-center justify-center gap-5 px-4 py-8">
-        <Link to="/peliculas" className="rounded">
+        <Link to="/titulos" className="rounded">
           <img
             src="/brand/logo-cinebox-dark-bg.png"
             alt="CineBox"
@@ -127,7 +127,7 @@ export const AuthCard = ({ active, socialCallbackURL, children }: AuthCardProps)
           ))}
 
           <p className="mt-5 text-center text-sm">
-            <Link to="/peliculas" className="text-muted underline hover:text-text">
+            <Link to="/titulos" className="text-muted underline hover:text-text">
               Volver al catálogo
             </Link>
           </p>

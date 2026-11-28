@@ -2,14 +2,14 @@
 // La sesión no vive acá: la maneja useSession() de Better Auth (ver lib/auth-client.ts).
 import { configureStore } from "@reduxjs/toolkit";
 import { useDispatch, useSelector } from "react-redux";
-import { moviesApi } from "./moviesApi";
+import { cineboxApi } from "./api";
 
 export const store = configureStore({
   reducer: {
-    [moviesApi.reducerPath]: moviesApi.reducer, // state.moviesApi -> caché de RTK Query
+    [cineboxApi.reducerPath]: cineboxApi.reducer, // state.cineboxApi -> caché de RTK Query
   },
   // El middleware de RTK Query maneja la caché, el refetch y la invalidación por tags.
-  middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(moviesApi.middleware),
+  middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(cineboxApi.middleware),
 });
 
 export type RootState = ReturnType<typeof store.getState>;

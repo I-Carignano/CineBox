@@ -35,7 +35,7 @@ export const CompleteProfile = () => {
   }
   // isSubmitting: justo después de guardar la sesión ya trae el username, pero todavía hay que navegar.
   if (session.user.username && !isSubmitting) {
-    return <Navigate to="/peliculas" replace />;
+    return <Navigate to="/titulos" replace />;
   }
 
   const onSubmit = async ({ username, firstName, lastName }: ProfileFormValues) => {
@@ -60,7 +60,7 @@ export const CompleteProfile = () => {
     }
     // Recarga completa (como el logout): así la sesión se vuelve a pedir ya con el username y el
     // ProfileGate no lo manda de vuelta acá con datos viejos.
-    window.location.replace("/peliculas");
+    window.location.replace("/titulos");
   };
 
   const handleLogout = async () => {

@@ -1,36 +1,35 @@
-// Confirmaciones de baja de una película (DF27), sobre ConfirmDialog. Son dos modales distintos a propósito,
+// Confirmaciones de baja de un título (DF27), sobre ConfirmDialog. Son dos modales distintos a propósito,
 // para que nunca se confunda una baja que se puede deshacer con una que no:
 //   "soft"      → baja lógica (botón ámbar): se oculta del catálogo y se puede restaurar desde Inactivas.
 //   "permanent" → baja física (botón rojo): se borra de la base para siempre.
-import { formatAuthor, formatDate, formatDateTime } from "../lib/format";
-import { GENRE_LABELS } from "../lib/movies";
-import type { Movie } from "../types/movie";
+import { formatDateTime, formatYear } from "../lib/format";
+import { TYPE_LABELS } from "../lib/titles";
+import type { Title } from "../types/title";
 import { ConfirmDialog } from "./ConfirmDialog";
 
-export type MovieDeleteMode = "soft" | "permanent";
+export type TitleDeleteMode = "soft" | "permanent";
 
-interface MovieDeleteDialogProps {
-  mode: MovieDeleteMode;
-  movie: Movie;
+interface TitleDeleteDialogProps {
+  mode: TitleDeleteMode;
+  title: Title;
   busy: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }
 
-export const MovieDeleteDialog = ({ mode, movie, busy, onConfirm, onCancel }: MovieDeleteDialogProps) => {
+export const TitleDeleteDialog = ({ mode, title, busy, onConfirm, onCancel }: TitleDeleteDialogProps) => {
   const summary = [
-    { label: "Título", value: movie.title },
-    { label: "Director", value: movie.director },
-    { label: "Género", value: GENRE_LABELS[movie.genre] },
-    { label: "Estreno", value: formatDate(movie.releaseDate) },
-    { label: "Autor", value: formatAuthor(movie.author) },
+    { label: "Título", value: title.title },
+    { label: "Tipo", value: TYPE_LABELS[title.type] },
+    { label: "Año", value: title.releaseDate ? formatYear(title.releaseDate) : "—" },
+    { label: "Origen", value: title.source === "tmdb" ? `TMDB (#${title.tmdbId})` : "Alta manual" },
   ];
 
   if (mode === "soft") {
     return (
       <ConfirmDialog
-        title="Dar de baja la película"
-        message="La película se ocultará del catálogo público. Podés restaurarla desde Inactivas."
+        title="Dar de baja el título"
+        message="El título se ocultará del catálogo público. Podés restaurarlo desde Inactivas."
         summary={summary}
         confirmLabel="Sí, dar de baja"
         busyLabel="Dando de baja..."
@@ -47,8 +46,8 @@ export const MovieDeleteDialog = ({ mode, movie, busy, onConfirm, onCancel }: Mo
       title="Eliminar definitivamente"
       message="Se eliminará definitivamente. Esta acción no se puede deshacer."
       summary={
-        movie.deletedAt
-          ? [...summary, { label: "Dada de baja", value: formatDateTime(movie.deletedAt) }]
+        title.deletedAt
+          ? [...summary, { label: "Dado de baja", value: formatDateTime(title.deletedAt) }]
           : summary
       }
       confirmLabel="Sí, eliminar definitivamente"

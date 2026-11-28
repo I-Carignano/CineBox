@@ -1,4 +1,4 @@
-// Contenedor de las pantallas de administración: pestañas Películas / Usuarios y <Outlet /> para la que toque.
+// Contenedor de las pantallas de administración: pestañas Títulos / Usuarios y <Outlet /> para la que toque.
 import { NavLink, Outlet } from "react-router";
 
 const tabClass = ({ isActive }: { isActive: boolean }) =>
@@ -12,7 +12,7 @@ export const AdminLayout = () => {
       <nav aria-label="Administración" className="flex gap-1 border-b border-border">
         {/* end: "/admin" no debe quedar activa cuando se está en "/admin/usuarios" */}
         <NavLink to="/admin" end className={tabClass}>
-          Películas
+          Títulos
         </NavLink>
         <NavLink to="/admin/usuarios" className={tabClass}>
           Usuarios

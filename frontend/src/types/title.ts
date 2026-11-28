@@ -1,0 +1,116 @@
+// Misma forma que ITitle en el backend (backend/src/models/Title.ts). El JSON no trae tipos: los declaramos a mano.
+import type { Genre, SortField, SortOrder, TitleStatus, TitleType } from "../lib/titles";
+
+export interface CastMember {
+  name: string;
+  character?: string;
+}
+
+export interface Season {
+  number: number;
+  name?: string;
+  episodeCount?: number;
+  airDate?: string; // ISO completo
+}
+
+export interface Provider {
+  name: string;
+  logoUrl?: string;
+}
+
+export interface Title {
+  _id: string;
+  type: TitleType;
+  title: string;
+  originalTitle?: string;
+  overview?: string;
+  releaseDate?: string; // ISO completo: "1999-03-31T00:00:00.000Z" (series: primer episodio)
+  runtimeMinutes?: number; // series: duración media del episodio
+  genres: Genre[];
+  directors: string[]; // series: creadores
+  cast: CastMember[];
+  posterUrl?: string;
+  backdropUrl?: string;
+  tmdbId: number | null; // null en las altas manuales
+  tmdbRating?: number; // 0–10
+  seasons: Season[];
+  providersAR: Provider[];
+  source: "tmdb" | "manual";
+  featured: boolean;
+  // Baja lógica (DF27): active=false + fecha. Lo público nunca ve inactivos; el admin sí.
+  active: boolean;
+  deletedAt: string | null;
+  createdBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// Body de POST y PUT /api/titulos (sin active, deletedAt ni createdBy: los maneja el servidor).
+export interface TitlePayload {
+  type: TitleType;
+  title: string;
+  originalTitle?: string;
+  overview?: string;
+  releaseDate?: string; // AAAA-MM-DD
+  runtimeMinutes?: number;
+  genres: Genre[];
+  directors: string[];
+  cast: CastMember[];
+  posterUrl?: string;
+  backdropUrl?: string;
+  tmdbId?: number | null;
+  tmdbRating?: number;
+  seasons: { number: number; name?: string; episodeCount?: number; airDate?: string }[];
+  providersAR: Provider[];
+  source?: "tmdb" | "manual";
+  featured: boolean;
+}
+
+// Envelope de los listados paginados del backend: { data, meta }.
+export interface Paginated<T> {
+  data: T[];
+  meta: { total: number; page: number; limit: number; totalPages: number };
+}
+
+// Query params de GET /api/titulos (SPEC §4).
+export interface TitleFilters {
+  page: number;
+  limit: number;
+  search?: string;
+  type?: TitleType;
+  genre?: Genre;
+  featured?: boolean;
+  sortBy: SortField;
+  sortOrder: SortOrder;
+  estado?: TitleStatus;
+}
+
+// Resultado de GET /api/tmdb/buscar: localId es el _id si ya está en el catálogo (y activo).
+export interface TmdbSearchResult {
+  type: TitleType;
+  tmdbId: number;
+  title: string;
+  originalTitle: string | null;
+  overview: string | null;
+  releaseDate: string | null; // "AAAA-MM-DD"
+  posterUrl: string | null;
+  tmdbRating: number | null;
+  localId: string | null;
+}
+
+export interface TmdbSearchParams {
+  q: string;
+  type: TitleType | "all";
+  page: number;
+}
+
+// Respuesta de POST /api/tmdb/importar.
+export interface ImportSummary {
+  requested: { movies: number; series: number };
+  found: { movies: number; series: number };
+  created: number;
+  updated: number;
+  skipped: number;
+  failed: number;
+  seconds: number;
+}

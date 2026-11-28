@@ -12,10 +12,10 @@ export const Auth = () => {
 
   // Si venía de una ruta protegida (ProtectedRoute manda `from` en el state), el login vuelve ahí;
   // si no, al catálogo. El state se conserva al cambiar de pestaña.
-  const from = (location.state as { from?: Location } | null)?.from?.pathname ?? "/peliculas";
+  const from = (location.state as { from?: Location } | null)?.from?.pathname ?? "/titulos";
 
   return (
-    <AuthCard active={active} socialCallbackURL={active === "login" ? from : "/peliculas"}>
+    <AuthCard active={active} socialCallbackURL={active === "login" ? from : "/titulos"}>
       {active === "login" ? <LoginForm from={from} /> : <RegisterForm />}
     </AuthCard>
   );
