@@ -139,7 +139,7 @@ Lo que la auditoría encontró y no estaba explícito en el plan. Lo ya cubierto
 - ✅ Componentes base en `components/ui/`: botón, chip, tarjeta, póster, estrellas con medias, carrusel horizontal, skeletons, estados vacío y error (el modal ya existía y tomó el tema en el PR 1).
 - **PRs:** `feat/f2-marca-y-tema`, `feat/f2-layout-responsive`, `feat/f2-login-pestanas`.
 
-### F3 — Títulos con TMDB ⏳ (modelo 1)
+### F3 — Títulos con TMDB 🔄 (modelo 1)
 - Migrar `Movie` → `Title` (`/api/titulos`), con script de migración de las 31 películas.
 - Cliente TMDB (token en `.env`), import de populares (películas y series, con elenco, directores, temporadas y plataformas AR), búsqueda bajo demanda con caché.
 - Detalle de título: backdrop, datos, elenco, temporadas, dónde verla, promedio de la comunidad.

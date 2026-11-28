@@ -68,6 +68,44 @@ Tipos usados: texto, número, fecha, booleano y enum. La consigna pide mínimo 3
 **Sin defaults en Zod:** en Zod 4 un `.default()` se aplica también dentro de `.partial()`, y un PATCH `{ title }` pisaría `available` con `true`. Por eso `createMovieSchema` no lleva ningún `.default()`; el default de `available` vive en el modelo de Mongoose (`default: true`).
 Zod es **estricto**: un campo desconocido como `createdBy` en el body se rechaza con 400 (`z.strictObject`).
 
+## 3b. Entidad `Title`, expuesta como recurso `/api/titulos` (F3)
+
+Reemplaza a `Movie`: películas y series. Código en `models/Title.ts`, `schemas/title.schema.ts`, `services/titles.service.ts`, `controllers/titles.controller.ts` y `routes/titles.routes.ts`, con las mismas capas y el mismo estilo que películas.
+
+| Campo | Tipo Mongoose | Zod (crear) | Reglas |
+|---|---|---|---|
+| `type` | String (enum) | `z.enum(["movie","series"])` | requerido |
+| `title` | String | `z.string().trim().min(1).max(200)` | requerido |
+| `originalTitle` | String | `max(200).optional()` | opcional |
+| `overview` | String | `max(5000).optional()` | opcional (sinopsis) |
+| `releaseDate` | Date | `z.iso.date().optional()` | opcional |
+| `runtimeMinutes` | Number | `int().min(1).max(1000).optional()` | opcional |
+| `genres` | [String] (enum) | `z.array(z.enum(TITLE_GENRES)).max(10)` | default `[]` |
+| `directors` | [String] | `max(20)` | default `[]` |
+| `cast` | [{ `name`, `character` }] | strict, `max(20)` | default `[]` |
+| `posterUrl` / `backdropUrl` | String | `z.url().optional()` | opcionales |
+| `tmdbId` | Number \| null | `int().positive().nullable().optional()` | default `null` (alta manual) |
+| `tmdbRating` | Number | `min(0).max(10).optional()` | informativo |
+| `seasons` | [{ `number`, `name`, `episodeCount`, `airDate` }] | strict, `max(100)` | default `[]`; **solo series** (400 "Las temporadas son solo para series") |
+| `providersAR` | [{ `name`, `logoUrl` }] | strict, `max(30)` | default `[]` |
+| `source` | String (enum) | `z.enum(["tmdb","manual"]).optional()` | default `manual` en el modelo |
+| `featured` | Boolean (indexado) | `z.boolean().optional()` | default `false` en el modelo |
+| `active` / `deletedAt` | Boolean (indexado) / Date \| null | **no vienen en el body** | baja lógica, igual que `Movie` (DF27) |
+| `createdBy` | String \| null (indexado) | **no viene en el body** | `req.user.id` del admin que lo crea |
+| `createdAt` / `updatedAt` | Date | — | `timestamps: true` |
+
+`TITLE_GENRES = ["accion", "animacion", "aventura", "belico", "ciencia_ficcion", "comedia", "crimen", "documental", "drama", "familia", "fantasia", "historia", "infantil", "misterio", "musica", "reality", "romance", "suspenso", "terror", "western"]`: incluye los 11 de `GENRES`, así la migración copia el género tal cual.
+
+**No existe `available`:** el "disponible" de `Movie` no se migra ni se expone (todo título es del catálogo para calificar). Mandarlo en el body da 400 "Campo no permitido".
+
+**Índices:** único parcial `{ type: 1, tmdbId: 1 }` con `partialFilterExpression: { tmdbId: { $type: "number" } }` (varios títulos manuales con `tmdbId: null` no chocan) y de texto sobre `title` + `originalTitle` (`default_language: "none"`). El buscador usa regex escapada (para encontrar palabras a medias); el índice de texto queda para el import de TMDB. Un `tmdbId` repetido se responde **400** "Ya existe un título con ese id de TMDB" (el service lo revisa antes de guardar; no se usa 409).
+
+**Schemas:** `createTitleSchema` (POST y PUT, strict, sin `.default()`), `updateTitleSchema` (`.partial()` + al menos un campo; en el PATCH, que las temporadas sean de una serie se revisa en el controller combinando con el `type` guardado), `listTitlesQuerySchema` y `deleteTitleQuerySchema`.
+
+**Migración (`npm run migrate:titulos`, `backend/scripts/migrar-peliculas-a-titulos.ts`):** copia cada `Movie` a `Title` con el **mismo `_id`** (así es idempotente: si el `_id` ya existe se saltea), `type: "movie"`, `source: "manual"`, `tmdbId: null`. Mapeo: `synopsis` → `overview`, `durationMinutes` → `runtimeMinutes`, `genre` → `genres: [genre]`, `director` → `directors: [director]`, `rating` → `tmdbRating`; conserva `posterUrl`, `releaseDate`, `createdBy`, `active`/`deletedAt` y las fechas. `available` no se copia. No borra la colección de películas. Log: `películas encontradas: N · migradas: X · salteadas (ya estaban): Y`.
+
+**`/api/peliculas` queda deprecado:** sigue funcionando igual (§3 y §4) hasta que el front use `/api/titulos` (F3, PR 3); después se saca.
+
 ## 4. API
 
 Base: `/api`. Las rutas de la entidad cuelgan de `/api/peliculas` (como pide la consigna, **sin `/v1`**). Better Auth ocupa `/api/auth/*`.
@@ -85,6 +123,14 @@ Base: `/api`. Las rutas de la entidad cuelgan de `/api/peliculas` (como pide la 
 | DELETE | `/api/peliculas/:id` | admin o superadmin | **Baja lógica:** 200 con la película (`active: false`, `deletedAt`). Idempotente: si ya estaba inactiva, 200 sin cambios | 400 id mal formado, 401, 403 (`user`), 404 |
 | DELETE | `/api/peliculas/:id?permanente=true` | admin o superadmin | **Baja física:** 204 sin body (activa o inactiva) | 400 (id o `permanente` distinto de `true`/`false`), 401, 403, 404 |
 | PATCH | `/api/peliculas/:id/restaurar` | admin o superadmin | 200 con la película (`active: true`, `deletedAt: null`). Idempotente sobre una activa | 400, 401, 403, 404 |
+| GET | `/api/titulos` | Público (solo activos; el admin puede pedir `estado`) | 200 `{ data, meta }` | 400 query inválida |
+| GET | `/api/titulos/:id` | Público (el admin ve también los inactivos) | 200 título | 400 id mal formado, 404 no existe **o está inactivo** (salvo para admin) |
+| POST | `/api/titulos` | admin o superadmin | 201 título creado (`createdBy` = el admin) | 400 Zod o `tmdbId` repetido, 401, 403 (`user`) |
+| PUT | `/api/titulos/:id` | admin o superadmin | 200 (reemplazo completo: lo opcional que no venga vuelve a su default; no toca `active`, `deletedAt` ni `createdBy`) | 400, 401, 403, 404 |
+| PATCH | `/api/titulos/:id` | admin o superadmin | 200 (parcial; `{ featured }` destaca o quita el destacado) | 400, 401, 403, 404 |
+| DELETE | `/api/titulos/:id` | admin o superadmin | **Baja lógica:** 200 con el título (`active: false`, `deletedAt`). Idempotente | 400, 401, 403, 404 |
+| DELETE | `/api/titulos/:id?permanente=true` | admin o superadmin | **Baja física:** 204 sin body | 400 (id o `permanente` distinto de `true`/`false`), 401, 403, 404 |
+| PATCH | `/api/titulos/:id/restaurar` | admin o superadmin | 200 con el título (`active: true`, `deletedAt: null`). Idempotente | 400, 401, 403, 404 |
 | GET | `/api/auth/ok` | — | 200 `{ ok: true }` (healthcheck de Better Auth) | — |
 | POST | `/api/perfil/contrasena` | Logueado (cualquier rol) | 204 sin body. Body `{ newPassword }` (8 a 128 caracteres): agrega la cuenta de email y contraseña ("credential") al usuario logueado con `auth.api.setPassword`, para que quien entró con GitHub/Google pueda entrar también con su email | 400 Zod, 400 "Tu cuenta ya tiene email y contraseña" (ya tiene cuenta credential), 401 |
 | GET | `/api/config` | Público | 200 `{ googleEnabled }` (el front lo usa para mostrar u ocultar el botón de Google, porque no tiene `.env`) | — |
@@ -110,6 +156,8 @@ GET y QUERY: el **GET con query params es el obligatorio** (consigna) y es el qu
 | `estado` | `activas` / `inactivas` / `todas` | `activas` | Solo para admin y superadmin (la ruta lee la sesión con `optionalAuth`). Sin sesión o con `user` se ignora y se ven las activas. Un valor fuera de la lista da 400. En QUERY va en el body |
 
 `mine` (filtro del TP2) **ya no existe** (F1): el schema no es estricto, así que `?mine=true` se ignora (200 con el listado completo, sin 400). `createdBy` no se usa como filtro ni como permiso.
+
+**Query params de `GET /api/titulos`:** `page` (default 1), `limit` (1–50, default 12), `search` (1–100; regex escapada sobre `title` y `originalTitle`), `type` (`movie` / `series`), `genre` (uno de `TITLE_GENRES`; "contiene"), `featured` (`"true"` / `"false"`), `sortBy` (`createdAt`, `title`, `releaseDate`, `tmdbRating`; default `createdAt`, con `_id` de desempate), `sortOrder` (default `desc`) y `estado` (`activas` / `inactivas` / `todas`, sin default en el schema: el service usa `activas`; `inactivas` y `todas` solo para admin y superadmin, para el resto se ignora y se ven las activas; un valor fuera de la lista da 400 para cualquier rol). Misma convención que películas (`estado` y `?permanente=true`). Schema no estricto: un parámetro desconocido se ignora.
 
 **Express 5:** `req.query` es un getter de solo lectura. **No se puede reasignar.** `validateQuery` guarda el resultado en `res.locals.query`, y el controller lo lee de ahí.
 
@@ -270,6 +318,8 @@ GITHUB_CLIENT_SECRET=
 # Opcional: Google OAuth (si estan vacias, el login con Google se desactiva)
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
+# TMDB: "API Read Access Token" (v4). Solo backend; lo usa el import de F3 (todavía no se lee)
+TMDB_TOKEN=
 # Solo para npm run seed (usuarios de prueba)
 SEED_ADMIN_EMAIL=
 SEED_ADMIN_PASSWORD=
@@ -289,6 +339,8 @@ El frontend **no tiene `.env`**: no le hace falta ninguna variable.
 2. Al superadmin y al admin les pone `role` directo en la colección `user` (y los reactiva si estaban dados de baja).
 3. **Películas (F12b):** el seed trae 31 películas de ejemplo. Por cada una, si **no existe** una con ese título se inserta con `createdBy` = id del admin del seed; si ya existe, no se inserta de nuevo (re-ejecutable, sin duplicar). Las películas que cargaron los usuarios no se tocan. Antes decidía por "colección vacía"; ahora es por título, así se pueden sumar películas nuevas al seed sin vaciar nada.
 4. **Pósters:** cada película del seed trae `posterUrl` (de `image.tmdb.org/t/p/w500/...`; solo algunas de Wikimedia). A las que ya existen, el seed les sincroniza el `posterUrl` buscándolas por **título** y solo si es distinto (`updateOne({ title, posterUrl: { $ne: posterUrl } }, { $set: { posterUrl } })`: no modifica nada más, ni `updatedAt`, en una segunda corrida). Las 31 tienen póster. El log final es `películas nuevas: N, pósters actualizados: M` (segunda corrida: 0 y 0).
+
+5. **Títulos (F3):** si la colección de `Title` está **vacía**, inserta 5 títulos de ejemplo (`source: "tmdb"` con su `tmdbId` real, así el import de TMDB los actualiza en vez de duplicarlos): Breaking Bad y Dark (series, con temporadas), Oppenheimer, Parásitos y Relatos salvajes (películas); dos destacados. Si ya hay títulos, no toca nada.
 
 Flujo: se prueba todo contra la base de **dev**. Cuando el deploy está listo, se corre **una vez contra la de producción** para que los usuarios de prueba existan de verdad en Render:
 
