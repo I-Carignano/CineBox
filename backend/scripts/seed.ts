@@ -1,5 +1,6 @@
 // Seed (npm run seed): crea los usuarios de prueba (superadmin, admin y user), las películas de ejemplo y, si la
-// colección de títulos está vacía, unos títulos de ejemplo (películas y series).
+// colección de títulos está vacía, unos títulos de ejemplo (películas y series). Si la de calificaciones está
+// vacía, agrega calificaciones de ejemplo de admin y user sobre los títulos mejor puntuados.
 // Se puede correr varias veces sin duplicar: a los usuarios que ya existen les actualiza username/nombre/apellido,
 // y por cada película del seed, si no hay una con ese título la inserta (createdBy = el admin del seed) y, si ya
 // existe, solo le sincroniza el póster. El catálogo es del admin (DF08): todas las películas del seed se crean a su
@@ -12,6 +13,7 @@ import { auth } from "../src/lib/auth.js";
 import { connectMongoDB } from "../src/config/db.js";
 import Movie, { IMovie } from "../src/models/Movie.js";
 import Title, { ITitle } from "../src/models/Title.js";
+import Rating, { IRating } from "../src/models/Rating.js";
 
 function requireEnv(name: string): string {
   const value = process.env[name];
@@ -187,7 +189,7 @@ async function seed(): Promise<void> {
     email: adminEmail,
     password: adminPassword,
   });
-  await ensureUser({
+  const userId = await ensureUser({
     username: "usuario",
     firstName: "Usuario",
     lastName: "Prueba",
@@ -241,6 +243,48 @@ async function seed(): Promise<void> {
   } else {
     console.log("[seed] ya hay títulos: no se agregan los de ejemplo");
   }
+
+  await seedRatings(adminId, userId);
+}
+
+const daysAgo = (days: number): Date => new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+
+type SeedRating = Omit<IRating, "active" | "deletedAt">;
+
+// Calificaciones de ejemplo (F4): solo si la colección está vacía, para que la vista pública no arranque sin
+// reseñas. Usa los títulos activos mejor puntuados que haya (en dev y en prod el catálogo sale de TMDB) y,
+// si hay una serie con temporada 1, una calificación de temporada (DF07).
+async function seedRatings(adminId: string, userId: string): Promise<void> {
+  if ((await Rating.estimatedDocumentCount()) > 0) {
+    console.log("[seed] ya hay calificaciones: no se agregan las de ejemplo");
+    return;
+  }
+
+  const titles = await Title.find({ active: { $ne: false } }).sort({ tmdbRating: -1, _id: 1 }).limit(5);
+  if (titles.length < 5) {
+    console.log("[seed] hacen falta al menos 5 títulos activos para las calificaciones de ejemplo");
+    return;
+  }
+  const [first, second, third, fourth, fifth] = titles.map((title) => title._id);
+  const base = { season: null, hasSpoilers: false, liked: false, watchlist: false, watched: false, watchedAt: null };
+
+  const ratings: SeedRating[] = [
+    { ...base, userId: adminId, titleId: first, score: 5, watched: true, liked: true, watchedAt: daysAgo(20), review: "Una obra maestra. Cada vez que la vuelvo a ver encuentro algo nuevo: actuaciones enormes y un guion que no tiene un minuto de más." },
+    { ...base, userId: adminId, titleId: second, score: 4, watched: true, watchedAt: daysAgo(12), hasSpoilers: true, review: "Muy buena, aunque el final me dejó con ganas de más: el giro de la última escena cambia todo lo que creías saber del protagonista." },
+    { ...base, userId: adminId, titleId: third, watchlist: true },
+    { ...base, userId, titleId: first, score: 4.5, watched: true, liked: true, watchedAt: daysAgo(5), review: "La vi por recomendación y no me arrepiento. Atrapante de principio a fin." },
+    { ...base, userId, titleId: second, score: 3, watched: true, watchedAt: daysAgo(3), review: "Está bien, pero esperaba más por todo lo que se habla de ella. Se hace un poco larga." },
+    { ...base, userId, titleId: fourth, watchlist: true },
+    { ...base, userId, titleId: fifth, watched: true, liked: true, watchedAt: daysAgo(30) },
+  ];
+
+  const series = await Title.findOne({ type: "series", active: { $ne: false }, "seasons.number": 1 }).sort({ tmdbRating: -1 });
+  if (series) {
+    ratings.push({ ...base, userId, titleId: series._id, season: 1, score: 4, watched: true, watchedAt: daysAgo(8), review: "La primera temporada arranca lenta, pero los últimos capítulos son tremendos." });
+  }
+
+  await Rating.insertMany(ratings);
+  console.log(`[seed] calificaciones de ejemplo creadas: ${ratings.length}`);
 }
 
 seed()
