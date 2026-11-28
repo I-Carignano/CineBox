@@ -13,7 +13,7 @@ Antes Cinema 24 (TP2).
 
 Trabajo Práctico Final de **Metodologías y Desarrollos Web** (UAI, 2026).
 
-> **Estado:** borrador del TP Final (F3 terminada, sigue F4 de [`docs/PLAN_FINAL.md`](docs/PLAN_FINAL.md)). Hoy la app tiene el catálogo de títulos (películas y series de TMDB); los otros dos modelos se suman en F4 y F5. Este README se completa en F13.
+> **Estado:** borrador del TP Final (F4 en curso de [`docs/PLAN_FINAL.md`](docs/PLAN_FINAL.md)). Hoy la app tiene el catálogo de títulos (películas y series de TMDB) y las calificaciones y reseñas; las listas se suman en F5. Este README se completa en F13.
 
 | | URL |
 |---|---|
@@ -269,8 +269,11 @@ Las rutas de `/api/peliculas` (deprecadas) siguen en el backend, pero el front y
 - **Perfil:** nombre de usuario único, nombre y apellido editables, cuentas de GitHub y Google vinculables, y contraseña agregable a una cuenta social.
 - **Catálogo** (`/titulos`): películas y series para calificar, con carrusel de destacados, pestañas Todo / Películas / Series, filtro por género, orden y paginación.
 - **Detalle** (`/titulos/:id`): fondo con degradado, póster, datos, sinopsis, dirección o creadores, elenco, temporadas (series) y dónde verla en Argentina (plataformas con suscripción, según TMDB).
+- **Calificaciones y reseñas** (en el detalle de cada título): resumen de la comunidad (promedio, cantidad, "la vieron", "les gusta" y distribución por estrellas). Con sesión: botones "Me gusta", "Ya la vi" y "Para ver" que se guardan al tocarlos, "Compartir", tu nota con estrellas de a media, fecha en que la viste, reseña de hasta 2.000 caracteres con aviso de spoilers, y borrar tu calificación. En series, el detalle califica la serie completa y cada temporada tiene su página (`/titulos/:id/temporada/:n`) con su nota, su resumen y sus reseñas. Las reseñas públicas se ven paginadas, con los spoilers tapados hasta que los mostrás. Sin sesión, "Iniciá sesión para calificar" lleva al login y vuelve al mismo título.
+- **Mi actividad** (`/perfil`): pestañas Vistas, Me gusta, Para ver y Reseñas.
 - **Búsqueda** (`/buscar`): primero lo que ya está en CineBox y abajo "Más resultados en TMDB"; abrir un resultado de TMDB lo suma al catálogo y lleva a su detalle.
 - **Panel de administración** (`/admin`): ABM de títulos con pestañas **Activas / Inactivas / Todas**, búsqueda y filtros, alta manual, edición, destacar con un clic e "Importar de TMDB" (cantidades de películas y series, con resumen). En títulos activos, "Editar" y "Dar de baja" (baja lógica); en inactivos, "Restaurar" y "Eliminar definitivamente" (baja física). Cada baja tiene su propio modal de confirmación con Cancelar y Confirmar. Los cambios se reflejan solos en el catálogo público: un título dado de baja desaparece y su dirección muestra el 404 de la app.
+- **Moderación de reseñas** (`/admin/resenas`): pestañas **Activas / Ocultas / Todas**, filtro por título, "Ocultar" (baja lógica, modal ámbar), "Restaurar" y "Eliminar definitivamente" (baja física, modal rojo).
 - Método `QUERY` además del GET para el listado, y página de privacidad (`/privacidad`).
 
 ## 8. Deploy
