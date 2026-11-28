@@ -15,6 +15,7 @@ import {
 import { Paginated } from "../types/pagination.types.js";
 import { TmdbTitleData } from "./tmdb.mapper.js";
 import { deleteRatingsOfTitle } from "./ratings.service.js";
+import { removeTitleFromLists } from "./lists.service.js";
 
 // Activo = active distinto de false (incluye documentos sin el campo, igual que en películas).
 const ACTIVE_ONLY: QueryFilter<ITitleDocument> = { active: { $ne: false } };
@@ -128,12 +129,12 @@ export async function restoreTitle(title: ITitleDocument): Promise<ITitleDocumen
 }
 
 // Baja física: eliminación definitiva, no se puede deshacer. Se lleva sus calificaciones (F4): sin el título
-// no se pueden mostrar ni editar, y quedarían sumando en los perfiles. La baja LÓGICA no las toca: solo dejan
-// de verse en lo público y vuelven si se restaura el título.
+// no se pueden mostrar ni editar, y quedarían sumando en los perfiles. Y se saca de todas las listas (F5). La baja
+// LÓGICA no toca ni unas ni otras: solo dejan de verse en lo público y vuelven si se restaura el título.
 export async function deleteTitle(title: ITitleDocument): Promise<void> {
-  // Primero el título: si lo segundo fallara, las calificaciones huérfanas ya no salen en ningún listado.
+  // Primero el título: si lo demás fallara, lo huérfano ya no sale en ningún listado ni lista.
   await title.deleteOne();
-  await deleteRatingsOfTitle(title._id);
+  await Promise.all([deleteRatingsOfTitle(title._id), removeTitleFromLists(title._id)]);
 }
 
 // ---- Títulos de TMDB (F3, DF13/DF14): operación del sistema, no pasa por el CRUD del admin ----
