@@ -102,3 +102,62 @@ export const ClockIcon = (props: IconProps) => (
     <path d="M12 7v5l3 2" />
   </Icon>
 );
+
+// ---- Acciones del detalle (F4). Los que tienen versión "llena" la usan para el estado prendido. ----
+
+interface FillableIconProps extends IconProps {
+  filled?: boolean;
+}
+
+export const HeartIcon = ({ filled = false, className = "size-5" }: FillableIconProps) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill={filled ? "currentColor" : "none"}
+    stroke="currentColor"
+    strokeWidth={2}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+    className={className}
+  >
+    <path d="M12 20.5s-7.5-4.6-9.2-9.3C1.7 8.1 3.6 4.5 7.2 4.5c2 0 3.6 1.1 4.8 2.8 1.2-1.7 2.8-2.8 4.8-2.8 3.6 0 5.5 3.6 4.4 6.7-1.7 4.7-9.2 9.3-9.2 9.3z" />
+  </svg>
+);
+
+export const EyeIcon = ({ filled = false, className = "size-5" }: FillableIconProps) => (
+  <Icon className={className}>
+    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+    <circle cx="12" cy="12" r="3" fill={filled ? "currentColor" : "none"} />
+  </Icon>
+);
+
+export const BookmarkIcon = ({ filled = false, className = "size-5" }: FillableIconProps) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill={filled ? "currentColor" : "none"}
+    stroke="currentColor"
+    strokeWidth={2}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+    className={className}
+  >
+    <path d="M6 3.5h12v17l-6-4-6 4z" />
+  </svg>
+);
+
+export const ListPlusIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M4 6h11M4 12h11M4 18h7" />
+    <path d="M18 15v6M15 18h6" />
+  </Icon>
+);
+
+export const ShareIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <circle cx="18" cy="5" r="2.5" />
+    <circle cx="6" cy="12" r="2.5" />
+    <circle cx="18" cy="19" r="2.5" />
+    <path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4" />
+  </Icon>
+);

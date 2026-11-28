@@ -7,6 +7,7 @@ import { ProfileGate } from "./ProfileGate";
 import { ProtectedRoute } from "./ProtectedRoute";
 import { ComingSoon } from "../pages/ComingSoon";
 import { CompleteProfile } from "../pages/CompleteProfile";
+import { AdminReviews } from "../pages/AdminReviews";
 import { AdminTitles } from "../pages/AdminTitles";
 import { AdminUsers } from "../pages/AdminUsers";
 import { Auth } from "../pages/Auth";
@@ -15,6 +16,7 @@ import { Privacy } from "../pages/Privacy";
 import { Profile } from "../pages/Profile";
 import { Search } from "../pages/Search";
 import { TitleDetail } from "../pages/TitleDetail";
+import { TitleSeason } from "../pages/TitleSeason";
 import { TitlesCatalog } from "../pages/TitlesCatalog";
 
 export const router = createBrowserRouter([
@@ -45,6 +47,7 @@ export const router = createBrowserRouter([
           // Públicas
           { path: "titulos", element: <TitlesCatalog /> },
           { path: "titulos/:id", element: <TitleDetail /> },
+          { path: "titulos/:id/temporada/:n", element: <TitleSeason /> },
           { path: "buscar", element: <Search /> },
 
           // Las rutas viejas del TP2 siguen andando (links guardados): las películas migradas conservan su _id.
@@ -96,6 +99,7 @@ export const router = createBrowserRouter([
                 children: [
                   { index: true, element: <AdminTitles /> },
                   { path: "usuarios", element: <AdminUsers /> },
+                  { path: "resenas", element: <AdminReviews /> },
                 ],
               },
             ],

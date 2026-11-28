@@ -2,9 +2,11 @@
 // Datos en modo lectura: el lápiz de "Usuario" y el de "Nombre" abren un modal para editarlos. Email y rol
 // son solo lectura. Abajo, las cuentas vinculadas. También muestra el aviso "sin permisos" (si lo mandaron
 // desde /admin) y los errores de vinculación (Better Auth vuelve acá con ?error=<código>).
+// Abajo de todo, "Mi actividad" (F4): lo que vio, le gustó, quiere ver y sus reseñas.
 import { useState } from "react";
 import { useLocation } from "react-router";
 import { LinkedAccounts } from "../components/LinkedAccounts";
+import { MyActivity } from "../components/MyActivity";
 import { PencilButton } from "../components/PencilButton";
 import { ProfileEditModal } from "../components/ProfileEditModal";
 import { Avatar } from "../components/ui/Avatar";
@@ -75,6 +77,8 @@ export const Profile = () => {
 
         <LinkedAccounts />
       </div>
+
+      <MyActivity userId={user.id} />
 
       {editing && (
         <ProfileEditModal
