@@ -13,7 +13,7 @@ Antes Cinema 24 (TP2).
 
 Trabajo Práctico Final de **Metodologías y Desarrollos Web** (UAI, 2026).
 
-> **Estado:** borrador del TP Final (F4 en curso de [`docs/PLAN_FINAL.md`](docs/PLAN_FINAL.md)). Hoy la app tiene el catálogo de títulos (películas y series de TMDB) y las calificaciones y reseñas; las listas se suman en F5. Este README se completa en F13.
+> **Estado:** borrador del TP Final (F5 en curso de [`docs/PLAN_FINAL.md`](docs/PLAN_FINAL.md)). Hoy la app tiene el catálogo de títulos (películas y series de TMDB) y las calificaciones y reseñas; las listas ya tienen su API (`/api/listas`) y la pantalla llega con el PR del frontend de F5. Este README se completa en F13.
 
 | | URL |
 |---|---|
@@ -101,9 +101,21 @@ Cada usuario crea, edita y borra solo las suyas; el admin modera todas. Si un t�
 
 ### 1.3 Listas (`/api/listas`, F5)
 
-Listas de títulos armadas por los usuarios: `ownerId` (texto), `name` y `description` (texto), `isPublic` (booleano) e `items` (títulos con nota y fecha en que se agregaron). Cada usuario gestiona solo las suyas.
+Listas de títulos que arma cada usuario ("Clásicos de terror", "Para ver este finde"), públicas o privadas.
 
-Los tres modelos tienen **baja lógica** (`active` + `deletedAt`: se oculta de lo público y se puede restaurar) y **baja física** (eliminación definitiva). Títulos y Calificaciones ya la tienen (F1, F3 y F4); Listas la suma en F5.
+| Campo | Tipo | Reglas |
+|---|---|---|
+| `ownerId` | texto | lo pone el servidor (quien la crea) |
+| `name` | texto | obligatorio, de 1 a 80 caracteres |
+| `description` | texto | opcional, hasta 500 caracteres |
+| `isPublic` | booleano | por defecto `true`; una privada solo la ven su dueño y el admin |
+| `items` | lista de `{ titleId, note, addedAt }` | hasta 500; el orden es el de la lista; un título no se repite; `note` opcional, hasta 280 caracteres; `addedAt` lo pone el servidor |
+| `active` / `deletedAt` | booleano / fecha o vacío | baja lógica = el admin oculta la lista (moderación) |
+| `createdAt` / `updatedAt` | fecha | automáticos |
+
+Cada usuario crea, edita y borra solo las suyas. El admin modera las ajenas (ve las privadas, las oculta, las restaura o las borra), pero no las edita. Los títulos dados de baja no se muestran en las listas (vuelven si se restauran); si un título se borra para siempre, sale de todas las listas.
+
+Los tres modelos tienen **baja lógica** (`active` + `deletedAt`: se oculta de lo público y se puede restaurar) y **baja física** (eliminación definitiva).
 
 ## 2. Stack y arquitectura
 
@@ -157,7 +169,7 @@ Se usan **dos terminales**, una para cada carpeta.
 cd backend
 cp .env.example .env      # completar los valores (ver la tabla de abajo)
 npm install
-npm run seed              # usuarios de prueba, películas, títulos y calificaciones de ejemplo; se puede repetir sin duplicar
+npm run seed              # usuarios de prueba, películas, títulos, calificaciones y listas de ejemplo; se puede repetir sin duplicar
 npm run dev               # API en http://localhost:3000
 
 # Terminal 2: frontend
@@ -216,6 +228,10 @@ Todo usuario nuevo recibe el rol `user`. Los roles `admin` y `superadmin` los as
 | Crear, editar, destacar y borrar títulos (y películas) | **No (403)** | Sí, todos | Sí, todos |
 | Calificar títulos (la vi, me gusta, puntaje, para ver, reseña) | Sí, las propias (editar y borrar solo las suyas) | Sí | Sí |
 | Editar, ocultar, restaurar o borrar calificaciones de otros | **No (403)** | Sí, todas (moderación) | Sí, todas |
+| Armar listas (públicas o privadas) | Sí, las propias (editar y borrar solo las suyas) | Sí | Sí |
+| Ver una lista privada ajena | **No (404**, para no revelar que existe) | Sí | Sí |
+| Editar listas de otros (nombre, títulos, orden) | **No (403)** | **No (403)** | **No (403)** |
+| Ocultar, restaurar o borrar listas de otros | **No (403)** | Sí, todas (moderación) | Sí, todas |
 | Panel de administración (`/admin`) | No (vuelve al perfil con "No tenés permisos") | Sí | Sí |
 | Ver usuarios (`/admin/usuarios`) | No | Sí, sin los superadmin | Sí, todos |
 | Dar de baja, reactivar y eliminar usuarios | No | Solo usuarios `user` | Todos, menos él mismo |
@@ -250,6 +266,16 @@ Base: `/api`. Respuestas de error con el formato `{ success: false, error: { mes
 | PATCH | `/api/calificaciones/:id` | Dueño, admin, superadmin | 200; 400; 401; **403 `user` sobre una ajena**; 404 |
 | DELETE | `/api/calificaciones/:id` | Dueño, admin, superadmin | Dueño: **baja física**, 204. Admin sobre una ajena: **baja lógica** (la oculta), 200; con `?permanente=true`, **baja física**, 204; 401; 403; 404 |
 | PATCH | `/api/calificaciones/:id/restaurar` | admin, superadmin | 200 con la calificación visible de nuevo; 401; 403 `user`; 404 |
+| GET | `/api/listas` | Público | 200 `{ data, meta }` con las listas **públicas** activas (última modificada primero), con el dueño, la cantidad de títulos y los primeros 4 pósters; filtros `ownerId` y `search` (por nombre); el admin ve también las privadas y puede pedir `estado`; 400 query inválida |
+| GET | `/api/listas/mias` | Logueado | 200 `{ data, meta }` con las propias (públicas y privadas); con `?contiene=<titleId>` cada una trae `contains` (si ya tiene ese título); 401 |
+| GET | `/api/listas/:id` | Público | 200 con los títulos (nombre, póster, tipo, estreno), sin los dados de baja; 400 id mal formado; **404** no existe, o es privada u oculta y quien pide no es el dueño ni admin |
+| POST | `/api/listas` | Logueado | 201 (con `items` opcionales); 400 validación (nombre, títulos repetidos, campo de más); 401; 404 título inexistente o dado de baja |
+| PATCH | `/api/listas/:id` | Solo el dueño | 200 (`name`, `description`, `isPublic`); 400; 401; **403 sobre una ajena (también admin)**; 404 |
+| POST | `/api/listas/:id/items` | Solo el dueño | 201 con la lista: agrega `{ titleId, note? }` al final; 400 validación o **el título ya está en la lista**; 401; 403 (también admin); 404 lista o título inexistente o dado de baja |
+| DELETE | `/api/listas/:id/items/:titleId` | Solo el dueño | 200 con la lista sin ese título; 400; 401; 403 (también admin); 404 (también si el título no estaba) |
+| PUT | `/api/listas/:id/items/orden` | Solo el dueño | 200 con la lista reordenada. Body `{ titleIds }`: los mismos títulos que se ven en la lista, en el orden nuevo; 400 si no coinciden; 401; 403; 404 |
+| DELETE | `/api/listas/:id` | Dueño, admin, superadmin | Dueño: **baja física**, 204. Admin sobre una ajena: **baja lógica** (la oculta), 200; con `?permanente=true`, **baja física**, 204; 401; 403; 404 |
+| PATCH | `/api/listas/:id/restaurar` | admin, superadmin | 200 con la lista visible de nuevo; 401; 403 `user`; 404 |
 | GET | `/api/peliculas` | Público | **Deprecado (F3):** 200 `{ data, meta }` con las películas **activas**, paginación, filtros y orden; 400 si la query es inválida |
 | QUERY | `/api/peliculas` | Público | Igual que el GET, con los filtros en el body JSON |
 | GET | `/api/peliculas/:id` | Público | 200; 400 id mal formado; 404 no existe o está dada de baja (el admin sí la ve) |

@@ -2,7 +2,7 @@
 // Los ids llegan validados por el controller; los permisos (dueño / admin) también los decide el controller.
 // Lo público solo ve calificaciones activas de títulos activos: si el admin da de baja un título, sus
 // reseñas dejan de verse sin tocarlas (y vuelven si se restaura).
-import mongoose, { PipelineStage, QueryFilter, Types } from "mongoose";
+import { PipelineStage, QueryFilter, Types } from "mongoose";
 import Rating, { IRating, IRatingDocument } from "../models/Rating.js";
 import Title, { ITitleDocument } from "../models/Title.js";
 import {
@@ -15,15 +15,11 @@ import {
   UpsertRatingInput,
 } from "../schemas/rating.schema.js";
 import { Paginated } from "../types/pagination.types.js";
+import { emptyUser, findPublicUsers, PublicUser } from "../lib/public-users.js";
 
 // ---- Forma de salida: la calificación con datos públicos del autor y del título ----
 
-export interface RatingAuthor {
-  id: string;
-  name: string | null;
-  username: string | null;
-  image: string | null;
-}
+export type RatingAuthor = PublicUser;
 
 export interface RatingTitle {
   _id: Types.ObjectId;
@@ -42,44 +38,23 @@ export type RatingView = IRating & {
 
 type RatingPlain = IRating & { _id: Types.ObjectId; createdAt: Date; updatedAt: Date };
 
-// Los usuarios de Better Auth viven en la colección "user" (no hay modelo Mongoose, igual que en películas).
-interface UserDoc {
-  _id: Types.ObjectId | string;
-  name?: string | null;
-  username?: string | null;
-  image?: string | null;
-}
-
 // Agrega autor y título a cada calificación con UNA consulta a "user" y UNA a "titles", sin importar cuántas
 // haya en la página. Solo datos públicos: nunca el email ni el rol.
 async function toViews(ratings: RatingPlain[]): Promise<RatingView[]> {
-  const userIds = [...new Set(ratings.map((rating) => rating.userId))];
-  // Better Auth puede guardar el _id como ObjectId o como string: se buscan las dos formas.
-  const lookupIds = userIds.flatMap((id) => (Types.ObjectId.isValid(id) ? [id, new Types.ObjectId(id)] : [id]));
   const titleIds = [...new Set(ratings.map((rating) => String(rating.titleId)))];
 
-  const [users, titles] = await Promise.all([
-    mongoose.connection
-      .collection<UserDoc>("user")
-      .find({ _id: { $in: lookupIds } }, { projection: { name: 1, username: 1, image: 1 } })
-      .toArray(),
+  const [userById, titles] = await Promise.all([
+    findPublicUsers(ratings.map((rating) => rating.userId)),
     Title.find({ _id: { $in: titleIds } }, { title: 1, posterUrl: 1, type: 1 }).lean(),
   ]);
-  const userById = new Map(users.map((user) => [String(user._id), user]));
   const titleById = new Map(titles.map((title) => [String(title._id), title]));
 
   return ratings.map((rating) => {
-    const user = userById.get(rating.userId);
     const title = titleById.get(String(rating.titleId));
     return {
       ...rating,
       // Si el usuario se eliminó, la calificación queda con autor vacío (el front muestra "Usuario eliminado").
-      author: {
-        id: rating.userId,
-        name: user?.name ?? null,
-        username: user?.username ?? null,
-        image: user?.image ?? null,
-      },
+      author: userById.get(rating.userId) ?? emptyUser(rating.userId),
       title: title
         ? { _id: title._id, title: title.title, posterUrl: title.posterUrl ?? null, type: title.type }
         : null,
