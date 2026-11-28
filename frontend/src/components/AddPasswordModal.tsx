@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { getErrorMessage } from "../lib/api";
 import { addPasswordSchema, type AddPasswordFormValues } from "../schemas/auth.schema";
-import { useSetPasswordMutation } from "../store/moviesApi";
+import { useSetPasswordMutation } from "../store/api";
 import { FormField } from "./FormField";
 import { Modal } from "./Modal";
 import { Button } from "./ui/Button";

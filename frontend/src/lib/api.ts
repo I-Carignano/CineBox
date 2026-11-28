@@ -13,8 +13,8 @@ export type ApiErrorBody = {
   error?: { message?: string; details?: Record<string, string[]> };
 };
 
-// Error de RTK Query (ver axiosBaseQuery en store/moviesApi.ts): el mensaje listo para mostrar y el status HTTP,
-// para poder distinguir un 404 (ej.: el detalle de una película inexistente o dada de baja muestra el 404 de la app).
+// Error de RTK Query (ver axiosBaseQuery en store/api.ts): el mensaje listo para mostrar y el status HTTP,
+// para poder distinguir un 404 (ej.: el detalle de un título inexistente o dado de baja muestra el 404 de la app).
 export type ApiError = { status?: number; message: string };
 
 const isApiError = (err: unknown): err is ApiError =>

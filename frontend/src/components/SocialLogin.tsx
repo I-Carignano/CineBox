@@ -2,7 +2,7 @@
 // backend lo habilitó (GET /api/config -> googleEnabled). Redirige al proveedor; al volver, Better Auth crea
 // la sesión (o la cuenta, si es nueva) y manda al callbackURL. Si falla, vuelve a /login?error=<código>.
 import { signIn } from "../lib/auth-client";
-import { useGetAuthProvidersQuery } from "../store/moviesApi";
+import { useGetAuthProvidersQuery } from "../store/api";
 import { SocialButton, type SocialProvider } from "./SocialButton";
 
 export const SocialLogin = ({ callbackURL }: { callbackURL: string }) => {

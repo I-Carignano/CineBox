@@ -1,0 +1,123 @@
+// RTK Query: estado del SERVIDOR. Cada endpoint genera un hook con caché incluida.
+// Una sola API para todo /api (así lo recomienda RTK Query): títulos, TMDB, configuración y perfil.
+import { createApi, type BaseQueryFn } from "@reduxjs/toolkit/query/react";
+import type { AxiosRequestConfig } from "axios";
+import { api as http, toApiError, type ApiError } from "../lib/api";
+import type { TitleType } from "../lib/titles";
+import type { AuthProviders } from "../types/auth";
+import type {
+  ImportSummary,
+  Paginated,
+  Title,
+  TitleFilters,
+  TitlePayload,
+  TmdbSearchParams,
+  TmdbSearchResult,
+} from "../types/title";
+
+// Usa la misma instancia de axios (baseURL "/api"). El error se guarda como { status, message }: el mensaje
+// listo para mostrar (getErrorMessage lo entiende) y el status para casos como el 404 del detalle.
+const axiosBaseQuery: BaseQueryFn<AxiosRequestConfig, unknown, ApiError> = async (config) => {
+  try {
+    const { data } = await http.request(config);
+    return { data };
+  } catch (err) {
+    return { error: toApiError(err) };
+  }
+};
+
+export const cineboxApi = createApi({
+  reducerPath: "cineboxApi",
+  baseQuery: axiosBaseQuery,
+  // Las queries "proveen" el tag y las mutations lo "invalidan" -> RTK Query vuelve a pedir solo.
+  tagTypes: ["Titles", "TmdbSearch"],
+  endpoints: (build) => ({
+    // Qué login social está habilitado (Google es opcional): decide si SocialLogin muestra su botón.
+    getAuthProviders: build.query<AuthProviders, void>({
+      query: () => ({ url: "/config" }),
+    }),
+    // Agrega email y contraseña a una cuenta social (POST /api/perfil/contrasena, 204 sin body).
+    setPassword: build.mutation<void, { newPassword: string }>({
+      query: (data) => ({ url: "/perfil/contrasena", method: "POST", data }),
+    }),
+
+    // ---- Títulos (/api/titulos) ----
+    // Los filtros son el argumento: cada combinación queda en su propia entrada de caché.
+    // axios omite los params undefined, así que solo viajan los filtros que están puestos.
+    // `estado` (activas / inactivas / todas) solo lo respeta el backend si quien pide es admin.
+    getTitles: build.query<Paginated<Title>, TitleFilters>({
+      query: (filters) => ({ url: "/titulos", params: filters }),
+      providesTags: ["Titles"],
+    }),
+    // GET /titulos/:id devuelve el título sin envelope (400 si el id es inválido, 404 si no existe o está inactivo).
+    getTitleById: build.query<Title, string>({
+      query: (id) => ({ url: `/titulos/${id}` }),
+      providesTags: ["Titles"],
+    }),
+    createTitle: build.mutation<Title, TitlePayload>({
+      query: (data) => ({ url: "/titulos", method: "POST", data }),
+      invalidatesTags: ["Titles", "TmdbSearch"],
+    }),
+    // PUT (objeto completo): el formulario manda lo suyo más lo que no edita (elenco, temporadas, plataformas),
+    // así se puede borrar un póster o una sinopsis sin perder los datos de TMDB.
+    updateTitle: build.mutation<Title, { id: string; data: TitlePayload }>({
+      query: ({ id, data }) => ({ url: `/titulos/${id}`, method: "PUT", data }),
+      invalidatesTags: ["Titles"],
+    }),
+    // PATCH parcial solo con { featured }: destacar o quitar el destacado desde la tabla.
+    setFeatured: build.mutation<Title, { id: string; featured: boolean }>({
+      query: ({ id, featured }) => ({ url: `/titulos/${id}`, method: "PATCH", data: { featured } }),
+      invalidatesTags: ["Titles"],
+    }),
+    // Bajas (DF27). Las tres invalidan "Titles": se vuelven a pedir el panel, el catálogo y el detalle.
+    // DELETE /:id = baja lógica (200 con el título inactivo, restaurable).
+    deleteTitle: build.mutation<Title, string>({
+      query: (id) => ({ url: `/titulos/${id}`, method: "DELETE" }),
+      invalidatesTags: ["Titles", "TmdbSearch"],
+    }),
+    // DELETE /:id?permanente=true = baja física (204 sin body).
+    deleteTitlePermanently: build.mutation<void, string>({
+      query: (id) => ({ url: `/titulos/${id}`, method: "DELETE", params: { permanente: true } }),
+      invalidatesTags: ["Titles", "TmdbSearch"],
+    }),
+    // PATCH /:id/restaurar = deshace la baja lógica (200 con el título activo).
+    restoreTitle: build.mutation<Title, string>({
+      query: (id) => ({ url: `/titulos/${id}/restaurar`, method: "PATCH" }),
+      invalidatesTags: ["Titles", "TmdbSearch"],
+    }),
+
+    // ---- TMDB ----
+    // Búsqueda en TMDB (pública). Cada resultado trae localId si ya está en el catálogo.
+    searchTmdb: build.query<Paginated<TmdbSearchResult>, TmdbSearchParams>({
+      query: (params) => ({ url: "/tmdb/buscar", params }),
+      providesTags: ["TmdbSearch"],
+    }),
+    // GET /titulos/tmdb/:type/:tmdbId: trae el título de TMDB y lo guarda (201) o devuelve el que ya estaba (200).
+    // Es una mutation (aunque sea GET) porque puede crear un título y no tiene sentido cachearlo.
+    openTmdbTitle: build.mutation<Title, { type: TitleType; tmdbId: number }>({
+      query: ({ type, tmdbId }) => ({ url: `/titulos/tmdb/${type}/${tmdbId}`, method: "GET" }),
+      invalidatesTags: ["Titles", "TmdbSearch"],
+    }),
+    // POST /tmdb/importar (admin): importa las más populares y devuelve el resumen.
+    importFromTmdb: build.mutation<ImportSummary, { movies: number; series: number }>({
+      query: (data) => ({ url: "/tmdb/importar", method: "POST", data }),
+      invalidatesTags: ["Titles", "TmdbSearch"],
+    }),
+  }),
+});
+
+export const {
+  useGetAuthProvidersQuery,
+  useSetPasswordMutation,
+  useGetTitlesQuery,
+  useGetTitleByIdQuery,
+  useCreateTitleMutation,
+  useUpdateTitleMutation,
+  useSetFeaturedMutation,
+  useDeleteTitleMutation,
+  useDeleteTitlePermanentlyMutation,
+  useRestoreTitleMutation,
+  useSearchTmdbQuery,
+  useOpenTmdbTitleMutation,
+  useImportFromTmdbMutation,
+} = cineboxApi;
