@@ -1,51 +1,67 @@
-// Page: ruta pública "/titulos/:id". Hero con el backdrop degradado, póster y datos; abajo elenco,
-// temporadas (solo series) y dónde verla en Argentina. La sección #calificaciones queda vacía para F4.
+// Page: ruta pública "/titulos/:id". Estilo Glynbox:
+//   1. Una sola card con el backdrop de fondo: póster a la izquierda y, a la derecha, título y original,
+//      ★ TMDB · duración (películas) o "N temporadas · N ep." (series) · año · tipo, géneros, Sinopsis y Datos
+//      (pares etiqueta / valor: dirección o creadores, estreno, duración y cuántos la vieron en CineBox).
+//      En celular, una columna: póster arriba centrado y el resto abajo.
+//   2. Solo series: sección "Temporadas" con los chips T1…Tn (llevan a /titulos/:id/temporada/:n).
+//   3. Tu calificación (botones redondos + "Tu nota" con la reseña; sin sesión, "Iniciá sesión para calificar").
+//      En series es la serie completa: cada temporada se califica en su página.
+//   4. Reparto (avatares con scroll horizontal).  5. Dónde verla en Argentina.
+//   6. Calificaciones de la comunidad (promedio, distribución y reseñas).
 import { skipToken } from "@reduxjs/toolkit/query";
-import { Link, useLocation, useParams } from "react-router";
+import { useRef, type ReactNode } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
+import { CommunityRatings } from "../components/CommunityRatings";
 import { CopyId } from "../components/CopyId";
+import { MyRatingSection } from "../components/MyRatingSection";
+import { SeasonChips } from "../components/SeasonChips";
+import { Avatar } from "../components/ui/Avatar";
 import { Card } from "../components/ui/Card";
+import { Carousel } from "../components/ui/Carousel";
 import { Chip } from "../components/ui/Chip";
 import { ErrorState } from "../components/ui/ErrorState";
+import { EyeIcon } from "../components/ui/icons";
 import { Poster } from "../components/ui/Poster";
+import { SectionTitle } from "../components/ui/SectionTitle";
 import { Skeleton } from "../components/ui/Skeleton";
+import { useRatingSummary } from "../hooks/useRatingSummary";
 import { getErrorMessage, getErrorStatus } from "../lib/api";
 import { formatDate, formatDuration, formatYear } from "../lib/format";
+import { seasonsSummary } from "../lib/ratings";
 import { GENRE_LABELS, TYPE_LABELS } from "../lib/titles";
 import { useGetTitleByIdQuery } from "../store/api";
+import type { RatingView } from "../types/rating";
 import type { Provider, Title } from "../types/title";
 import { NotFound } from "./NotFound";
 
-const CAST_LIMIT = 10;
+const CAST_LIMIT = 15;
 
-// Esqueleto con la misma forma que el hero (póster a la izquierda, datos a la derecha).
+// Esqueleto con la misma forma que la card (póster a la izquierda, datos a la derecha).
 const TitleDetailSkeleton = () => (
   <div className="flex flex-col gap-6">
     <p role="status" className="sr-only">
       Cargando título...
     </p>
     <div className="grid gap-6 rounded-xl border border-border bg-surface p-4 sm:p-6 md:grid-cols-[14rem_1fr]">
-      <Skeleton className="aspect-[2/3] w-full max-w-56 rounded-[10px]" />
+      <Skeleton className="aspect-[2/3] w-40 max-w-56 justify-self-center rounded-[10px] md:w-full" />
       <div className="flex flex-col gap-3">
         <Skeleton className="h-9 w-2/3" />
         <Skeleton className="h-4 w-1/3" />
         <Skeleton className="h-6 w-1/2" />
-        <Skeleton className="mt-2 h-24 w-full" />
+        <Skeleton className="mt-4 h-20 w-full" />
+        <Skeleton className="h-12 w-full" />
       </div>
     </div>
-    <Skeleton className="h-32 w-full rounded-xl" />
+    <Skeleton className="h-40 w-full rounded-xl" />
   </div>
 );
 
-// "1999 · 2 h 19 min · Película". En series la duración es la media del episodio.
-const metaLine = (title: Title): string =>
-  [
-    title.releaseDate && String(formatYear(title.releaseDate)),
-    title.runtimeMinutes &&
-      `${formatDuration(title.runtimeMinutes)}${title.type === "series" ? " por episodio" : ""}`,
-    TYPE_LABELS[title.type],
-  ]
-    .filter(Boolean)
-    .join(" · ");
+// Duración en el hero: en películas, la duración; en series, "N temporadas · N ep.".
+const lengthLabel = (title: Title): string | undefined => {
+  if (title.type === "series")
+    return title.seasons.length > 0 ? seasonsSummary(title.seasons) : undefined;
+  return title.runtimeMinutes ? formatDuration(title.runtimeMinutes) : undefined;
+};
 
 const ProviderLogo = ({ provider }: { provider: Provider }) => (
   <li className="flex w-20 flex-col items-center gap-1 text-center">
@@ -70,9 +86,39 @@ const ProviderLogo = ({ provider }: { provider: Provider }) => (
   </li>
 );
 
+// Un par etiqueta / valor de "Datos" (lista simple, sin card).
+const Fact = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div className="flex flex-col gap-0.5">
+    <dt className="text-xs text-muted">{label}</dt>
+    <dd className="text-sm font-medium">{children}</dd>
+  </div>
+);
+
+// Título de sección dentro de la card (barra dorada a la izquierda, un poco más chico que SectionTitle).
+const CardHeading = ({ id, children }: { id: string; children: ReactNode }) => (
+  <h2 id={id} className="border-l-4 border-gold pl-3 text-lg font-semibold">
+    {children}
+  </h2>
+);
+
+// "👁 N la vieron": sale del resumen de calificaciones (misma entrada de caché que el resto de la página).
+const WatchedInCineBox = ({ titleId }: { titleId: string }) => {
+  const { data, isLoading, isError } = useRatingSummary(titleId, null);
+  if (isLoading) return <Skeleton className="h-4 w-24" />;
+  if (isError || !data) return <span className="text-muted">—</span>;
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <EyeIcon className="size-4 text-gold" />
+      {data.watchedCount.toLocaleString("es-AR")} la {data.watchedCount === 1 ? "vio" : "vieron"}
+    </span>
+  );
+};
+
 export const TitleDetail = () => {
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
+  const navigate = useNavigate();
+  const myRatingRef = useRef<HTMLHeadingElement>(null);
   // "Volver" regresa a la lista de la que se vino (con sus filtros); si se entró directo, al catálogo.
   const from = (location.state as { from?: string } | null)?.from ?? "/titulos";
   const backLink = (
@@ -82,7 +128,13 @@ export const TitleDetail = () => {
   );
 
   // Cada id es una entrada distinta en la caché. skipToken = no pedir nada si no hay id.
-  const { data: title, isLoading, isFetching, error, refetch } = useGetTitleByIdQuery(id ?? skipToken);
+  const {
+    data: title,
+    isLoading,
+    isFetching,
+    error,
+    refetch,
+  } = useGetTitleByIdQuery(id ?? skipToken);
 
   if (isLoading) {
     return (
@@ -117,13 +169,28 @@ export const TitleDetail = () => {
   const isSeries = title.type === "series";
   const showOriginal = title.originalTitle && title.originalTitle !== title.title;
   const cast = title.cast.slice(0, CAST_LIMIT);
+  const length = lengthLabel(title);
+
+  // "Editar" en una reseña propia: la de una temporada se edita en su página; la de la película o la serie
+  // completa, en "Tu calificación" de acá.
+  const handleEdit = (review: RatingView) => {
+    if (review.season !== null) {
+      navigate(`/titulos/${title._id}/temporada/${review.season}`);
+      return;
+    }
+    myRatingRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    myRatingRef.current?.focus({ preventScroll: true });
+  };
 
   return (
     <article className="flex flex-col gap-8">
       {backLink}
 
-      {/* Hero: el backdrop de fondo con degradado hacia el negro para que el texto se lea. */}
-      <header className="relative overflow-hidden rounded-xl border border-border bg-surface">
+      {/* 1. La card del título: el backdrop de fondo con un degradado oscuro para que el texto se lea. */}
+      <section
+        aria-labelledby="titulo-principal"
+        className="relative overflow-hidden rounded-xl border border-border bg-surface"
+      >
         {title.backdropUrl && (
           <>
             <img
@@ -131,11 +198,11 @@ export const TitleDetail = () => {
               alt=""
               loading="lazy"
               decoding="async"
-              className="absolute inset-0 size-full object-cover object-top opacity-40"
+              className="absolute inset-0 size-full object-cover object-top opacity-35"
             />
             <div
               aria-hidden="true"
-              className="absolute inset-0 bg-gradient-to-t from-bg via-bg/80 to-bg/20 md:bg-gradient-to-r"
+              className="absolute inset-0 bg-gradient-to-b from-bg/50 via-bg/85 to-bg md:bg-gradient-to-r md:from-bg/70 md:via-bg/85 md:to-bg/95"
             />
           </>
         )}
@@ -145,106 +212,138 @@ export const TitleDetail = () => {
             src={title.posterUrl}
             placeholder={TYPE_LABELS[title.type]}
             badge={isSeries ? "SERIE" : undefined}
-            className="w-40 self-start sm:w-48 md:w-full"
+            className="w-40 self-start justify-self-center sm:w-48 md:w-full"
           />
-          <div className="flex flex-col gap-3">
-            {/* Solo un admin recibe un título inactivo (para el resto es 404): se avisa que no es público. */}
-            {!title.active && (
-              <p
-                role="status"
-                className="self-start rounded bg-amber-500/15 px-2 py-0.5 text-sm font-medium text-amber-300"
-              >
-                Inactivo: no aparece en el catálogo público
-              </p>
-            )}
-            <div>
-              <h1 className="text-3xl font-bold tracking-tight">{title.title}</h1>
-              {showOriginal && <p className="text-muted">{title.originalTitle}</p>}
-            </div>
-            <p className="text-sm text-text">{metaLine(title)}</p>
-
-            {(title.genres.length > 0 || title.tmdbRating !== undefined) && (
-              <div className="flex flex-wrap items-center gap-2">
+          <div className="flex min-w-0 flex-col gap-6">
+            <div className="flex flex-col items-center gap-3 text-center md:items-start md:text-left">
+              {/* Solo un admin recibe un título inactivo (para el resto es 404): se avisa que no es público. */}
+              {!title.active && (
+                <p
+                  role="status"
+                  className="rounded bg-amber-500/15 px-2 py-0.5 text-sm font-medium text-amber-300"
+                >
+                  Inactivo: no aparece en el catálogo público
+                </p>
+              )}
+              <div>
+                <h1 id="titulo-principal" className="text-3xl font-bold tracking-tight">
+                  {title.title}
+                </h1>
+                {showOriginal && <p className="text-muted">{title.originalTitle}</p>}
+              </div>
+              <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm md:justify-start">
                 {title.tmdbRating !== undefined && (
-                  <span className="mr-1 flex items-center gap-1 font-semibold text-gold">
+                  <span className="flex items-center gap-1 font-semibold text-gold">
                     <span aria-hidden="true">★</span>
                     {title.tmdbRating.toFixed(1)}
                     <span className="text-xs font-normal text-muted">
-                      <span className="sr-only">de 10 </span>en TMDB
+                      <span className="sr-only">de 10 </span>TMDB
                     </span>
                   </span>
                 )}
-                {title.genres.map((genre) => (
-                  <Chip key={genre}>{GENRE_LABELS[genre]}</Chip>
-                ))}
-              </div>
-            )}
-
-            <p className="max-w-3xl text-text">{title.overview || "Este título no tiene sinopsis."}</p>
-
-            {title.directors.length > 0 && (
-              <p className="text-sm">
-                <span className="text-muted">{isSeries ? "Creadores" : "Dirección"}: </span>
-                {title.directors.join(", ")}
+                {[
+                  length,
+                  title.releaseDate && String(formatYear(title.releaseDate)),
+                  TYPE_LABELS[title.type],
+                ]
+                  .filter(Boolean)
+                  .map((part) => (
+                    <span
+                      key={part}
+                      className="text-text before:mr-2 before:text-muted before:content-['·'] first:before:hidden"
+                    >
+                      {part}
+                    </span>
+                  ))}
               </p>
-            )}
-            {title.releaseDate && (
-              <p className="text-sm">
-                <span className="text-muted">{isSeries ? "Primer episodio" : "Estreno"}: </span>
-                {formatDate(title.releaseDate)}
+              {title.genres.length > 0 && (
+                <div className="flex flex-wrap justify-center gap-2 md:justify-start">
+                  {title.genres.map((genre) => (
+                    <Chip key={genre}>{GENRE_LABELS[genre]}</Chip>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <section aria-labelledby="sinopsis" className="flex flex-col gap-2">
+              <CardHeading id="sinopsis">Sinopsis</CardHeading>
+              <p className="max-w-3xl text-text">
+                {title.overview || "Este título no tiene sinopsis."}
               </p>
-            )}
+            </section>
+
+            <section aria-labelledby="datos" className="flex flex-col gap-3">
+              <CardHeading id="datos">Datos</CardHeading>
+              <dl className="grid grid-cols-2 gap-x-6 gap-y-3 lg:grid-cols-4">
+                <Fact label={isSeries ? "Creadores" : "Dirección"}>
+                  {title.directors.join(", ") || "—"}
+                </Fact>
+                <Fact label={isSeries ? "Primer episodio" : "Estreno"}>
+                  {title.releaseDate ? formatDate(title.releaseDate) : "—"}
+                </Fact>
+                {/* En series, runtimeMinutes es el promedio por episodio que da TMDB. */}
+                <Fact label={isSeries ? "Duración promedio por episodio" : "Duración"}>
+                  {title.runtimeMinutes
+                    ? formatDuration(title.runtimeMinutes)
+                    : isSeries
+                      ? "Sin datos"
+                      : "—"}
+                </Fact>
+                <Fact label="En CineBox">
+                  <WatchedInCineBox titleId={title._id} />
+                </Fact>
+              </dl>
+            </section>
           </div>
         </div>
-      </header>
+      </section>
 
-      {cast.length > 0 && (
-        <section aria-labelledby="elenco" className="flex flex-col gap-3">
-          <h2 id="elenco" className="border-l-4 border-gold pl-3 text-xl font-semibold">
-            Elenco
-          </h2>
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            {cast.map((member) => (
-              <li
-                key={`${member.name}-${member.character ?? ""}`}
-                className="rounded-xl border border-border bg-surface p-3"
-              >
-                <p className="font-medium">{member.name}</p>
-                {member.character && <p className="text-sm text-muted">{member.character}</p>}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
+      {/* 2. Solo series: cada chip lleva a la página de esa temporada. */}
       {isSeries && title.seasons.length > 0 && (
         <section aria-labelledby="temporadas" className="flex flex-col gap-3">
-          <h2 id="temporadas" className="border-l-4 border-gold pl-3 text-xl font-semibold">
-            Temporadas
-          </h2>
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {title.seasons.map((season) => (
-              <li key={season.number} className="rounded-xl border border-border bg-surface p-3">
-                <p className="font-medium">{season.name || `Temporada ${season.number}`}</p>
-                <p className="text-sm text-muted">
-                  {[
-                    season.episodeCount !== undefined &&
-                      `${season.episodeCount} ${season.episodeCount === 1 ? "episodio" : "episodios"}`,
-                    season.airDate && String(formatYear(season.airDate)),
-                  ]
-                    .filter(Boolean)
-                    .join(" · ") || "Sin datos"}
-                </p>
-              </li>
-            ))}
-          </ul>
+          <SectionTitle id="temporadas" title="Temporadas" />
+          <SeasonChips titleId={title._id} seasons={title.seasons} />
         </section>
       )}
 
+      {/* 3. Tu calificación (la película o la serie completa).
+          key: al pasar de un título a otro no se arrastra una reseña a medio escribir. Las keys de los hermanos
+          tienen que ser distintas entre sí (con la misma key React no sabe cuál es cuál y deja bloques viejos). */}
+      <MyRatingSection
+        key={`mia-${title._id}`}
+        titleId={title._id}
+        titleName={title.title}
+        season={null}
+        active={title.active}
+        heading={isSeries ? "Tu calificación de la serie" : "Tu calificación"}
+        withActions
+        headingRef={myRatingRef}
+      />
+
+      {/* 4. Reparto: avatares con la inicial (TMDB no nos da las fotos del elenco). */}
+      {cast.length > 0 && (
+        <section aria-labelledby="reparto" className="flex flex-col gap-3">
+          <SectionTitle id="reparto" title="Reparto" />
+          <Carousel label="Reparto" itemClassName="w-24">
+            {cast.map((member) => (
+              <div
+                key={`${member.name}-${member.character ?? ""}`}
+                className="flex flex-col items-center gap-1.5 text-center"
+              >
+                <Avatar name={member.name} size="lg" />
+                <p className="line-clamp-2 text-xs font-medium">{member.name}</p>
+                {member.character && (
+                  <p className="line-clamp-2 text-xs text-muted">{member.character}</p>
+                )}
+              </div>
+            ))}
+          </Carousel>
+        </section>
+      )}
+
+      {/* 5. Dónde verla */}
       <section aria-labelledby="donde-verla" className="flex flex-col gap-3">
-        <h2 id="donde-verla" className="border-l-4 border-gold pl-3 text-xl font-semibold">
-          Dónde verla en Argentina
-        </h2>
+        <SectionTitle id="donde-verla" title="Dónde verla en Argentina" />
         {title.providersAR.length > 0 ? (
           <Card>
             <ul className="flex flex-wrap gap-4">
@@ -252,7 +351,9 @@ export const TitleDetail = () => {
                 <ProviderLogo key={provider.name} provider={provider} />
               ))}
             </ul>
-            <p className="mt-3 text-xs text-muted">Plataformas de streaming con suscripción, según TMDB.</p>
+            <p className="mt-3 text-xs text-muted">
+              Plataformas de streaming con suscripción, según TMDB.
+            </p>
           </Card>
         ) : (
           <p className="text-sm text-muted">
@@ -261,8 +362,16 @@ export const TitleDetail = () => {
         )}
       </section>
 
-      {/* F4: acá van las calificaciones. */}
-      <section id="calificaciones" />
+      {/* 6. Comunidad: resumen de la película o la serie completa y reseñas de todas las temporadas. */}
+      <CommunityRatings
+        key={`comunidad-${title._id}`}
+        titleId={title._id}
+        isSeries={isSeries}
+        season={null}
+        title="Calificaciones de la comunidad"
+        reviewsTitle="Reseñas"
+        onEdit={handleEdit}
+      />
 
       <CopyId id={title._id} />
     </article>
