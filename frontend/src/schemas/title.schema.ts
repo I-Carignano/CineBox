@@ -93,8 +93,9 @@ const numberOrUndefined = (value: number) => (Number.isNaN(value) ? undefined : 
 
 // De los valores del formulario al body de POST / PUT. Se arma campo por campo (el backend es estricto y
 // rechaza campos de más) y se omite lo vacío (PUT borra lo opcional que no viene: así se puede vaciar un
-// campo). En una edición se conserva lo que el formulario no toca: elenco, temporadas, plataformas, tmdbId
-// y origen. Una película no lleva temporadas.
+// campo). En una edición se conserva TAL CUAL lo que el formulario no toca (el PUT es reemplazo completo y
+// borraría lo que no venga): elenco con sus fotos, temporadas, plataformas, idioma original, países, cadenas,
+// tmdbId y origen. Una película no lleva temporadas.
 export const toTitlePayload = (values: TitleFormValues, existing: Title | null): TitlePayload => ({
   type: values.type,
   title: values.title,
@@ -104,7 +105,11 @@ export const toTitlePayload = (values: TitleFormValues, existing: Title | null):
   runtimeMinutes: numberOrUndefined(values.runtimeMinutes),
   genres: values.genres,
   directors: splitList(values.directors),
-  cast: (existing?.cast ?? []).map(({ name, character }) => ({ name, character })),
+  cast: (existing?.cast ?? []).map(({ name, character, profileUrl }) => ({
+    name,
+    character,
+    profileUrl,
+  })),
   posterUrl: orUndefined(values.posterUrl),
   backdropUrl: orUndefined(values.backdropUrl),
   tmdbRating: numberOrUndefined(values.tmdbRating),
@@ -118,6 +123,14 @@ export const toTitlePayload = (values: TitleFormValues, existing: Title | null):
         }))
       : [],
   providersAR: (existing?.providersAR ?? []).map(({ name, logoUrl }) => ({ name, logoUrl })),
-  ...(existing ? { tmdbId: existing.tmdbId, source: existing.source } : {}),
+  ...(existing
+    ? {
+        tmdbId: existing.tmdbId,
+        source: existing.source,
+        originalLanguage: existing.originalLanguage,
+        originCountries: existing.originCountries ?? [],
+        networks: existing.networks ?? [],
+      }
+    : {}),
   featured: values.featured,
 });
