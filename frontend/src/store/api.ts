@@ -1,10 +1,18 @@
 // RTK Query: estado del SERVIDOR. Cada endpoint genera un hook con caché incluida.
-// Una sola API para todo /api (así lo recomienda RTK Query): títulos, TMDB, configuración y perfil.
+// Una sola API para todo /api (así lo recomienda RTK Query): títulos, TMDB, calificaciones, configuración y perfil.
 import { createApi, type BaseQueryFn } from "@reduxjs/toolkit/query/react";
 import type { AxiosRequestConfig } from "axios";
 import { api as http, toApiError, type ApiError } from "../lib/api";
 import type { TitleType } from "../lib/titles";
 import type { AuthProviders } from "../types/auth";
+import type {
+  MyRatingsFilters,
+  Rating,
+  RatingPayload,
+  RatingSummary,
+  RatingView,
+  ReviewFilters,
+} from "../types/rating";
 import type {
   ImportSummary,
   Paginated,
@@ -30,7 +38,7 @@ export const cineboxApi = createApi({
   reducerPath: "cineboxApi",
   baseQuery: axiosBaseQuery,
   // Las queries "proveen" el tag y las mutations lo "invalidan" -> RTK Query vuelve a pedir solo.
-  tagTypes: ["Titles", "TmdbSearch"],
+  tagTypes: ["Titles", "TmdbSearch", "Ratings"],
   endpoints: (build) => ({
     // Qué login social está habilitado (Google es opcional): decide si SocialLogin muestra su botón.
     getAuthProviders: build.query<AuthProviders, void>({
@@ -76,14 +84,60 @@ export const cineboxApi = createApi({
       invalidatesTags: ["Titles", "TmdbSearch"],
     }),
     // DELETE /:id?permanente=true = baja física (204 sin body).
+    // También invalida "Ratings": la baja física de un título se lleva sus calificaciones.
     deleteTitlePermanently: build.mutation<void, string>({
       query: (id) => ({ url: `/titulos/${id}`, method: "DELETE", params: { permanente: true } }),
-      invalidatesTags: ["Titles", "TmdbSearch"],
+      invalidatesTags: ["Titles", "TmdbSearch", "Ratings"],
     }),
     // PATCH /:id/restaurar = deshace la baja lógica (200 con el título activo).
     restoreTitle: build.mutation<Title, string>({
       query: (id) => ({ url: `/titulos/${id}/restaurar`, method: "PATCH" }),
       invalidatesTags: ["Titles", "TmdbSearch"],
+    }),
+
+    // ---- Calificaciones (/api/calificaciones, F4) ----
+    // Todas las lecturas proveen "Ratings" y todas las escrituras lo invalidan: al guardar o borrar se
+    // actualizan solos el resumen, las reseñas del detalle, "Mi actividad" y el panel de moderación.
+    // Reseñas públicas (solo las que tienen texto). `estado` solo lo respeta el backend si quien pide es admin.
+    getReviews: build.query<Paginated<RatingView>, ReviewFilters>({
+      query: (params) => ({ url: "/calificaciones", params }),
+      providesTags: ["Ratings"],
+    }),
+    // Las del usuario logueado (Mi actividad).
+    getMyRatings: build.query<Paginated<RatingView>, MyRatingsFilters>({
+      query: (params) => ({ url: "/calificaciones/mias", params }),
+      providesTags: ["Ratings"],
+    }),
+    // Resumen de la comunidad de un título (o de una temporada) + `mia` si hay sesión.
+    getRatingSummary: build.query<RatingSummary, { titleId: string; season: number | null }>({
+      query: ({ titleId, season }) => ({
+        url: `/calificaciones/titulo/${titleId}/resumen`,
+        params: season === null ? {} : { season },
+      }),
+      providesTags: ["Ratings"],
+    }),
+    // PUT = upsert de la propia: 201 si la crea, 200 si la actualiza (por título y temporada).
+    upsertRating: build.mutation<RatingView, { titleId: string; data: RatingPayload }>({
+      query: ({ titleId, data }) => ({ url: `/calificaciones/titulo/${titleId}`, method: "PUT", data }),
+      invalidatesTags: ["Ratings"],
+    }),
+    updateRating: build.mutation<RatingView, { id: string; data: Omit<RatingPayload, "season"> }>({
+      query: ({ id, data }) => ({ url: `/calificaciones/${id}`, method: "PATCH", data }),
+      invalidatesTags: ["Ratings"],
+    }),
+    // DELETE: el dueño la borra para siempre (204); el admin sobre una ajena la oculta (200 con la calificación)
+    // o, con permanente, la borra (204).
+    deleteRating: build.mutation<Rating | null, { id: string; permanente?: boolean }>({
+      query: ({ id, permanente }) => ({
+        url: `/calificaciones/${id}`,
+        method: "DELETE",
+        params: permanente ? { permanente: true } : undefined,
+      }),
+      invalidatesTags: ["Ratings"],
+    }),
+    restoreRating: build.mutation<RatingView, string>({
+      query: (id) => ({ url: `/calificaciones/${id}/restaurar`, method: "PATCH" }),
+      invalidatesTags: ["Ratings"],
     }),
 
     // ---- TMDB ----
@@ -120,4 +174,11 @@ export const {
   useSearchTmdbQuery,
   useOpenTmdbTitleMutation,
   useImportFromTmdbMutation,
+  useGetReviewsQuery,
+  useGetMyRatingsQuery,
+  useGetRatingSummaryQuery,
+  useUpsertRatingMutation,
+  useUpdateRatingMutation,
+  useDeleteRatingMutation,
+  useRestoreRatingMutation,
 } = cineboxApi;
