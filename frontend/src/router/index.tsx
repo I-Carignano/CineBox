@@ -7,6 +7,9 @@ import { ProfileGate } from "./ProfileGate";
 import { ProtectedRoute } from "./ProtectedRoute";
 import { ComingSoon } from "../pages/ComingSoon";
 import { CompleteProfile } from "../pages/CompleteProfile";
+import { ListDetail } from "../pages/ListDetail";
+import { Lists } from "../pages/Lists";
+import { AdminLists } from "../pages/AdminLists";
 import { AdminReviews } from "../pages/AdminReviews";
 import { AdminTitles } from "../pages/AdminTitles";
 import { AdminUsers } from "../pages/AdminUsers";
@@ -49,6 +52,9 @@ export const router = createBrowserRouter([
           { path: "titulos/:id", element: <TitleDetail /> },
           { path: "titulos/:id/temporada/:n", element: <TitleSeason /> },
           { path: "buscar", element: <Search /> },
+          // Listas (F5): una privada ajena o inexistente muestra el 404 de la app (lo decide la página).
+          { path: "listas", element: <Lists /> },
+          { path: "listas/:id", element: <ListDetail /> },
 
           // Las rutas viejas del TP2 siguen andando (links guardados): las películas migradas conservan su _id.
           { path: "peliculas", loader: () => redirect("/titulos") },
@@ -100,6 +106,7 @@ export const router = createBrowserRouter([
                   { index: true, element: <AdminTitles /> },
                   { path: "usuarios", element: <AdminUsers /> },
                   { path: "resenas", element: <AdminReviews /> },
+                  { path: "listas", element: <AdminLists /> },
                 ],
               },
             ],
