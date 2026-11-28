@@ -86,6 +86,17 @@ const ProviderLogo = ({ provider }: { provider: Provider }) => (
   </li>
 );
 
+// "en" → "Inglés" (nombre del idioma en español). Un código que el navegador no conoce se muestra tal cual.
+const languageNames = new Intl.DisplayNames(["es"], { type: "language" });
+const languageName = (code: string): string => {
+  try {
+    const name = languageNames.of(code) ?? code;
+    return name.charAt(0).toLocaleUpperCase("es") + name.slice(1);
+  } catch {
+    return code;
+  }
+};
+
 // Un par etiqueta / valor de "Datos" (lista simple, sin card).
 const Fact = ({ label, children }: { label: string; children: ReactNode }) => (
   <div className="flex flex-col gap-0.5">
@@ -170,6 +181,8 @@ export const TitleDetail = () => {
   const showOriginal = title.originalTitle && title.originalTitle !== title.title;
   const cast = title.cast.slice(0, CAST_LIMIT);
   const length = lengthLabel(title);
+  const countries = title.originCountries ?? [];
+  const networks = title.networks ?? [];
 
   // "Editar" en una reseña propia: la de una temporada se edita en su página; la de la película o la serie
   // completa, en "Tu calificación" de acá.
@@ -289,6 +302,20 @@ export const TitleDetail = () => {
                       ? "Sin datos"
                       : "—"}
                 </Fact>
+                {/* Idioma, país y cadena: si falta el dato, el par no se muestra. */}
+                {title.originalLanguage && (
+                  <Fact label="Idioma original">{languageName(title.originalLanguage)}</Fact>
+                )}
+                {countries.length > 0 && (
+                  <Fact label={countries.length === 1 ? "País" : "Países"}>
+                    {countries.join(", ")}
+                  </Fact>
+                )}
+                {isSeries && networks.length > 0 && (
+                  <Fact label={networks.length === 1 ? "Cadena" : "Cadenas"}>
+                    {networks.join(", ")}
+                  </Fact>
+                )}
                 <Fact label="En CineBox">
                   <WatchedInCineBox titleId={title._id} />
                 </Fact>
@@ -320,7 +347,7 @@ export const TitleDetail = () => {
         headingRef={myRatingRef}
       />
 
-      {/* 4. Reparto: avatares con la inicial (TMDB no nos da las fotos del elenco). */}
+      {/* 4. Reparto: avatares con la foto de TMDB (o la inicial). */}
       {cast.length > 0 && (
         <section aria-labelledby="reparto" className="flex flex-col gap-3">
           <SectionTitle id="reparto" title="Reparto" />
@@ -330,7 +357,8 @@ export const TitleDetail = () => {
                 key={`${member.name}-${member.character ?? ""}`}
                 className="flex flex-col items-center gap-1.5 text-center"
               >
-                <Avatar name={member.name} size="lg" />
+                {/* Foto de TMDB; si no hay o no carga, Avatar muestra la inicial. */}
+                <Avatar name={member.name} image={member.profileUrl} size="lg" />
                 <p className="line-clamp-2 text-xs font-medium">{member.name}</p>
                 {member.character && (
                   <p className="line-clamp-2 text-xs text-muted">{member.character}</p>
