@@ -1,6 +1,6 @@
 # ESTADO — CineBox (TP Final)
 
-_Actualizado: 27/11/2026_
+_Actualizado: 28/11/2026_
 
 > **CineBox** es el nombre nuevo de Cinema 24 (DF28). Las URLs de Render no cambian.
 
@@ -11,10 +11,12 @@ _Actualizado: 27/11/2026_
 | TP2 | ✅ Entregado (repo, front y back en Render, README, checklist, auditoría de secretos sin hallazgos) |
 | F0 · Setup del final | ✅ PR #1 `chore/f0-setup-final` mergeado (merge commit `75fbff5`, 6 commits) |
 | F1 · Obligatorios sobre lo existente | ✅ PRs #2 a #5 mergeados (26/11): permisos solo admin, logout a inicio, mensajes de login, baja lógica y física con panel y modales. En prod, la "h" y la basura de users borradas con baja física (DF26) |
-| F2 · Marca, paleta, layout y login con pestañas | 🔄 En curso: PR 1 `feat/f2-marca-y-tema` |
-| F3–F12 | ⏳ |
+| F2 · Marca, paleta, layout y login con pestañas | ✅ PRs #6 a #8 mergeados (27/11): marca CineBox y tema negro y dorado, layout responsive con barra inferior en mobile y componentes base, login y registro en una tarjeta con pestañas |
+| F3 · Títulos con TMDB | ✅ PRs mergeados (28/11): #9 backend de `Title` (`/api/titulos`), #10 import y vinculación con TMDB, #11 frontend (catálogo, detalle, búsqueda y panel). Producción con ~2.500 títulos de TMDB en es-MX (DF29). Las 31 películas del TP2 se migraron solo en dev (DF30) |
+| F4 · Calificaciones | ⏳ Siguiente |
+| F5–F13 | ⏳ (F9 nueva: Home estilo Glynbox, DF31; las siguientes se corrieron un número) |
 
-### Plan de F2 (orden de PRs)
+### Plan de F2 (orden de PRs) ✅
 
 | # | Rama | Qué |
 |---|---|---|
@@ -39,7 +41,7 @@ _Actualizado: 27/11/2026_
 
 Renombrar servicios en Render **no** cambia estas URLs. No se crean servicios nuevos (habría que rehacer los callbacks de OAuth).
 
-Usuarios de prueba en producción: `superadmin@peliculas.com`, `admin@peliculas.com`, `user@peliculas.com` (contraseñas en el README del repo hasta F12; después, solo en el mail de entrega).
+Usuarios de prueba en producción: `superadmin@peliculas.com`, `admin@peliculas.com`, `user@peliculas.com` (contraseñas en el README del repo hasta F13; después, solo en el mail de entrega).
 
 ## Repos locales
 
@@ -58,12 +60,12 @@ Agente de la clase (clase 14, la 15 todavía no salió): `langchain ^1.6.3`, `@l
 |---|---|---|
 | MongoDB Atlas | Bases `peliculas-dev` y `peliculas-prod` (no se renombran) | ✅ |
 | GitHub OAuth (local y prod) | Login | ✅ (callbacks sin cambios; nombre visible opcional → "CineBox") |
-| Google OAuth (publicado) | Login | ✅ (no tocar la pantalla de consentimiento hasta F12) |
+| Google OAuth (publicado) | Login | ✅ (no tocar la pantalla de consentimiento hasta F13) |
 | Render (Web Service y Static Site) | Deploy | ✅ (verificar que siga conectado al repo renombrado) |
 | GitHub CLI (`gh`) | PRs | ✅ autenticado como `I-Carignano` |
 | Ruleset "main protegida" | Todo por PR | ✅ verificado (GH013); sigue igual tras el rename |
 | cron-job.org | Ping a `/health` cada 10 min | ✅ `CineBox keep-alive` (verificar historial en 200) |
-| TMDB (API Read Access Token) | Catálogo | ⏳ F3 |
+| TMDB (API Read Access Token) | Catálogo | ✅ (token en `.env` local y en Render) |
 | Cloudflare R2 | Imágenes | ⏳ F7 |
 | **Groq** (API key, gratis) | Agente, como la clase 14 | ⏳ F8 |
 
@@ -75,10 +77,9 @@ Agente de la clase (clase 14, la 15 todavía no salió): `langchain ^1.6.3`, `@l
 | Render conectado al repo nuevo | Después del rename | En cada servicio → Settings → Build & Deploy → Repository debe decir `I-Carignano/CineBox`; si da error, Connect/Edit y elegir `CineBox` (rama `main`) |
 | Cron job keep-alive | **Ya** | cron-job.org → Create cronjob (o editar el existente) → Title `CineBox keep-alive`, URL `https://tp2-peliculas-api.onrender.com/health`, cada 10 min → guardar y ver 200 en el historial |
 | Fecha de la mesa y formato de la defensa | **Apenas la tengas** | Completar abajo; la entrega es por mail una semana antes |
-| Cuenta TMDB y API Read Access Token | **F3** | themoviedb.org → Settings → API → token de lectura → `.env` local y Render |
 | Cloudflare R2 (bucket + claves) | **F7** | dash.cloudflare.com → R2 → bucket → API token → `.env` y Render |
 | Groq (API key) | **F8** | console.groq.com → API Keys → `.env` y Render |
-| Sacar contraseñas de prueba del README | **F12** | Que queden solo en el mail de entrega |
+| Sacar contraseñas de prueba del README | **F13** | Que queden solo en el mail de entrega |
 
 ## Pendientes para completar
 
@@ -87,6 +88,4 @@ Agente de la clase (clase 14, la 15 todavía no salió): `langchain ^1.6.3`, `@l
 
 ## Próximo paso
 
-1. Renombrar el repo a `CineBox`, actualizar el remoto local y verificar Render.
-2. Confirmar el cron `CineBox keep-alive` en 200.
-3. F2 · PR 1 `feat/f2-marca-y-tema` (prompt en `f2/PROMPT_F2.md`).
+1. F4 · Calificaciones: PR 1 `feat/f4-calificaciones-backend`, después `feat/f4-calificaciones-frontend`.
