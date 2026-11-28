@@ -1,12 +1,15 @@
 // "Mi actividad" del perfil: pestañas Vistas / Me gusta / Para ver (GET /calificaciones/mias con el filtro que
-// toque, grilla de pósters con estrellas) y Reseñas (GET /calificaciones?userId=, las reseñas públicas propias).
+// toque, grilla de pósters con estrellas), Reseñas (GET /calificaciones?userId=, las reseñas públicas propias) y
+// Mis listas (F5, GET /listas/mias, con "Nueva lista").
 // La pestaña y la página viven en la URL (?actividad=me-gusta&pagina=2): sobreviven al F5 y se pueden compartir.
 import { skipToken } from "@reduxjs/toolkit/query";
+import { useEffect, useRef } from "react";
 import { Link, useSearchParams } from "react-router";
 import { getErrorMessage } from "../lib/api";
 import { TYPE_LABELS } from "../lib/titles";
 import { useGetMyRatingsQuery, useGetReviewsQuery } from "../store/api";
 import type { MyRatingsFilters, RatingView } from "../types/rating";
+import { MyLists } from "./MyLists";
 import { Pagination } from "./Pagination";
 import { ReviewCard } from "./ReviewCard";
 import { TITLE_GRID_CLASS, TitleCardSkeleton } from "./TitleCard";
@@ -17,17 +20,18 @@ import { Stars } from "./ui/Stars";
 
 const PAGE_SIZE = 12;
 
-type ActivityTab = "vistas" | "me-gusta" | "para-ver" | "resenas";
+type ActivityTab = "vistas" | "me-gusta" | "para-ver" | "resenas" | "listas";
 
 const TABS: { value: ActivityTab; label: string; empty: string }[] = [
   { value: "vistas", label: "Vistas", empty: 'Todavía no marcaste nada como "La vi".' },
   { value: "me-gusta", label: "Me gusta", empty: "Todavía no le diste Me gusta a ningún título." },
   { value: "para-ver", label: "Para ver", empty: 'Tu lista "Para ver" está vacía.' },
   { value: "resenas", label: "Reseñas", empty: "Todavía no escribiste reseñas." },
+  { value: "listas", label: "Mis listas", empty: "Todavía no armaste ninguna lista." },
 ];
 
 // Filtro de /mias para cada pestaña de grilla.
-const FLAGS: Record<Exclude<ActivityTab, "resenas">, Partial<MyRatingsFilters>> = {
+const FLAGS: Record<Exclude<ActivityTab, "resenas" | "listas">, Partial<MyRatingsFilters>> = {
   vistas: { watched: true },
   "me-gusta": { liked: true },
   "para-ver": { watchlist: true },
@@ -98,10 +102,10 @@ export const MyActivity = ({ userId }: MyActivityProps) => {
       return next;
     });
 
-  // Una sola de las dos consultas está activa: la otra recibe skipToken.
+  // Una sola de las consultas está activa: las otras reciben skipToken ("Mis listas" tiene la suya en MyLists).
   // refetchOnMountOrArgChange: son datos de quien está logueado; si cambia la cuenta, no se muestra la caché.
   const ratingsQuery = useGetMyRatingsQuery(
-    tab === "resenas" ? skipToken : { page, limit: PAGE_SIZE, ...FLAGS[tab] },
+    tab === "resenas" || tab === "listas" ? skipToken : { page, limit: PAGE_SIZE, ...FLAGS[tab] },
     { refetchOnMountOrArgChange: true },
   );
   const reviewsQuery = useGetReviewsQuery(
@@ -114,7 +118,18 @@ export const MyActivity = ({ userId }: MyActivityProps) => {
     tab === "resenas" ? reviewsQuery : ratingsQuery;
   const current = TABS.find((item) => item.value === tab)!;
 
+  // En celular las pestañas scrollean de costado: la activa (ej.: "Mis listas" al volver de borrar una lista)
+  // se trae a la vista moviendo solo la tira, sin scrollear la página.
+  const tabListRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const list = tabListRef.current;
+    const active = list?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (list && active) list.scrollLeft = active.offsetLeft - list.offsetLeft - 16;
+  }, [tab]);
+
   const renderContent = () => {
+    if (tab === "listas")
+      return <MyLists page={page} onPageChange={(pagina) => update({ pagina })} />;
     if (isLoading) {
       return (
         <div className={TITLE_GRID_CLASS}>
@@ -189,6 +204,7 @@ export const MyActivity = ({ userId }: MyActivityProps) => {
         Mi actividad
       </h2>
       <div
+        ref={tabListRef}
         role="tablist"
         aria-label="Mi actividad"
         className="flex gap-1 overflow-x-auto border-b border-border"
@@ -206,7 +222,7 @@ export const MyActivity = ({ userId }: MyActivityProps) => {
           </button>
         ))}
       </div>
-      {data && data.meta.total > 0 && (
+      {tab !== "listas" && data && data.meta.total > 0 && (
         <p className="text-sm text-muted">
           {data.meta.total} {data.meta.total === 1 ? "título" : "títulos"}
           {tab === "resenas" &&

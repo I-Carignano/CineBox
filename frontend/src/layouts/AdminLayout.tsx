@@ -1,4 +1,5 @@
-// Contenedor de las pantallas de administración: pestañas Títulos / Usuarios / Reseñas y <Outlet /> para la que toque.
+// Contenedor de las pantallas de administración: pestañas Títulos / Usuarios / Reseñas / Listas y <Outlet /> para la
+// que toque.
 import { NavLink, Outlet } from "react-router";
 
 const tabClass = ({ isActive }: { isActive: boolean }) =>
@@ -9,7 +10,10 @@ const tabClass = ({ isActive }: { isActive: boolean }) =>
 export const AdminLayout = () => {
   return (
     <div className="flex flex-col gap-4">
-      <nav aria-label="Administración" className="flex gap-1 border-b border-border">
+      <nav
+        aria-label="Administración"
+        className="flex gap-1 overflow-x-auto border-b border-border"
+      >
         {/* end: "/admin" no debe quedar activa cuando se está en "/admin/usuarios" */}
         <NavLink to="/admin" end className={tabClass}>
           Títulos
@@ -19,6 +23,9 @@ export const AdminLayout = () => {
         </NavLink>
         <NavLink to="/admin/resenas" className={tabClass}>
           Reseñas
+        </NavLink>
+        <NavLink to="/admin/listas" className={tabClass}>
+          Listas
         </NavLink>
       </nav>
       <Outlet />

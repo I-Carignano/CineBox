@@ -1,8 +1,8 @@
 // Layout general (DISENO §4). Se monta una sola vez; al navegar solo cambia lo que renderiza <Outlet />.
-// - Desktop (>= 768 px): barra superior fija con la marca, Inicio · Descubrir · ¿Qué veo hoy? · Comunidad,
+// - Desktop (>= 768 px): barra superior fija con la marca, Inicio · Listas · Descubrir · ¿Qué veo hoy? · Comunidad,
 //   buscador (input desde 1024 px; entre 768 y 1024, ícono) y avatar con menú (o "Ingresar").
 // - Mobile: header con la marca, botón de buscar y avatar (Cerrar sesión y Admin tienen que seguir a mano),
-//   más una barra inferior fija con 5 íconos: Inicio · Buscar · Qué veo · Comunidad · Perfil.
+//   más una barra inferior fija con 6 íconos: Inicio · Buscar · Listas · Qué veo · Comunidad · Perfil.
 // Las NavLink ponen aria-current="page" solas en la activa.
 import { useState, type ComponentType, type FormEvent } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router";
@@ -12,6 +12,7 @@ import { buttonClasses } from "../components/ui/button-classes";
 import {
   CompassIcon,
   HomeIcon,
+  ListIcon,
   SearchIcon,
   SparklesIcon,
   UserIcon,
@@ -28,6 +29,7 @@ interface NavItem {
 // Inicio es el catálogo de títulos (/titulos). Descubrir, ¿Qué veo hoy? y Comunidad, por ahora, son "Próximamente".
 const TOP_ITEMS: NavItem[] = [
   { to: "/titulos", label: "Inicio", icon: HomeIcon },
+  { to: "/listas", label: "Listas", icon: ListIcon },
   { to: "/descubrir", label: "Descubrir", icon: CompassIcon },
   { to: "/que-veo-hoy", label: "¿Qué veo hoy?", icon: SparklesIcon },
   { to: "/comunidad", label: "Comunidad", icon: UsersIcon },
@@ -37,6 +39,7 @@ const TOP_ITEMS: NavItem[] = [
 const BOTTOM_ITEMS: NavItem[] = [
   { to: "/titulos", label: "Inicio", icon: HomeIcon },
   { to: "/buscar", label: "Buscar", icon: SearchIcon },
+  { to: "/listas", label: "Listas", icon: ListIcon },
   { to: "/que-veo-hoy", label: "Qué veo", icon: SparklesIcon },
   { to: "/comunidad", label: "Comunidad", icon: UsersIcon },
   { to: "/perfil", label: "Perfil", icon: UserIcon },
@@ -161,7 +164,7 @@ export const Layout = () => {
         aria-label="Principal"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
       >
-        <ul className="grid grid-cols-5">
+        <ul className="grid grid-cols-6">
           {BOTTOM_ITEMS.map(({ to, label, icon: Icon }) => (
             <li key={to}>
               <NavLink to={to} className={bottomLinkClass}>
