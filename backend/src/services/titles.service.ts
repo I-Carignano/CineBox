@@ -13,6 +13,7 @@ import {
   UpdateTitleInput,
 } from "../schemas/title.schema.js";
 import { Paginated } from "../types/pagination.types.js";
+import { TmdbTitleData } from "./tmdb.mapper.js";
 
 // Activo = active distinto de false (incluye documentos sin el campo, igual que en películas).
 const ACTIVE_ONLY: QueryFilter<ITitleDocument> = { active: { $ne: false } };
@@ -125,4 +126,49 @@ export async function restoreTitle(title: ITitleDocument): Promise<ITitleDocumen
 // Baja física: eliminación definitiva, no se puede deshacer.
 export async function deleteTitle(title: ITitleDocument): Promise<void> {
   await title.deleteOne();
+}
+
+// ---- Títulos de TMDB (F3, DF13/DF14): operación del sistema, no pasa por el CRUD del admin ----
+
+// Busca por (type, tmdbId), activo o no: el que llama decide qué hacer con uno dado de baja.
+export function findTitleByTmdbId(type: TitleType, tmdbId: number): Promise<ITitleDocument | null> {
+  return Title.findOne({ type, tmdbId });
+}
+
+function isDuplicateKeyError(error: unknown): boolean {
+  return typeof error === "object" && error !== null && "code" in error && error.code === 11000;
+}
+
+// Upsert por (type, tmdbId): si ya existe le actualiza los datos de TMDB, sin tocar featured, active,
+// deletedAt ni createdBy (no vienen en `data`); si no, lo crea con createdBy null (lo trajo el sistema).
+// `existing` lo busca antes el que llama (así puede saltear los manuales sin pedirle nada a TMDB).
+export async function saveTmdbTitle(
+  existing: ITitleDocument | null,
+  data: TmdbTitleData
+): Promise<{ title: ITitleDocument; created: boolean }> {
+  if (existing) {
+    existing.set(data);
+    return { title: await existing.save(), created: false };
+  }
+
+  try {
+    return { title: await Title.create({ ...data, createdBy: null }), created: true };
+  } catch (error) {
+    // Dos pedidos del mismo título a la vez: el segundo choca con el índice único y usa el que ya quedó.
+    if (isDuplicateKeyError(error)) {
+      const saved = await findTitleByTmdbId(data.type, data.tmdbId);
+      if (saved) return { title: saved, created: false };
+    }
+    throw error;
+  }
+}
+
+// Para la búsqueda en TMDB: id local de los resultados que ya están en el catálogo y activos ("type:tmdbId" → _id).
+export async function findActiveIdsByTmdb(items: { type: TitleType; tmdbId: number }[]): Promise<Map<string, string>> {
+  if (items.length === 0) return new Map();
+  const found = await Title.find(
+    { ...ACTIVE_ONLY, $or: items.map(({ type, tmdbId }) => ({ type, tmdbId })) },
+    { _id: 1, type: 1, tmdbId: 1 }
+  ).lean();
+  return new Map(found.map((title) => [`${title.type}:${title.tmdbId}`, String(title._id)]));
 }
