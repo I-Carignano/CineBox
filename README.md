@@ -79,13 +79,28 @@ Modelo **`Title`** (F3): películas y series del catálogo, cargadas a mano por 
 
 ### 1.2 Calificaciones (`/api/calificaciones`, F4)
 
-Lo que cada usuario hace con un título: `userId` (texto), `titleId` (referencia a Título), `season` (número o vacío), `score` (número, de 0,5 a 5), `watched`, `liked` y `watchlist` (booleanos), `review` (texto), `hasSpoilers` (booleano) y `watchedAt` (fecha). Cada usuario gestiona solo las suyas.
+Lo que cada usuario hace con un título. Una por usuario, título y temporada.
+
+| Campo | Tipo | Reglas |
+|---|---|---|
+| `userId` | texto | lo pone el servidor (quien califica) |
+| `titleId` | referencia a Título | obligatorio; el título tiene que estar activo |
+| `season` | número o vacío | vacío = la película o serie completa; un número = esa temporada (solo series, y tiene que existir) |
+| `score` | número | opcional, de 0,5 a 5 en pasos de 0,5; puntuar marca "La vi" |
+| `watched` / `liked` / `watchlist` | booleanos | "La vi", "Me gusta" y "Para ver"; por defecto `false` |
+| `review` | texto | opcional, hasta 2.000 caracteres |
+| `hasSpoilers` | booleano | por defecto `false` |
+| `watchedAt` | fecha o vacío | cuándo la vio; hoy por defecto al marcar "La vi"; no puede ser futura |
+| `active` / `deletedAt` | booleano / fecha o vacío | baja lógica = el admin oculta la calificación (moderación) |
+| `createdAt` / `updatedAt` | fecha | automáticos |
+
+Cada usuario crea, edita y borra solo las suyas; el admin modera todas. Si un título se borra para siempre, se borran también sus calificaciones.
 
 ### 1.3 Listas (`/api/listas`, F5)
 
 Listas de títulos armadas por los usuarios: `ownerId` (texto), `name` y `description` (texto), `isPublic` (booleano) e `items` (títulos con nota y fecha en que se agregaron). Cada usuario gestiona solo las suyas.
 
-Los tres modelos tienen **baja lógica** (`active` + `deletedAt`: se oculta de lo público y se puede restaurar) y **baja física** (eliminación definitiva). En Títulos ya está hecha (F1); Calificaciones y Listas la suman en F4 y F5.
+Los tres modelos tienen **baja lógica** (`active` + `deletedAt`: se oculta de lo público y se puede restaurar) y **baja física** (eliminación definitiva). Títulos y Calificaciones ya la tienen (F1, F3 y F4); Listas la suma en F5.
 
 ## 2. Stack y arquitectura
 
@@ -139,7 +154,7 @@ Se usan **dos terminales**, una para cada carpeta.
 cd backend
 cp .env.example .env      # completar los valores (ver la tabla de abajo)
 npm install
-npm run seed              # usuarios de prueba y películas de ejemplo; se puede repetir sin duplicar
+npm run seed              # usuarios de prueba, películas, títulos y calificaciones de ejemplo; se puede repetir sin duplicar
 npm run dev               # API en http://localhost:3000
 
 # Terminal 2: frontend
@@ -194,6 +209,8 @@ Todo usuario nuevo recibe el rol `user`. Los roles `admin` y `superadmin` los as
 |---|---|---|---|
 | Ver el catálogo y el detalle | Sí (también sin sesión) | Sí | Sí |
 | Crear, editar, destacar y borrar títulos (y películas) | **No (403)** | Sí, todos | Sí, todos |
+| Calificar títulos (la vi, me gusta, puntaje, para ver, reseña) | Sí, las propias (editar y borrar solo las suyas) | Sí | Sí |
+| Editar, ocultar, restaurar o borrar calificaciones de otros | **No (403)** | Sí, todas (moderación) | Sí, todas |
 | Panel de administración (`/admin`) | No (vuelve al perfil con "No tenés permisos") | Sí | Sí |
 | Ver usuarios (`/admin/usuarios`) | No | Sí, sin los superadmin | Sí, todos |
 | Dar de baja, reactivar y eliminar usuarios | No | Solo usuarios `user` | Todos, menos él mismo |
@@ -220,6 +237,14 @@ Base: `/api`. Respuestas de error con el formato `{ success: false, error: { mes
 | GET | `/api/titulos/tmdb/:type/:tmdbId` | Público | Devuelve el título local o lo trae de TMDB y lo guarda: 201 la primera vez, 200 si ya estaba; 400 `type` (`movie`/`series`) o id inválidos; 404 no existe en TMDB o está dado de baja (el admin sí lo ve) |
 | GET | `/api/tmdb/buscar?q=&type=&page=` | Público | 200 `{ data, meta }` con películas y series de TMDB (`type`: `movie`, `series` o `all`); cada resultado trae `localId` si ya está en el catálogo; 400 sin `q` |
 | POST | `/api/tmdb/importar` | admin, superadmin | 200 con el resumen (creados, actualizados, salteados, fallidos). Body `{ movies, series }`, hasta 200 de cada uno; 400; 401; 403 `user` |
+| GET | `/api/calificaciones` | Público | 200 `{ data, meta }` con las **reseñas** activas (más recientes primero), con datos públicos del autor y del título; filtros `titleId`, `userId`, `season`; 400 query inválida |
+| GET | `/api/calificaciones/mias` | Logueado | 200 `{ data, meta }` con las propias; filtros `watched`, `liked`, `watchlist`, `titleId`; 401 sin sesión |
+| GET | `/api/calificaciones/titulo/:titleId/resumen` | Público | 200 con promedio de la comunidad, cantidad de calificaciones, de "la vi", de "me gusta", de reseñas y distribución por estrellas; con sesión suma `mia`; `?season=N` para una temporada; 400; 404 título inexistente o dado de baja |
+| PUT | `/api/calificaciones/titulo/:titleId` | Logueado | Crea (201) o actualiza (200) la propia; 400 validación (puntaje fuera de los pasos de 0,5, temporada en una película); 401; 404 título inexistente o dado de baja |
+| GET | `/api/calificaciones/:id` | Público | 200; 400 id mal formado; 404 no existe u oculta (el dueño y el admin sí la ven) |
+| PATCH | `/api/calificaciones/:id` | Dueño, admin, superadmin | 200; 400; 401; **403 `user` sobre una ajena**; 404 |
+| DELETE | `/api/calificaciones/:id` | Dueño, admin, superadmin | Dueño: **baja física**, 204. Admin sobre una ajena: **baja lógica** (la oculta), 200; con `?permanente=true`, **baja física**, 204; 401; 403; 404 |
+| PATCH | `/api/calificaciones/:id/restaurar` | admin, superadmin | 200 con la calificación visible de nuevo; 401; 403 `user`; 404 |
 | GET | `/api/peliculas` | Público | **Deprecado (F3):** 200 `{ data, meta }` con las películas **activas**, paginación, filtros y orden; 400 si la query es inválida |
 | QUERY | `/api/peliculas` | Público | Igual que el GET, con los filtros en el body JSON |
 | GET | `/api/peliculas/:id` | Público | 200; 400 id mal formado; 404 no existe o está dada de baja (el admin sí la ve) |

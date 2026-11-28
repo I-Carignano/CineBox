@@ -14,6 +14,7 @@ import {
 } from "../schemas/title.schema.js";
 import { Paginated } from "../types/pagination.types.js";
 import { TmdbTitleData } from "./tmdb.mapper.js";
+import { deleteRatingsOfTitle } from "./ratings.service.js";
 
 // Activo = active distinto de false (incluye documentos sin el campo, igual que en películas).
 const ACTIVE_ONLY: QueryFilter<ITitleDocument> = { active: { $ne: false } };
@@ -123,9 +124,13 @@ export async function restoreTitle(title: ITitleDocument): Promise<ITitleDocumen
   return title.save();
 }
 
-// Baja física: eliminación definitiva, no se puede deshacer.
+// Baja física: eliminación definitiva, no se puede deshacer. Se lleva sus calificaciones (F4): sin el título
+// no se pueden mostrar ni editar, y quedarían sumando en los perfiles. La baja LÓGICA no las toca: solo dejan
+// de verse en lo público y vuelven si se restaura el título.
 export async function deleteTitle(title: ITitleDocument): Promise<void> {
+  // Primero el título: si lo segundo fallara, las calificaciones huérfanas ya no salen en ningún listado.
   await title.deleteOne();
+  await deleteRatingsOfTitle(title._id);
 }
 
 // ---- Títulos de TMDB (F3, DF13/DF14): operación del sistema, no pasa por el CRUD del admin ----

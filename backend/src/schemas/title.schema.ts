@@ -158,8 +158,8 @@ export const updateTitleSchema = titleFields
   .partial()
   .refine((obj) => Object.keys(obj).length > 0, { error: "Hay que mandar al menos un campo" });
 
-// "true" / "false" de la query string a boolean.
-const booleanParam = (label: string) =>
+// "true" / "false" de la query string a boolean. Lo reusan los filtros de calificaciones.
+export const booleanParam = (label: string) =>
   z
     .enum(["true", "false"], { error: `${label} tiene que ser true o false` })
     .transform((value) => value === "true")

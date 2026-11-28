@@ -13,6 +13,7 @@ Catálogo de películas full stack.
 - **`admin`:** crea, edita y borra **todas** las películas desde `/admin`, con **baja lógica** (restaurable) y **baja física** (F1, DF27). En `/admin/usuarios` (F8d) **no ve a los superadmin**, ve a los admin sin acciones, y sobre los usuarios con rol `user` puede dar de baja, reactivar, eliminar y **ascender a `admin`** (F12: es el único cambio de rol que puede hacer, y después no puede tocar a ese admin).
 - **`superadmin` (F8c):** todo lo del admin, más **gestionar usuarios** en `/admin/usuarios`: ve a todos y, sobre cualquiera menos sí mismo (admins incluidos), cambia el rol (`user` / `admin` / `superadmin`), da de baja (ban), reactiva (unban) y elimina. Un usuario eliminado deja sus películas en el catálogo (su autor se muestra como "—"). Nadie puede cambiarse su propio rol. Se crea con el seed (`SEED_SUPERADMIN_*`) o lo asigna otro superadmin.
 - **Perfil (F8d, F8e):** cualquier usuario logueado edita su nombre de usuario, nombre y apellido en `/perfil` (con el lápiz, en un modal) y puede vincular cuentas de GitHub/Google. Quien entró con GitHub/Google puede **agregar email y contraseña** para entrar también así. El email no se edita.
+- **Calificaciones (F4, DF09):** cualquier usuario logueado marca "La vi", "Me gusta", "Para ver", puntúa (0,5 a 5) y reseña títulos (o una temporada de una serie); edita y borra **solo las suyas** (403 sobre ajenas). El admin y el superadmin moderan todas: ocultar (baja lógica), restaurar y borrar (baja física). Ver §3d.
 - **Perfil completo obligatorio (F8e):** con sesión y sin nombre de usuario (cuentas sociales), todas las rutas redirigen a `/completar-perfil`.
 
 > **Desvío aprobado de la consigna.** La consigna dice "user: solo puede leer" y "escritura con `requireRole("admin")`". El profe aprobó (respuesta a P03: "Sí") este esquema, en el que el `user` también escribe sobre lo suyo. Conviene guardar esa respuesta (captura o mail) por si hace falta mostrarla; el README (F11) lo aclara.
@@ -118,6 +119,38 @@ Catálogo precargado desde TMDB más búsqueda bajo demanda con caché en nuestr
 - **Script** `npm run import:tmdb -- --movies=N --series=N` (`backend/scripts/importar-tmdb.ts`; por defecto 2000 y 500, máximo 10.000 por tipo), con progreso cada 25 títulos. Medido contra `peliculas-dev`: 40 películas + 20 series en unos 4 s (6 s con la conexión); la segunda corrida actualiza sin duplicar.
 - **Atribución (DF15):** "This product uses the TMDB API but is not endorsed or certified by TMDB" con link a themoviedb.org en el README (§11) y, en el PR del front, en el footer.
 
+## 3d. Entidad `Rating`, expuesta como recurso `/api/calificaciones` (F4)
+
+Lo que cada usuario hace con un título (PLAN §1.2, DF07, DF09, DF10). Código en `models/Rating.ts`, `schemas/rating.schema.ts`, `services/ratings.service.ts`, `controllers/ratings.controller.ts` y `routes/ratings.routes.ts`, mismas capas que títulos.
+
+| Campo | Tipo Mongoose | Zod (body) | Reglas |
+|---|---|---|---|
+| `userId` | String (indexado) | **no viene en el body** | `req.user.id` de quien califica |
+| `titleId` | ObjectId → `Title` (indexado) | **va en la URL** (`/titulo/:titleId`) | requerido; el título tiene que existir y estar activo (si no, 404) |
+| `season` | Number \| null | `int().min(0).nullable().optional()` (solo en el PUT) | default `null` = la película o serie completa; un número = esa temporada: **solo series** y la temporada tiene que existir en `seasons` (400). No se cambia con PATCH |
+| `score` | Number (`min 0.5`, `max 5`, validador de múltiplo de 0,5) | `min(0.5).max(5)` + pasos de 0,5, `.nullable().optional()` | opcional; `null` = sacar el puntaje. 3.3 → 400 "El puntaje va en pasos de 0,5" |
+| `watched` / `liked` / `watchlist` | Boolean | `z.boolean().optional()` | default `false` en el modelo. **Puntuar implica "La vi"**: si viene `score` y no viene `watched`, `watched` pasa a `true` |
+| `review` | String (`maxlength 2000`) | `trim().max(2000).nullable().optional()` | opcional; `""` o `null` = sacar la reseña |
+| `hasSpoilers` | Boolean | `z.boolean().optional()` | default `false` |
+| `watchedAt` | Date \| null | `z.iso.date()` no futura, `.nullable().optional()` | hoy por defecto al marcar "La vi"; se borra si deja de estar vista. Mandarla con `watched: false` → 400 |
+| `active` / `deletedAt` | Boolean (indexado) / Date \| null | **no vienen en el body** | baja lógica = **moderación del admin** (ocultar) |
+| `createdAt` / `updatedAt` | Date | — | `timestamps: true` |
+
+**Índices:** único `{ userId: 1, titleId: 1, season: 1 }` (una calificación por usuario, título y temporada; `null` cuenta como un valor) y `{ titleId: 1, season: 1, createdAt: -1 }` para las reseñas de un título y el resumen.
+
+**Schemas:** `upsertRatingSchema` (PUT, strict, al menos un dato además de `season`), `updateRatingSchema` (PATCH, strict, sin `season`, al menos un campo), `listRatingsQuerySchema` (`page`, `limit` ≤ 50, `titleId`, `userId`, `season`, `estado`), `myRatingsQuerySchema` (`page`, `limit`, `titleId`, `watched`, `liked`, `watchlist`), `summaryQuerySchema` (`season`) y `deleteRatingQuerySchema` (`permanente`). Un campo de más (ej.: `userId`, `active`) da 400 "Campo no permitido".
+
+**Permisos (DF09, en el controller):**
+- **Leer:** público. Una calificación oculta, o de un título dado de baja, es **404** salvo para su dueño y para admin/superadmin.
+- **Escribir:** con sesión (401 sin ella). La propia: cualquier rol. Una ajena: **403** para `user`; admin y superadmin pueden editarla.
+- **Borrar:** el **dueño** la borra para siempre (204), sea o no admin. El **admin sobre una ajena**: `DELETE` = baja lógica (ocultar, 200), `DELETE ?permanente=true` = baja física (204), `PATCH /:id/restaurar` = volver a mostrarla. Editar una calificación oculta no la vuelve a mostrar.
+
+**Respuesta:** cada calificación sale con `author` (`{ id, name, username, image }`, nunca email ni rol; vacío si el usuario se eliminó) y `title` (`{ _id, title, posterUrl, type }`), armados con una consulta a la colección `user` y una a `titles` por página. Los listados usan una aggregation (`$lookup` al título para descartar los dados de baja + `$facet` para la página y el total).
+
+**Resumen de la comunidad** (`GET /titulo/:titleId/resumen?season=`): aggregation sobre las calificaciones **activas** de ese título y temporada: `average` (promedio de puntajes, 2 decimales, `null` si nadie puntuó), `ratingsCount` (con puntaje), `watchedCount`, `likedCount`, `reviewsCount` y `distribution` (las 10 claves de `"0.5"` a `"5"`, con 0 si no hay). Con sesión, `mia` es la calificación propia (o `null`); sin sesión, `mia: null`.
+
+**Baja de un título:** la **lógica** no toca sus calificaciones (dejan de verse en lo público y vuelven si se restaura). La **física** borra el título y después sus calificaciones (`deleteRatingsOfTitle`): sin el título no se pueden mostrar ni editar. Si el segundo paso fallara, las huérfanas ya quedan fuera de los listados (el `$lookup` exige que el título exista).
+
 ## 4. API
 
 Base: `/api`. Las rutas de la entidad cuelgan de `/api/peliculas` (como pide la consigna, **sin `/v1`**). Better Auth ocupa `/api/auth/*`.
@@ -146,6 +179,14 @@ Base: `/api`. Las rutas de la entidad cuelgan de `/api/peliculas` (como pide la 
 | GET | `/api/titulos/tmdb/:type/:tmdbId` | Público (`optionalAuth`) | 200 si ya está en el catálogo y activo (o es admin); 201 si se trajo de TMDB y se guardó ahora (operación del sistema, DF14) | 400 `type` distinto de `movie`/`series` o `tmdbId` no entero positivo; 404 no existe en TMDB, o está dado de baja y quien pide no es admin (no se reactiva solo) |
 | GET | `/api/tmdb/buscar` | Público | 200 `{ data, meta }`. Query: `q` (obligatorio, 1–100), `type` (`movie`, `series` o `all`; default `all`, que usa `/search/multi` y descarta personas), `page` (1–500, default 1). Cada ítem: `{ type, tmdbId, title, originalTitle, overview, releaseDate, posterUrl, tmdbRating, localId }`; `localId` es el `_id` local si ya está en el catálogo **y activo**, si no `null`. `meta.total` y `totalPages` son los de TMDB, `limit` 20 | 400 sin `q` o query inválida |
 | POST | `/api/tmdb/importar` | admin o superadmin | 200 con el resumen del import. Body estricto `{ movies, series }`: enteros de 0 a 200, al menos uno mayor que 0 | 400 Zod, 401, 403 (`user`) |
+| GET | `/api/calificaciones` | Público (`optionalAuth`; el admin puede pedir `estado`) | 200 `{ data, meta }`: **reseñas** (solo las que tienen `review`) activas de títulos activos, de la más reciente a la más vieja, con `author` y `title`. Filtros: `titleId`, `userId`, `season`, `page`, `limit` | 400 query inválida (`titleId` mal formado, `estado` fuera de la lista) |
+| GET | `/api/calificaciones/mias` | Logueado | 200 `{ data, meta }` con todas las del usuario (también las ocultas), de títulos activos, de la última modificada a la más vieja. Filtros: `watched`, `liked`, `watchlist`, `titleId` | 400, 401 |
+| GET | `/api/calificaciones/titulo/:titleId/resumen` | Público (`optionalAuth`) | 200 `{ titleId, season, average, ratingsCount, watchedCount, likedCount, reviewsCount, distribution, mia }` (§3d). `?season=N` para una temporada | 400 id o `season` inválidos (temporada en película o inexistente), 404 título inexistente o inactivo (salvo admin) |
+| PUT | `/api/calificaciones/titulo/:titleId` | Logueado | **Upsert** de la propia (por título y `season`): **201** si la crea, **200** si la actualiza. Body: `season?`, `score?`, `watched?`, `liked?`, `watchlist?`, `review?`, `hasSpoilers?`, `watchedAt?` | 400 Zod o temporada inválida, 401, 404 título inexistente o inactivo |
+| GET | `/api/calificaciones/:id` | Público (`optionalAuth`) | 200 calificación con `author` y `title` | 400 id mal formado, 404 no existe, o está oculta / su título dado de baja (salvo dueño o admin) |
+| PATCH | `/api/calificaciones/:id` | Dueño, admin o superadmin | 200 (parcial, sin `season`) | 400, 401, 403 (`user` sobre una ajena), 404 |
+| DELETE | `/api/calificaciones/:id` | Dueño, admin o superadmin | **Dueño:** baja física, 204. **Admin sobre una ajena:** baja lógica (moderación), 200 con `active: false`; con `?permanente=true`, baja física, 204 | 400, 401, 403 (`user` sobre una ajena), 404 |
+| PATCH | `/api/calificaciones/:id/restaurar` | admin o superadmin | 200 con `active: true`, `deletedAt: null`. Idempotente | 400, 401, 403, 404 |
 | GET | `/api/auth/ok` | — | 200 `{ ok: true }` (healthcheck de Better Auth) | — |
 | POST | `/api/perfil/contrasena` | Logueado (cualquier rol) | 204 sin body. Body `{ newPassword }` (8 a 128 caracteres): agrega la cuenta de email y contraseña ("credential") al usuario logueado con `auth.api.setPassword`, para que quien entró con GitHub/Google pueda entrar también con su email | 400 Zod, 400 "Tu cuenta ya tiene email y contraseña" (ya tiene cuenta credential), 401 |
 | GET | `/api/config` | Público | 200 `{ googleEnabled }` (el front lo usa para mostrar u ocultar el botón de Google, porque no tiene `.env`) | — |
@@ -359,6 +400,7 @@ El frontend **no tiene `.env`**: no le hace falta ninguna variable.
 4. **Pósters:** cada película del seed trae `posterUrl` (de `image.tmdb.org/t/p/w500/...`; solo algunas de Wikimedia). A las que ya existen, el seed les sincroniza el `posterUrl` buscándolas por **título** y solo si es distinto (`updateOne({ title, posterUrl: { $ne: posterUrl } }, { $set: { posterUrl } })`: no modifica nada más, ni `updatedAt`, en una segunda corrida). Las 31 tienen póster. El log final es `películas nuevas: N, pósters actualizados: M` (segunda corrida: 0 y 0).
 
 5. **Títulos (F3):** si la colección de `Title` está **vacía**, inserta 5 títulos de ejemplo (`source: "tmdb"` con su `tmdbId` real, así el import de TMDB los actualiza en vez de duplicarlos): Breaking Bad y Dark (series, con temporadas), Oppenheimer, Parásitos y Relatos salvajes (películas); dos destacados. Si ya hay títulos, no toca nada.
+6. **Calificaciones (F4):** si la colección `ratings` está **vacía**, crea 8 de ejemplo sobre los 5 títulos activos mejor puntuados: del admin (5 estrellas con me gusta y reseña, 4 con reseña con spoilers, una en Para ver) y del usuario (4,5 y 3 con reseña, una en Para ver, una vista con me gusta sin puntaje) y, si hay una serie con temporada 1, una calificación de esa temporada. Si hay menos de 5 títulos activos, no agrega nada.
 
 Flujo: se prueba todo contra la base de **dev**. Cuando el deploy está listo, se corre **una vez contra la de producción** para que los usuarios de prueba existan de verdad en Render:
 
