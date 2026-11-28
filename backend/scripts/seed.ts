@@ -1,6 +1,7 @@
 // Seed (npm run seed): crea los usuarios de prueba (superadmin, admin y user), las películas de ejemplo y, si la
 // colección de títulos está vacía, unos títulos de ejemplo (películas y series). Si la de calificaciones está
-// vacía, agrega calificaciones de ejemplo de admin y user sobre los títulos mejor puntuados.
+// vacía, agrega calificaciones de ejemplo de admin y user sobre los títulos mejor puntuados, y si la de listas
+// está vacía, unas listas de ejemplo (una privada).
 // Se puede correr varias veces sin duplicar: a los usuarios que ya existen les actualiza username/nombre/apellido,
 // y por cada película del seed, si no hay una con ese título la inserta (createdBy = el admin del seed) y, si ya
 // existe, solo le sincroniza el póster. El catálogo es del admin (DF08): todas las películas del seed se crean a su
@@ -14,6 +15,7 @@ import { connectMongoDB } from "../src/config/db.js";
 import Movie, { IMovie } from "../src/models/Movie.js";
 import Title, { ITitle } from "../src/models/Title.js";
 import Rating, { IRating } from "../src/models/Rating.js";
+import List from "../src/models/List.js";
 
 function requireEnv(name: string): string {
   const value = process.env[name];
@@ -245,6 +247,7 @@ async function seed(): Promise<void> {
   }
 
   await seedRatings(adminId, userId);
+  await seedLists(adminId, userId);
 }
 
 const daysAgo = (days: number): Date => new Date(Date.now() - days * 24 * 60 * 60 * 1000);
@@ -285,6 +288,57 @@ async function seedRatings(adminId: string, userId: string): Promise<void> {
 
   await Rating.insertMany(ratings);
   console.log(`[seed] calificaciones de ejemplo creadas: ${ratings.length}`);
+}
+
+// Listas de ejemplo (F5): solo si la colección está vacía. Una pública del admin con las películas mejor puntuadas,
+// una pública del usuario con series y una privada del usuario ("Para ver"). Usa títulos activos del catálogo.
+async function seedLists(adminId: string, userId: string): Promise<void> {
+  if ((await List.estimatedDocumentCount()) > 0) {
+    console.log("[seed] ya hay listas: no se agregan las de ejemplo");
+    return;
+  }
+
+  const active = { active: { $ne: false } };
+  const [movies, series] = await Promise.all([
+    Title.find({ ...active, type: "movie" }).sort({ tmdbRating: -1, _id: 1 }).limit(8),
+    Title.find({ ...active, type: "series" }).sort({ tmdbRating: -1, _id: 1 }).limit(4),
+  ]);
+  if (movies.length < 6) {
+    console.log("[seed] hacen falta al menos 6 películas activas para las listas de ejemplo");
+    return;
+  }
+
+  const lists = [
+    {
+      ownerId: adminId,
+      name: "Imperdibles de todos los tiempos",
+      description: "Las mejor puntuadas del catálogo: para empezar por algún lado.",
+      isPublic: true,
+      items: movies.slice(0, 5).map((title, index) => ({
+        titleId: title._id,
+        note: index === 0 ? "Si ves una sola, que sea esta." : undefined,
+      })),
+    },
+    {
+      ownerId: userId,
+      name: "Para ver este finde",
+      description: "Pendientes que no quiero que se me pasen.",
+      isPublic: false,
+      items: movies.slice(5, 8).map((title) => ({ titleId: title._id })),
+    },
+  ];
+  if (series.length > 0) {
+    lists.push({
+      ownerId: userId,
+      name: "Series para maratonear",
+      description: "Una temporada y ya no podés parar.",
+      isPublic: true,
+      items: series.map((title) => ({ titleId: title._id, note: undefined })),
+    });
+  }
+
+  await List.insertMany(lists);
+  console.log(`[seed] listas de ejemplo creadas: ${lists.length}`);
 }
 
 seed()
