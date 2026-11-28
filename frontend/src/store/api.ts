@@ -1,10 +1,12 @@
 // RTK Query: estado del SERVIDOR. Cada endpoint genera un hook con caché incluida.
-// Una sola API para todo /api (así lo recomienda RTK Query): títulos, TMDB, calificaciones, configuración y perfil.
+// Una sola API para todo /api (así lo recomienda RTK Query): títulos, TMDB, calificaciones, listas, configuración y
+// perfil.
 import { createApi, type BaseQueryFn } from "@reduxjs/toolkit/query/react";
 import type { AxiosRequestConfig } from "axios";
 import { api as http, toApiError, type ApiError } from "../lib/api";
 import type { TitleType } from "../lib/titles";
 import type { AuthProviders } from "../types/auth";
+import type { ListDetail, ListFilters, ListPayload, ListSummary, MyListsParams } from "../types/list";
 import type {
   MyRatingsFilters,
   Rating,
@@ -38,7 +40,7 @@ export const cineboxApi = createApi({
   reducerPath: "cineboxApi",
   baseQuery: axiosBaseQuery,
   // Las queries "proveen" el tag y las mutations lo "invalidan" -> RTK Query vuelve a pedir solo.
-  tagTypes: ["Titles", "TmdbSearch", "Ratings"],
+  tagTypes: ["Titles", "TmdbSearch", "Ratings", "Lists"],
   endpoints: (build) => ({
     // Qué login social está habilitado (Google es opcional): decide si SocialLogin muestra su botón.
     getAuthProviders: build.query<AuthProviders, void>({
@@ -68,31 +70,33 @@ export const cineboxApi = createApi({
     }),
     // PUT (objeto completo): el formulario manda lo suyo más lo que no edita (elenco, temporadas, plataformas),
     // así se puede borrar un póster o una sinopsis sin perder los datos de TMDB.
+    // También invalida "Lists": las listas muestran el nombre y el póster del título.
     updateTitle: build.mutation<Title, { id: string; data: TitlePayload }>({
       query: ({ id, data }) => ({ url: `/titulos/${id}`, method: "PUT", data }),
-      invalidatesTags: ["Titles"],
+      invalidatesTags: ["Titles", "Lists"],
     }),
     // PATCH parcial solo con { featured }: destacar o quitar el destacado desde la tabla.
     setFeatured: build.mutation<Title, { id: string; featured: boolean }>({
       query: ({ id, featured }) => ({ url: `/titulos/${id}`, method: "PATCH", data: { featured } }),
       invalidatesTags: ["Titles"],
     }),
-    // Bajas (DF27). Las tres invalidan "Titles": se vuelven a pedir el panel, el catálogo y el detalle.
+    // Bajas (DF27). Las tres invalidan "Titles": se vuelven a pedir el panel, el catálogo y el detalle. Y "Lists":
+    // un título dado de baja deja de mostrarse en las listas y vuelve al restaurarlo.
     // DELETE /:id = baja lógica (200 con el título inactivo, restaurable).
     deleteTitle: build.mutation<Title, string>({
       query: (id) => ({ url: `/titulos/${id}`, method: "DELETE" }),
-      invalidatesTags: ["Titles", "TmdbSearch"],
+      invalidatesTags: ["Titles", "TmdbSearch", "Lists"],
     }),
     // DELETE /:id?permanente=true = baja física (204 sin body).
-    // También invalida "Ratings": la baja física de un título se lleva sus calificaciones.
+    // También invalida "Ratings": la baja física de un título se lleva sus calificaciones (y lo saca de las listas).
     deleteTitlePermanently: build.mutation<void, string>({
       query: (id) => ({ url: `/titulos/${id}`, method: "DELETE", params: { permanente: true } }),
-      invalidatesTags: ["Titles", "TmdbSearch", "Ratings"],
+      invalidatesTags: ["Titles", "TmdbSearch", "Ratings", "Lists"],
     }),
     // PATCH /:id/restaurar = deshace la baja lógica (200 con el título activo).
     restoreTitle: build.mutation<Title, string>({
       query: (id) => ({ url: `/titulos/${id}/restaurar`, method: "PATCH" }),
-      invalidatesTags: ["Titles", "TmdbSearch"],
+      invalidatesTags: ["Titles", "TmdbSearch", "Lists"],
     }),
 
     // ---- Calificaciones (/api/calificaciones, F4) ----
@@ -140,6 +144,70 @@ export const cineboxApi = createApi({
       invalidatesTags: ["Ratings"],
     }),
 
+    // ---- Listas (/api/listas, F5) ----
+    // Mismo criterio que calificaciones: todas las lecturas proveen "Lists" y todas las escrituras lo invalidan
+    // (se actualizan solos el detalle, /listas, "Mis listas", el modal "Agregar a lista" y el panel).
+    // Públicas (el admin ve también las privadas y puede pedir `estado`).
+    getLists: build.query<Paginated<ListSummary>, ListFilters>({
+      query: (params) => ({ url: "/listas", params }),
+      providesTags: ["Lists"],
+    }),
+    // Las del usuario logueado; con `contiene` cada una dice si ya tiene ese título.
+    getMyLists: build.query<Paginated<ListSummary>, MyListsParams>({
+      query: (params) => ({ url: "/listas/mias", params }),
+      providesTags: ["Lists"],
+    }),
+    // 404 si no existe o es privada / oculta y no es de quien pide (ni es admin).
+    getListById: build.query<ListDetail, string>({
+      query: (id) => ({ url: `/listas/${id}` }),
+      providesTags: ["Lists"],
+    }),
+    createList: build.mutation<ListDetail, ListPayload>({
+      query: (data) => ({ url: "/listas", method: "POST", data }),
+      invalidatesTags: ["Lists"],
+    }),
+    // Solo el dueño: nombre, descripción y visibilidad.
+    updateList: build.mutation<ListDetail, { id: string; data: Omit<ListPayload, "items"> }>({
+      query: ({ id, data }) => ({ url: `/listas/${id}`, method: "PATCH", data }),
+      invalidatesTags: ["Lists"],
+    }),
+    // DELETE: el dueño la borra para siempre (204); el admin sobre una ajena la oculta (200 con la lista) o, con
+    // permanente, la borra (204).
+    deleteList: build.mutation<ListDetail | null, { id: string; permanente?: boolean }>({
+      query: ({ id, permanente }) => ({
+        url: `/listas/${id}`,
+        method: "DELETE",
+        params: permanente ? { permanente: true } : undefined,
+      }),
+      invalidatesTags: ["Lists"],
+    }),
+    restoreList: build.mutation<ListDetail, string>({
+      query: (id) => ({ url: `/listas/${id}/restaurar`, method: "PATCH" }),
+      invalidatesTags: ["Lists"],
+    }),
+    // Títulos de la lista (solo el dueño). Agregar va al final; 400 si ya estaba.
+    addListItem: build.mutation<ListDetail, { id: string; titleId: string; note?: string }>({
+      query: ({ id, titleId, note }) => ({
+        url: `/listas/${id}/items`,
+        method: "POST",
+        data: note ? { titleId, note } : { titleId },
+      }),
+      invalidatesTags: ["Lists"],
+    }),
+    removeListItem: build.mutation<ListDetail, { id: string; titleId: string }>({
+      query: ({ id, titleId }) => ({ url: `/listas/${id}/items/${titleId}`, method: "DELETE" }),
+      invalidatesTags: ["Lists"],
+    }),
+    // Los mismos títulos que se ven en la lista, en el orden nuevo.
+    reorderListItems: build.mutation<ListDetail, { id: string; titleIds: string[] }>({
+      query: ({ id, titleIds }) => ({
+        url: `/listas/${id}/items/orden`,
+        method: "PUT",
+        data: { titleIds },
+      }),
+      invalidatesTags: ["Lists"],
+    }),
+
     // ---- TMDB ----
     // Búsqueda en TMDB (pública). Cada resultado trae localId si ya está en el catálogo.
     searchTmdb: build.query<Paginated<TmdbSearchResult>, TmdbSearchParams>({
@@ -181,4 +249,14 @@ export const {
   useUpdateRatingMutation,
   useDeleteRatingMutation,
   useRestoreRatingMutation,
+  useGetListsQuery,
+  useGetMyListsQuery,
+  useGetListByIdQuery,
+  useCreateListMutation,
+  useUpdateListMutation,
+  useDeleteListMutation,
+  useRestoreListMutation,
+  useAddListItemMutation,
+  useRemoveListItemMutation,
+  useReorderListItemsMutation,
 } = cineboxApi;
