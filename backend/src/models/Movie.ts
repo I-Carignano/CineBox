@@ -1,4 +1,6 @@
 // Modelo Mongoose de la entidad Movie (SPEC §3). Se expone en la API como /api/peliculas.
+// DEPRECADO (F3): lo reemplaza Title (/api/titulos). `npm run migrate:titulos` copia estas películas a Title;
+// la colección vieja no se borra.
 import { Schema, model, Document, Model, Types } from "mongoose";
 import { GENRES, Genre } from "../schemas/movie.schema.js";
 
