@@ -156,6 +156,41 @@ Lo que cada usuario hace con un título (PLAN §1.2, DF07, DF09, DF10). Código 
 
 **Baja de un título:** la **lógica** no toca sus calificaciones (dejan de verse en lo público y vuelven si se restaura). La **física** borra el título y después sus calificaciones (`deleteRatingsOfTitle`): sin el título no se pueden mostrar ni editar. Si el segundo paso fallara, las huérfanas ya quedan fuera de los listados (el `$lookup` exige que el título exista).
 
+## 3e. Entidad `List`, expuesta como recurso `/api/listas` (F5)
+
+Listas de títulos que arma cada usuario (PLAN §1.3, DF09, DF10). Código en `models/List.ts`, `schemas/list.schema.ts`, `services/lists.service.ts`, `controllers/lists.controller.ts` y `routes/lists.routes.ts`, mismas capas que calificaciones.
+
+| Campo | Tipo Mongoose | Zod (body) | Reglas |
+|---|---|---|---|
+| `ownerId` | String (indexado) | **no viene en el body** | `req.user.id` de quien la crea |
+| `name` | String (`trim`, 1–80) | `trim().min(1).max(80)` | requerido al crear; opcional en el PATCH |
+| `description` | String (`maxlength 500`) | `trim().max(500).nullable().optional()` | opcional; `""` o `null` = sin descripción |
+| `isPublic` | Boolean | `z.boolean().optional()` | default `true` en el modelo |
+| `items` | [{ `titleId` (ObjectId → `Title`), `note` (String, `maxlength 280`), `addedAt` (Date, default ahora) }], sin `_id` | solo en el POST: `[{ titleId, note? }]` strict, `max(500)`, sin `titleId` repetidos | el orden del array es el orden de la lista; un título no se repite (Zod, validador del modelo y filtro atómico al agregar); tope 500 (validador del modelo). Después de crearla, los títulos se manejan con `/items` |
+| `active` / `deletedAt` | Boolean (indexado) / Date \| null | **no vienen en el body** | baja lógica = **moderación del admin** (ocultar) |
+| `createdAt` / `updatedAt` | Date | — | `timestamps: true` |
+
+**Índices:** `{ ownerId: 1 }`, `{ active: 1 }`, `{ isPublic: 1, active: 1, updatedAt: -1 }` (listas públicas recientes) y `{ "items.titleId": 1 }` (las que contienen un título: `?contiene=` y la baja física de un título).
+
+**Schemas:** `createListSchema` (POST, strict), `updateListSchema` (PATCH, strict: `name`, `description`, `isPublic`, al menos uno), `addItemSchema` (`{ titleId, note? }`, strict), `reorderItemsSchema` (`{ titleIds }`, strict, sin repetidos), `listListsQuerySchema` (`page`, `limit` ≤ 50, `ownerId`, `search`, `estado`), `myListsQuerySchema` (`page`, `limit` ≤ 100, default 50, `contiene`) y `deleteListQuerySchema` (`permanente`). Un campo de más (ej.: `ownerId`, `active`) da 400 "Campo no permitido".
+
+**Permisos (DF09, en el controller):**
+- **Ver:** una lista **pública y activa**, cualquiera (también sin sesión). Una **privada**, o una que el admin ocultó, solo el dueño y admin/superadmin; para cualquier otro es **404** (no 403), así no se revela que existe.
+- **Editar** (PATCH, agregar y quitar títulos, orden): con sesión (401 sin ella) y **solo el dueño**. Sobre una ajena que se puede ver: **403 para cualquier rol, admin y superadmin incluidos** (el admin no arma listas ajenas: solo las modera). Una privada ajena: 404 para `user` (no la ve) y 403 para el admin (la ve, pero no la edita).
+- **Borrar:** el **dueño** la borra para siempre (204), sea o no admin. El **admin sobre una ajena**: `DELETE` = baja lógica (ocultar, 200, idempotente), `DELETE ?permanente=true` = baja física (204), `PATCH /:id/restaurar` = volver a mostrarla. El dueño sigue viendo su lista oculta (con `active: false`) en `/mias` y en el detalle.
+
+**Títulos de la lista:**
+- **Agregar** (`POST /:id/items`): el título tiene que existir y estar activo (404, también para el admin); va al final con `addedAt` = ahora. Es atómico (`findOneAndUpdate` con `"items.titleId": { $ne: titleId }` + `$push`): si ya estaba, **400** "El título ya está en la lista" (dos pedidos a la vez no lo duplican). Lista con 500 títulos: 400.
+- **Quitar** (`DELETE /:id/items/:titleId`): 200 con la lista; 404 si no estaba.
+- **Reordenar** (`PUT /:id/items/orden`): `titleIds` tiene que traer **exactamente** los títulos que se ven (los activos), cada uno una vez; si no, 400. Los de títulos dados de baja (que no se ven) se conservan al final, en su orden.
+- Un título **dado de baja** (lógica) no se muestra en ninguna lista, no cuenta en `itemsCount` ni da portada, pero no se saca: si se restaura, vuelve a aparecer. La **baja física** de un título lo saca de todas las listas (`removeTitleFromLists`: `updateMany` con `$pull`, sin tocar el `updatedAt` de las listas).
+
+**Respuestas:**
+- **Listados** (`GET /` y `/mias`, `{ data, meta }`, de la última modificada a la más vieja, desempate por `_id`): cada lista **sin** `items`, con `owner` (`{ id, name, username, image }`, nunca email ni rol; vacío si el usuario se eliminó), `itemsCount` y `posters` (los primeros 4 `posterUrl` de títulos activos, en el orden de la lista). En `/mias?contiene=<titleId>`, además `contains: boolean`. Una consulta a `user` y una a `titles` por página (`lib/public-users.ts`, compartido con calificaciones).
+- **Detalle** (`GET /:id` y la respuesta de POST, PATCH, items, orden, ocultar y restaurar): la lista con `owner`, `itemsCount` e `items: [{ titleId, note, addedAt, title: { _id, title, posterUrl, type, releaseDate } }]`, sin los títulos dados de baja.
+
+**Moderación del admin** (sobre listas ajenas): ve las privadas y las ocultas, las oculta (`DELETE`, baja lógica), las borra (`?permanente=true`) y las restaura (`/restaurar`). No las edita.
+
 ## 4. API
 
 Base: `/api`. Las rutas de la entidad cuelgan de `/api/peliculas` (como pide la consigna, **sin `/v1`**). Better Auth ocupa `/api/auth/*`.
@@ -192,6 +227,16 @@ Base: `/api`. Las rutas de la entidad cuelgan de `/api/peliculas` (como pide la 
 | PATCH | `/api/calificaciones/:id` | Dueño, admin o superadmin | 200 (parcial, sin `season`) | 400, 401, 403 (`user` sobre una ajena), 404 |
 | DELETE | `/api/calificaciones/:id` | Dueño, admin o superadmin | **Dueño:** baja física, 204. **Admin sobre una ajena:** baja lógica (moderación), 200 con `active: false`; con `?permanente=true`, baja física, 204 | 400, 401, 403 (`user` sobre una ajena), 404 |
 | PATCH | `/api/calificaciones/:id/restaurar` | admin o superadmin | 200 con `active: true`, `deletedAt: null`. Idempotente | 400, 401, 403, 404 |
+| GET | `/api/listas` | Público (`optionalAuth`; el admin ve también las privadas y puede pedir `estado`) | 200 `{ data, meta }`: listas públicas activas (§3e), con `owner`, `itemsCount` y `posters`. Filtros: `ownerId`, `search` (nombre, regex escapada), `page`, `limit` | 400 query inválida |
+| GET | `/api/listas/mias` | Logueado | 200 `{ data, meta }` con todas las del usuario (públicas, privadas y ocultas). `?contiene=<titleId>` suma `contains` a cada una | 400, 401 |
+| GET | `/api/listas/:id` | Público (`optionalAuth`) | 200 detalle con `items` (sin títulos dados de baja) | 400 id mal formado, **404** no existe, o es privada u oculta (salvo dueño o admin) |
+| POST | `/api/listas` | Logueado | **201** detalle. Body: `name`, `description?`, `isPublic?`, `items?` | 400 Zod (títulos repetidos, campo de más), 401, 404 título inexistente o inactivo |
+| PATCH | `/api/listas/:id` | Solo el dueño | 200 detalle. Body: `name?`, `description?`, `isPublic?` (al menos uno) | 400, 401, 403 (cualquier rol sobre una ajena, admin incluido), 404 |
+| POST | `/api/listas/:id/items` | Solo el dueño | **201** detalle con el título agregado al final. Body: `titleId`, `note?` | 400 (Zod, lista llena o **el título ya está en la lista**), 401, 403 (ajena, admin incluido), 404 lista o título inexistente o inactivo |
+| DELETE | `/api/listas/:id/items/:titleId` | Solo el dueño | 200 detalle | 400 id mal formado, 401, 403 (ajena, admin incluido), 404 (lista, o el título no estaba) |
+| PUT | `/api/listas/:id/items/orden` | Solo el dueño | 200 detalle reordenado. Body: `{ titleIds }` | 400 (Zod, o no son exactamente los títulos visibles), 401, 403 (ajena, admin incluido), 404 |
+| DELETE | `/api/listas/:id` | Dueño, admin o superadmin | **Dueño:** baja física, 204. **Admin sobre una ajena:** baja lógica (moderación), 200 con `active: false`; con `?permanente=true`, baja física, 204 | 400, 401, 403 (`user` sobre una ajena), 404 |
+| PATCH | `/api/listas/:id/restaurar` | admin o superadmin | 200 detalle con `active: true`, `deletedAt: null`. Idempotente | 400, 401, 403, 404 |
 | GET | `/api/auth/ok` | — | 200 `{ ok: true }` (healthcheck de Better Auth) | — |
 | POST | `/api/perfil/contrasena` | Logueado (cualquier rol) | 204 sin body. Body `{ newPassword }` (8 a 128 caracteres): agrega la cuenta de email y contraseña ("credential") al usuario logueado con `auth.api.setPassword`, para que quien entró con GitHub/Google pueda entrar también con su email | 400 Zod, 400 "Tu cuenta ya tiene email y contraseña" (ya tiene cuenta credential), 401 |
 | GET | `/api/config` | Público | 200 `{ googleEnabled }` (el front lo usa para mostrar u ocultar el botón de Google, porque no tiene `.env`) | — |
@@ -409,6 +454,7 @@ El frontend **no tiene `.env`**: no le hace falta ninguna variable.
 
 5. **Títulos (F3):** si la colección de `Title` está **vacía**, inserta 5 títulos de ejemplo (`source: "tmdb"` con su `tmdbId` real, así el import de TMDB los actualiza en vez de duplicarlos): Breaking Bad y Dark (series, con temporadas), Oppenheimer, Parásitos y Relatos salvajes (películas); dos destacados. Si ya hay títulos, no toca nada.
 6. **Calificaciones (F4):** si la colección `ratings` está **vacía**, crea 8 de ejemplo sobre los 5 títulos activos mejor puntuados: del admin (5 estrellas con me gusta y reseña, 4 con reseña con spoilers, una en Para ver) y del usuario (4,5 y 3 con reseña, una en Para ver, una vista con me gusta sin puntaje) y, si hay una serie con temporada 1, una calificación de esa temporada. Si hay menos de 5 títulos activos, no agrega nada.
+7. **Listas (F5):** si la colección `lists` está **vacía**, crea 3 sobre títulos activos: "Imperdibles de todos los tiempos" (admin, pública, las 5 películas mejor puntuadas, la primera con nota), "Para ver este finde" (usuario, **privada**, las 3 siguientes) y "Series para maratonear" (usuario, pública, las 4 series mejor puntuadas; solo si hay series). Con menos de 6 películas activas, no agrega nada.
 
 Flujo: se prueba todo contra la base de **dev**. Cuando el deploy está listo, se corre **una vez contra la de producción** para que los usuarios de prueba existan de verdad en Render:
 
