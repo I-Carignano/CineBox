@@ -1,13 +1,15 @@
 // Fila de botones redondos del detalle (estilo Glynbox): Me gusta, Ya la vi, Para ver, Agregar a lista y
 // Compartir. Los tres primeros son toggles que se guardan al tocarlos (PUT con solo ese campo: crea la
 // calificación si no existía) y se ven dorados cuando están prendidos (aria-pressed). Marcar "Ya la vi" pone
-// la fecha de hoy (el backend). "Agregar a lista" llega con Listas (F5). "Compartir" usa la hoja nativa del
-// celular (navigator.share) y, si no existe, copia el link y avisa con un toast.
+// la fecha de hoy (el backend). "Agregar a lista" (F5) abre el modal con las listas propias. "Compartir" usa la
+// hoja nativa del celular (navigator.share) y, si no existe, copia el link y avisa con un toast.
 import { useState, type ReactNode } from "react";
+import { useShare } from "../hooks/useShare";
 import { useToast } from "../hooks/useToast";
 import { getErrorMessage } from "../lib/api";
 import { useUpsertRatingMutation } from "../store/api";
 import type { Rating } from "../types/rating";
+import { AddToListModal } from "./AddToListModal";
 import { BookmarkIcon, EyeIcon, HeartIcon, ListPlusIcon, ShareIcon } from "./ui/icons";
 
 type ToggleField = "liked" | "watched" | "watchlist";
@@ -64,7 +66,6 @@ const RoundButton = ({
   on = false,
   pressed,
   busy = false,
-  disabledHint,
   onClick,
 }: {
   label: string;
@@ -72,21 +73,18 @@ const RoundButton = ({
   on?: boolean;
   pressed?: boolean;
   busy?: boolean;
-  // Si está, el botón queda deshabilitado (aria-disabled, sigue enfocable) y el texto aparece como tooltip.
-  disabledHint?: string;
   onClick?: () => void;
 }) => (
   <div className="group relative flex w-16 flex-col items-center gap-1.5">
     <button
       type="button"
-      aria-label={disabledHint ? `${label} (${disabledHint})` : label}
+      aria-label={label}
       aria-pressed={pressed}
-      aria-disabled={disabledHint ? true : undefined}
       aria-busy={busy || undefined}
-      title={disabledHint ?? label}
+      title={label}
       disabled={busy}
-      onClick={disabledHint ? undefined : onClick}
-      className={`peer rounded-full disabled:cursor-wait ${disabledHint ? "cursor-not-allowed opacity-50" : ""}`}
+      onClick={onClick}
+      className="rounded-full disabled:cursor-wait"
     >
       <span className={circleClass(on)}>
         {busy ? (
@@ -105,22 +103,16 @@ const RoundButton = ({
     >
       {label}
     </span>
-    {disabledHint && (
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-8 rounded bg-surface-2 px-2 py-1 text-xs whitespace-nowrap text-text opacity-0 shadow transition peer-hover:opacity-100 peer-focus-visible:opacity-100"
-      >
-        {disabledHint}
-      </span>
-    )}
   </div>
 );
 
 export const RatingActions = ({ titleId, titleName, season, mine }: RatingActionsProps) => {
   const { showToast } = useToast();
+  const share = useShare();
   const [upsertRating] = useUpsertRatingMutation();
   // El toggle que se está guardando (uno a la vez: el estado sale del servidor después de cada uno).
   const [busy, setBusy] = useState<ToggleField | null>(null);
+  const [addingToList, setAddingToList] = useState(false);
 
   const toggle = async (field: ToggleField) => {
     const next = !(mine?.[field] ?? false);
@@ -133,27 +125,6 @@ export const RatingActions = ({ titleId, titleName, season, mine }: RatingAction
       showToast(`No se pudo guardar: ${getErrorMessage(err)}`, "error");
     } finally {
       setBusy(null);
-    }
-  };
-
-  const share = async () => {
-    const url = window.location.href;
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: `${titleName} en CineBox`, url });
-      } catch (err) {
-        // Cerrar la hoja de compartir no es un error.
-        if (!(err instanceof DOMException && err.name === "AbortError")) {
-          showToast("No se pudo compartir.", "error");
-        }
-      }
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(url);
-      showToast("Copiamos el link al portapapeles.");
-    } catch {
-      showToast("No se pudo copiar el link.", "error");
     }
   };
 
@@ -180,9 +151,20 @@ export const RatingActions = ({ titleId, titleName, season, mine }: RatingAction
       <RoundButton
         label="Agregar a lista"
         icon={<ListPlusIcon className="size-6" />}
-        disabledHint="Próximamente"
+        onClick={() => setAddingToList(true)}
       />
-      <RoundButton label="Compartir" icon={<ShareIcon className="size-6" />} onClick={share} />
+      <RoundButton
+        label="Compartir"
+        icon={<ShareIcon className="size-6" />}
+        onClick={() => share(`${titleName} en CineBox`)}
+      />
+      {addingToList && (
+        <AddToListModal
+          titleId={titleId}
+          titleName={titleName}
+          onClose={() => setAddingToList(false)}
+        />
+      )}
     </div>
   );
 };

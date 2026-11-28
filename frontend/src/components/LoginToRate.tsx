@@ -11,7 +11,8 @@ export const LoginToRate = () => {
       <div>
         <p className="font-semibold">Iniciá sesión para calificar</p>
         <p className="text-sm text-muted">
-          Puntuala, marcá si la viste o te gustó, agregala a "Para ver" y escribí tu reseña.
+          Puntuala, marcá si la viste o te gustó, agregala a "Para ver" o a tus listas y escribí tu
+          reseña.
         </p>
       </div>
       <Link
