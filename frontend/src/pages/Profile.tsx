@@ -7,6 +7,7 @@ import { useLocation } from "react-router";
 import { LinkedAccounts } from "../components/LinkedAccounts";
 import { PencilButton } from "../components/PencilButton";
 import { ProfileEditModal } from "../components/ProfileEditModal";
+import { Avatar } from "../components/ui/Avatar";
 import { useSession } from "../lib/auth-client";
 import { getFirstAndLastName } from "../lib/names";
 import { roleLabel } from "../lib/roles";
@@ -43,7 +44,10 @@ export const Profile = () => {
 
       <div className="flex flex-col gap-6 rounded-xl border border-border bg-surface p-6 shadow-sm">
         <div>
-          <h2 className="text-xl font-semibold">Mi perfil</h2>
+          <div className="flex items-center gap-4">
+            <Avatar name={user.name} email={user.email} image={user.image} size="lg" />
+            <h2 className="text-xl font-semibold">Mi perfil</h2>
+          </div>
           <dl className="mt-3 grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2 text-sm">
             <dt className="text-muted">Usuario</dt>
             <dd className="flex items-center gap-1">
