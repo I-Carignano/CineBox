@@ -4,6 +4,7 @@ import type { Genre, SortField, SortOrder, TitleStatus, TitleType } from "../lib
 export interface CastMember {
   name: string;
   character?: string;
+  profileUrl?: string | null; // foto de TMDB (w185); null si no tiene
 }
 
 export interface Season {
@@ -35,6 +36,10 @@ export interface Title {
   tmdbRating?: number; // 0–10
   seasons: Season[];
   providersAR: Provider[];
+  // Opcionales: los títulos guardados antes de estos campos (o los manuales) pueden no traerlos.
+  originalLanguage?: string; // ISO 639-1, ej.: "en"
+  originCountries?: string[]; // en español, ej.: ["Estados Unidos"]
+  networks?: string[]; // series: cadenas (ej.: ["HBO"]); películas: vacío
   source: "tmdb" | "manual";
   featured: boolean;
   // Baja lógica (DF27): active=false + fecha. Lo público nunca ve inactivos; el admin sí.
@@ -62,6 +67,9 @@ export interface TitlePayload {
   tmdbRating?: number;
   seasons: { number: number; name?: string; episodeCount?: number; airDate?: string }[];
   providersAR: Provider[];
+  originalLanguage?: string;
+  originCountries?: string[];
+  networks?: string[];
   source?: "tmdb" | "manual";
   featured: boolean;
 }
