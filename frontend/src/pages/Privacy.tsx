@@ -49,7 +49,7 @@ export const Privacy = () => {
       </p>
 
       <p className="mt-6 text-sm">
-        <Link to="/peliculas" className="text-gold underline">
+        <Link to="/titulos" className="text-gold underline">
           Volver al catálogo
         </Link>
       </p>

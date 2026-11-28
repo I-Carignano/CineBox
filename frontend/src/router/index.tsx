@@ -7,14 +7,15 @@ import { ProfileGate } from "./ProfileGate";
 import { ProtectedRoute } from "./ProtectedRoute";
 import { ComingSoon } from "../pages/ComingSoon";
 import { CompleteProfile } from "../pages/CompleteProfile";
-import { AdminMovies } from "../pages/AdminMovies";
+import { AdminTitles } from "../pages/AdminTitles";
 import { AdminUsers } from "../pages/AdminUsers";
 import { Auth } from "../pages/Auth";
-import { MovieDetail } from "../pages/MovieDetail";
-import { MoviesList } from "../pages/MoviesList";
 import { NotFound } from "../pages/NotFound";
 import { Privacy } from "../pages/Privacy";
 import { Profile } from "../pages/Profile";
+import { Search } from "../pages/Search";
+import { TitleDetail } from "../pages/TitleDetail";
+import { TitlesCatalog } from "../pages/TitlesCatalog";
 
 export const router = createBrowserRouter([
   // Única ruta fuera del ProfileGate: ahí van los usuarios sociales sin username (si estuviera adentro,
@@ -39,11 +40,16 @@ export const router = createBrowserRouter([
         element: <Layout />,
         children: [
           // Redirección fija: el loader corre antes de renderizar, así el Layout no llega a montarse con "/" vacío.
-          { index: true, loader: () => redirect("/peliculas") },
+          { index: true, loader: () => redirect("/titulos") },
 
           // Públicas
-          { path: "peliculas", element: <MoviesList /> },
-          { path: "peliculas/:id", element: <MovieDetail /> },
+          { path: "titulos", element: <TitlesCatalog /> },
+          { path: "titulos/:id", element: <TitleDetail /> },
+          { path: "buscar", element: <Search /> },
+
+          // Las rutas viejas del TP2 siguen andando (links guardados): las películas migradas conservan su _id.
+          { path: "peliculas", loader: () => redirect("/titulos") },
+          { path: "peliculas/:id", loader: ({ params }) => redirect(`/titulos/${params.id}`) },
 
           // Secciones del menú que todavía no existen: una sola página "Próximamente" (nada de links rotos).
           {
@@ -73,15 +79,6 @@ export const router = createBrowserRouter([
               />
             ),
           },
-          {
-            path: "buscar",
-            element: (
-              <ComingSoon
-                section="Buscar"
-                description="Vas a poder buscar películas y series de todo el catálogo. Mientras tanto, usá la búsqueda del inicio."
-              />
-            ),
-          },
 
           // Privada: cualquier usuario logueado. (/mis-peliculas ya no existe desde F1: cae en el 404.)
           {
@@ -97,7 +94,7 @@ export const router = createBrowserRouter([
                 path: "admin",
                 element: <AdminLayout />,
                 children: [
-                  { index: true, element: <AdminMovies /> },
+                  { index: true, element: <AdminTitles /> },
                   { path: "usuarios", element: <AdminUsers /> },
                 ],
               },

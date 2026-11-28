@@ -8,7 +8,7 @@ interface ProtectedRouteProps {
   redirectTo?: string;
 }
 
-export const ProtectedRoute = ({ roles, redirectTo = "/peliculas" }: ProtectedRouteProps) => {
+export const ProtectedRoute = ({ roles, redirectTo = "/titulos" }: ProtectedRouteProps) => {
   // isPending: true hasta que responde /api/auth/get-session (así un F5 no rebota a /login).
   const { data: session, isPending } = useSession();
   const location = useLocation();
