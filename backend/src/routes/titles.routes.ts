@@ -1,0 +1,39 @@
+// Mapeo entre (método HTTP + ruta) y controller de títulos (PLAN §1.1). Sin lógica de negocio acá.
+// Lectura pública (solo activos; el admin puede pedir también los dados de baja); escritura solo para admin
+// y superadmin (DF08): authMiddleware (401) → requireRole (403) → validación (400).
+import { Router } from "express";
+import {
+  listTitles,
+  getTitleById,
+  createTitle,
+  replaceTitle,
+  updateTitle,
+  deleteTitle,
+  restoreTitle,
+} from "../controllers/titles.controller.js";
+import { validateBody, validateQuery } from "../middlewares/validate.js";
+import { authMiddleware, optionalAuth, requireRole } from "../middlewares/auth.middleware.js";
+import { ADMIN_ROLES } from "../lib/roles.js";
+import {
+  createTitleSchema,
+  updateTitleSchema,
+  listTitlesQuerySchema,
+  deleteTitleQuerySchema,
+} from "../schemas/title.schema.js";
+
+const router = Router();
+// El CRUD de títulos es del admin: un user logueado recibe 403 en cualquier escritura (DF14: el cacheo de
+// TMDB será una operación del sistema, no este CRUD).
+const onlyAdmin = [authMiddleware, requireRole(...ADMIN_ROLES)];
+
+// optionalAuth en las lecturas: sin sesión (o con user) se ven solo los activos; el admin puede pedir más.
+router.get("/", optionalAuth, validateQuery(listTitlesQuerySchema), listTitles);
+router.get("/:id", optionalAuth, getTitleById);
+router.post("/", onlyAdmin, validateBody(createTitleSchema), createTitle);
+router.put("/:id", onlyAdmin, validateBody(createTitleSchema), replaceTitle);
+router.patch("/:id", onlyAdmin, validateBody(updateTitleSchema), updateTitle);
+// DELETE = baja lógica; DELETE ?permanente=true = baja física (misma query que películas). PATCH /:id/restaurar deshace la baja lógica.
+router.delete("/:id", onlyAdmin, validateQuery(deleteTitleQuerySchema), deleteTitle);
+router.patch("/:id/restaurar", onlyAdmin, restoreTitle);
+
+export default router;
