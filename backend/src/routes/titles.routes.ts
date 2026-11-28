@@ -11,6 +11,7 @@ import {
   deleteTitle,
   restoreTitle,
 } from "../controllers/titles.controller.js";
+import { getOrImportTmdbTitle } from "../controllers/tmdb.controller.js";
 import { validateBody, validateQuery } from "../middlewares/validate.js";
 import { authMiddleware, optionalAuth, requireRole } from "../middlewares/auth.middleware.js";
 import { ADMIN_ROLES } from "../lib/roles.js";
@@ -28,6 +29,9 @@ const onlyAdmin = [authMiddleware, requireRole(...ADMIN_ROLES)];
 
 // optionalAuth en las lecturas: sin sesión (o con user) se ven solo los activos; el admin puede pedir más.
 router.get("/", optionalAuth, validateQuery(listTitlesQuerySchema), listTitles);
+// Alta bajo demanda desde TMDB (DF13): pública porque guardar en caché es una operación del sistema (DF14),
+// no el CRUD. Va antes de "/:id" para que se lea primero.
+router.get("/tmdb/:type/:tmdbId", optionalAuth, getOrImportTmdbTitle);
 router.get("/:id", optionalAuth, getTitleById);
 router.post("/", onlyAdmin, validateBody(createTitleSchema), createTitle);
 router.put("/:id", onlyAdmin, validateBody(createTitleSchema), replaceTitle);
