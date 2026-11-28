@@ -9,6 +9,7 @@ export interface TmdbCastMember {
   name?: string;
   character?: string | null;
   order?: number;
+  profile_path?: string | null;
 }
 
 export interface TmdbCrewMember {
@@ -41,6 +42,8 @@ interface TmdbDetailsBase {
   vote_count?: number;
   credits?: TmdbCredits;
   "watch/providers"?: TmdbWatchProviders;
+  original_language?: string | null; // ISO 639-1, ej.: "en"
+  origin_country?: string[]; // ISO 3166-1, ej.: ["US"] (en películas viene desde 2024; si no, production_countries)
 }
 
 export interface TmdbMovieDetails extends TmdbDetailsBase {
@@ -48,6 +51,7 @@ export interface TmdbMovieDetails extends TmdbDetailsBase {
   original_title?: string;
   release_date?: string | null;
   runtime?: number | null;
+  production_countries?: { iso_3166_1?: string; name?: string }[];
 }
 
 export interface TmdbSeason {
@@ -62,6 +66,7 @@ export interface TmdbAggregateCastMember {
   name?: string;
   total_episode_count?: number;
   order?: number;
+  profile_path?: string | null;
   roles?: { character?: string | null; episode_count?: number }[];
 }
 
@@ -73,6 +78,10 @@ export interface TmdbSeriesDetails extends TmdbDetailsBase {
   created_by?: { name?: string }[];
   seasons?: TmdbSeason[];
   aggregate_credits?: { cast?: TmdbAggregateCastMember[] };
+  networks?: { name?: string }[];
+  // Último episodio emitido y el próximo: de acá sale la duración si episode_run_time viene vacío.
+  last_episode_to_air?: { runtime?: number | null } | null;
+  next_episode_to_air?: { runtime?: number | null } | null;
 }
 
 // Ítem de /movie/popular, /tv/popular y /search/*. En /search/multi trae media_type (movie, tv o person).
