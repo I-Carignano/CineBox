@@ -13,7 +13,7 @@ Antes Cinema 24 (TP2).
 
 Trabajo Práctico Final de **Metodologías y Desarrollos Web** (UAI, 2026).
 
-> **Estado:** borrador del TP Final (fase F2 de [`docs/PLAN_FINAL.md`](docs/PLAN_FINAL.md)). Hoy la app tiene el catálogo de películas heredado del TP2; los otros dos modelos se suman en F4 y F5. Este README se completa en F12.
+> **Estado:** borrador del TP Final (F3 terminada, sigue F4 de [`docs/PLAN_FINAL.md`](docs/PLAN_FINAL.md)). Hoy la app tiene el catálogo de títulos (películas y series de TMDB); los otros dos modelos se suman en F4 y F5. Este README se completa en F13.
 
 | | URL |
 |---|---|
