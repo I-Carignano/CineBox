@@ -33,9 +33,33 @@ Trabajo **individual** (aprobado por el docente con la condición de cubrir tres
 
 Los usuarios, sesiones y cuentas de Better Auth no cuentan como modelos propios.
 
-### 1.1 Títulos (`/api/titulos`, hoy `/api/peliculas`)
+### 1.1 Títulos (`/api/titulos`)
 
-Hoy es el modelo **`Movie`** del TP2, expuesto en `/api/peliculas`. En **F3** evoluciona a **`Title`** (películas y series, con datos de TMDB) y pasa a `/api/titulos`. Campos actuales:
+Modelo **`Title`** (F3): películas y series del catálogo, cargadas a mano por el admin o (desde el PR del import) traídas de TMDB.
+
+| Campo | Tipo | Reglas |
+|---|---|---|
+| `type` | texto (enum) | obligatorio: `movie` o `series` |
+| `title` | texto | obligatorio, hasta 200 caracteres |
+| `originalTitle` | texto | opcional, hasta 200 caracteres |
+| `overview` | texto | opcional (sinopsis), hasta 5000 caracteres |
+| `releaseDate` | fecha | opcional, `AAAA-MM-DD` |
+| `runtimeMinutes` | número | opcional, entero de 1 a 1000 |
+| `genres` | lista de texto (enum) | hasta 10: `accion`, `animacion`, `aventura`, `belico`, `ciencia_ficcion`, `comedia`, `crimen`, `documental`, `drama`, `familia`, `fantasia`, `historia`, `infantil`, `misterio`, `musica`, `reality`, `romance`, `suspenso`, `terror`, `western` |
+| `directors` | lista de texto | hasta 20 |
+| `cast` | lista de `{ name, character }` | hasta 20 |
+| `posterUrl` / `backdropUrl` | texto (URL) | opcionales |
+| `tmdbId` | número o vacío | id de TMDB; vacío (`null`) en las altas manuales. Único por `type` cuando existe |
+| `tmdbRating` | número | opcional, de 0 a 10 (informativo) |
+| `seasons` | lista de `{ number, name, episodeCount, airDate }` | solo para series |
+| `providersAR` | lista de `{ name, logoUrl }` | dónde verlo en Argentina |
+| `source` | texto (enum) | `tmdb` o `manual`; por defecto `manual` |
+| `featured` | booleano | destacado en el inicio; por defecto `false` |
+| `createdBy` | texto (id de usuario) | lo pone el servidor: quién lo cargó |
+| `active` / `deletedAt` | booleano / fecha o vacío | baja lógica, igual que en películas |
+| `createdAt` / `updatedAt` | fecha | automáticos |
+
+**Películas del TP2 (`Movie`, `/api/peliculas`, deprecado).** El modelo anterior sigue andando hasta que el front pase a `/api/titulos` (F3, PR 3). `npm run migrate:titulos` copia sus películas a `Title` (ver la sección 3). Sus campos:
 
 | Campo | Tipo | Reglas |
 |---|---|---|
@@ -126,6 +150,8 @@ npm run dev               # app en http://localhost:5173
 
 Abrir <http://localhost:5173>. Otros comandos: `npm run build` (backend y frontend), `npm start` (backend compilado) y `npm run lint` (frontend).
 
+**Migración a títulos (F3, una sola vez por base):** `npm run migrate:titulos` (en `backend/`) copia cada película de `/api/peliculas` a la colección de títulos (`type: movie`, `source: manual`, con el mismo id). Se puede repetir: las que ya están se saltean. No borra las películas. Para producción: `MONGODB_URI="<uri de prod>" npm run migrate:titulos` (la URI solo en la terminal).
+
 ### Variables de entorno
 
 Van en `backend/.env`, a partir de `backend/.env.example`. El archivo `.env` **nunca** se versiona. El frontend no usa variables de entorno.
@@ -139,6 +165,7 @@ Van en `backend/.env`, a partir de `backend/.env.example`. El archivo `.env` **n
 | `BETTER_AUTH_URL` | URL pública del **frontend** (base de las cookies y de los callbacks de OAuth) | Local: `http://localhost:5173`. En producción, la URL del Static Site |
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | Login con GitHub | GitHub → *Settings* → *Developer settings* → *OAuth Apps*. Callback: `<BETTER_AUTH_URL>/api/auth/callback/github` |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Login con Google (opcional: si faltan, el botón no aparece) | Google Cloud Console → *APIs y servicios* → *Credenciales* → ID de cliente OAuth. Callback: `<BETTER_AUTH_URL>/api/auth/callback/google` |
+| `TMDB_TOKEN` | Token de lectura de la API de TMDB (solo backend). Todavía no se usa: lo lee el import de F3 | themoviedb.org → *Settings* → *API* → *API Read Access Token* |
 | `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` | Usuario admin que crea `npm run seed` | Los elegís vos |
 | `SEED_USER_EMAIL` / `SEED_USER_PASSWORD` | Usuario común que crea el seed | Los elegís vos |
 | `SEED_SUPERADMIN_EMAIL` / `SEED_SUPERADMIN_PASSWORD` | Superadmin que crea el seed | Los elegís vos |
@@ -162,7 +189,7 @@ Todo usuario nuevo recibe el rol `user`. Los roles `admin` y `superadmin` los as
 | | `user` | `admin` | `superadmin` |
 |---|---|---|---|
 | Ver el catálogo y el detalle | Sí (también sin sesión) | Sí | Sí |
-| Crear, editar y borrar películas | **No (403)** | Sí, todas | Sí, todas |
+| Crear, editar, destacar y borrar títulos (y películas) | **No (403)** | Sí, todos | Sí, todos |
 | Panel de administración (`/admin`) | No (vuelve al perfil con "No tenés permisos") | Sí | Sí |
 | Ver usuarios (`/admin/usuarios`) | No | Sí, sin los superadmin | Sí, todos |
 | Dar de baja, reactivar y eliminar usuarios | No | Solo usuarios `user` | Todos, menos él mismo |
@@ -178,7 +205,15 @@ Base: `/api`. Respuestas de error con el formato `{ success: false, error: { mes
 
 | Método | Ruta | Rol | Respuestas |
 |---|---|---|---|
-| GET | `/api/peliculas` | Público | 200 `{ data, meta }` con las películas **activas**, paginación, filtros y orden; 400 si la query es inválida |
+| GET | `/api/titulos` | Público | 200 `{ data, meta }` con los títulos **activos**, paginación y filtros; 400 si la query es inválida |
+| GET | `/api/titulos/:id` | Público | 200; 400 id mal formado; 404 no existe o está dado de baja (el admin sí lo ve) |
+| POST | `/api/titulos` | admin, superadmin | 201 (`createdBy` = el admin); 400 validación o `tmdbId` repetido; 401 sin sesión; 403 `user` |
+| PUT | `/api/titulos/:id` | admin, superadmin | 200 (reemplazo completo); 400; 401; 403; 404 |
+| PATCH | `/api/titulos/:id` | admin, superadmin | 200 (parcial; `{ "featured": true }` destaca); 400; 401; 403; 404 |
+| DELETE | `/api/titulos/:id` | admin, superadmin | **Baja lógica:** 200 con el título inactivo; 400; 401; 403; 404 |
+| DELETE | `/api/titulos/:id?permanente=true` | admin, superadmin | **Baja física:** 204; 400; 401; 403; 404 |
+| PATCH | `/api/titulos/:id/restaurar` | admin, superadmin | 200 con el título activo de nuevo; 400; 401; 403; 404 |
+| GET | `/api/peliculas` | Público | **Deprecado (F3):** 200 `{ data, meta }` con las películas **activas**, paginación, filtros y orden; 400 si la query es inválida |
 | QUERY | `/api/peliculas` | Público | Igual que el GET, con los filtros en el body JSON |
 | GET | `/api/peliculas/:id` | Público | 200; 400 id mal formado; 404 no existe o está dada de baja (el admin sí la ve) |
 | POST | `/api/peliculas` | admin, superadmin | 201; 400 validación; 401 sin sesión; 403 `user` |
@@ -191,7 +226,9 @@ Base: `/api`. Respuestas de error con el formato `{ success: false, error: { mes
 | GET | `/health` | Público | Estado del servidor (fuera de `/api`) |
 | * | `/api/auth/*` | Better Auth | Registro, login, logout, sesión, OAuth y `admin/*` |
 
-Filtros del listado: `page`, `limit` (máximo 50), `search` (título o director), `genre`, `available`, `minRating`, `sortBy` y `sortOrder`. Solo para admin: `estado` (`activas`, `inactivas` o `todas`; para cualquier otro rol se ignora).
+Filtros de `/api/titulos`: `page`, `limit` (máximo 50), `search` (título o título original), `type` (`movie` o `series`), `genre`, `featured` (`true` o `false`), `sortBy` (`createdAt`, `title`, `releaseDate`, `tmdbRating`) y `sortOrder`. Solo para admin: `estado` (`activas`, `inactivas` o `todas`; por defecto `activas`; para cualquier otro rol se ignora). Un valor inválido de `estado` da 400. Misma convención que películas, incluida la baja física con `?permanente=true`.
+
+Las rutas de `/api/peliculas` (deprecadas) siguen igual hasta que el front use `/api/titulos`. Filtros: `page`, `limit` (máximo 50), `search` (título o director), `genre`, `available`, `minRating`, `sortBy` y `sortOrder`. Solo para admin: `estado` (`activas`, `inactivas` o `todas`; para cualquier otro rol se ignora).
 
 ## 7. Funcionalidades
 

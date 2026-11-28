@@ -1,4 +1,5 @@
-// Seed (npm run seed): crea los usuarios de prueba (superadmin, admin y user) y las películas de ejemplo.
+// Seed (npm run seed): crea los usuarios de prueba (superadmin, admin y user), las películas de ejemplo y, si la
+// colección de títulos está vacía, unos títulos de ejemplo (películas y series).
 // Se puede correr varias veces sin duplicar: a los usuarios que ya existen les actualiza username/nombre/apellido,
 // y por cada película del seed, si no hay una con ese título la inserta (createdBy = el admin del seed) y, si ya
 // existe, solo le sincroniza el póster. El catálogo es del admin (DF08): todas las películas del seed se crean a su
@@ -10,6 +11,7 @@ import mongoose from "mongoose";
 import { auth } from "../src/lib/auth.js";
 import { connectMongoDB } from "../src/config/db.js";
 import Movie, { IMovie } from "../src/models/Movie.js";
+import Title, { ITitle } from "../src/models/Title.js";
 
 function requireEnv(name: string): string {
   const value = process.env[name];
@@ -83,6 +85,89 @@ const MOVIES: SeedMovie[] = [
   { title: "¿Qué pasó ayer?", director: "Todd Phillips", genre: "comedia", durationMinutes: 100, releaseDate: new Date("2009-06-05"), rating: 7.7, available: true, posterUrl: "https://image.tmdb.org/t/p/w500/A0uS9rHR56FeBtpjVki16M5xxSW.jpg", synopsis: "Tres amigos despiertan tras una despedida de soltero en Las Vegas sin recordar nada y sin el novio." },
 ];
 
+// Títulos de ejemplo (F3): solo si la colección de títulos está vacía (si ya se corrió migrate:titulos o se
+// cargaron títulos, no se agrega nada). Llevan el id real de TMDB: cuando llegue el import (feat/f3-tmdb-import),
+// se actualizan con los datos de TMDB en vez de duplicarse (índice único type + tmdbId).
+type SeedTitle = Pick<ITitle, "type" | "title" | "tmdbId" | "genres" | "directors"> &
+  Partial<Omit<ITitle, "active" | "deletedAt" | "createdBy">>;
+
+const TITLES: SeedTitle[] = [
+  {
+    type: "series",
+    title: "Breaking Bad",
+    tmdbId: 1396,
+    source: "tmdb",
+    featured: true,
+    releaseDate: new Date("2008-01-20"),
+    runtimeMinutes: 47,
+    genres: ["drama", "crimen"],
+    directors: ["Vince Gilligan"],
+    cast: [
+      { name: "Bryan Cranston", character: "Walter White" },
+      { name: "Aaron Paul", character: "Jesse Pinkman" },
+    ],
+    overview: "Un profesor de química con cáncer terminal empieza a fabricar metanfetamina para asegurar el futuro de su familia.",
+    seasons: [
+      { number: 1, name: "Temporada 1", episodeCount: 7, airDate: new Date("2008-01-20") },
+      { number: 2, name: "Temporada 2", episodeCount: 13, airDate: new Date("2009-03-08") },
+      { number: 3, name: "Temporada 3", episodeCount: 13, airDate: new Date("2010-03-21") },
+      { number: 4, name: "Temporada 4", episodeCount: 13, airDate: new Date("2011-07-17") },
+      { number: 5, name: "Temporada 5", episodeCount: 16, airDate: new Date("2012-07-15") },
+    ],
+  },
+  {
+    type: "series",
+    title: "Dark",
+    tmdbId: 70523,
+    source: "tmdb",
+    releaseDate: new Date("2017-12-01"),
+    runtimeMinutes: 60,
+    genres: ["ciencia_ficcion", "misterio", "drama"],
+    directors: ["Baran bo Odar", "Jantje Friese"],
+    overview: "La desaparición de dos chicos en un pueblo alemán destapa un secreto que une a cuatro familias a lo largo del tiempo.",
+    seasons: [
+      { number: 1, name: "Temporada 1", episodeCount: 10, airDate: new Date("2017-12-01") },
+      { number: 2, name: "Temporada 2", episodeCount: 8, airDate: new Date("2019-06-21") },
+      { number: 3, name: "Temporada 3", episodeCount: 8, airDate: new Date("2020-06-27") },
+    ],
+  },
+  {
+    type: "movie",
+    title: "Oppenheimer",
+    tmdbId: 872585,
+    source: "tmdb",
+    featured: true,
+    releaseDate: new Date("2023-07-21"),
+    runtimeMinutes: 180,
+    genres: ["drama", "historia"],
+    directors: ["Christopher Nolan"],
+    overview: "La historia del físico que dirigió el proyecto que creó la bomba atómica.",
+  },
+  {
+    type: "movie",
+    title: "Parásitos",
+    originalTitle: "Gisaengchung",
+    tmdbId: 496243,
+    source: "tmdb",
+    releaseDate: new Date("2019-05-30"),
+    runtimeMinutes: 133,
+    genres: ["drama", "suspenso", "comedia"],
+    directors: ["Bong Joon-ho"],
+    overview: "Una familia pobre se infiltra, de a uno, en la casa de una familia rica.",
+  },
+  {
+    type: "movie",
+    title: "Relatos salvajes",
+    tmdbId: 265195,
+    source: "tmdb",
+    releaseDate: new Date("2014-08-21"),
+    runtimeMinutes: 122,
+    genres: ["comedia", "drama"],
+    directors: ["Damián Szifron"],
+    overview: "Seis historias de personas que pierden el control frente a la injusticia y el estrés cotidiano.",
+  },
+];
+
 async function seed(): Promise<void> {
   const adminEmail = requireEnv("SEED_ADMIN_EMAIL");
   const adminPassword = requireEnv("SEED_ADMIN_PASSWORD");
@@ -148,6 +233,14 @@ async function seed(): Promise<void> {
     postersSet += result.modifiedCount;
   }
   console.log(`[seed] películas nuevas: ${missing.length}, pósters actualizados: ${postersSet}`);
+
+  // Títulos: solo si no hay ninguno (incluye los dados de baja). createdBy = el admin del seed.
+  if ((await Title.estimatedDocumentCount()) === 0) {
+    await Title.insertMany(TITLES.map((title) => ({ ...title, createdBy: adminId })));
+    console.log(`[seed] títulos de ejemplo creados: ${TITLES.length}`);
+  } else {
+    console.log("[seed] ya hay títulos: no se agregan los de ejemplo");
+  }
 }
 
 seed()

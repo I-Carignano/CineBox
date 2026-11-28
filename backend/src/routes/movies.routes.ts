@@ -1,3 +1,5 @@
+// DEPRECADA (F3): /api/peliculas queda solo para el front actual. El recurso nuevo es /api/titulos
+// (titles.routes.ts, modelo Title); el front se pasa en feat/f3-titulos-frontend y después se borra este router.
 // Mapeo entre (método HTTP + ruta) y controller. Sin lógica de negocio acá.
 // Lectura pública (solo activas; el admin ve también las dadas de baja); escritura solo para admin y superadmin (DF08):
 // authMiddleware (401) → requireRole (403) → validación (400). Baja lógica, física y restaurar según DF27.
