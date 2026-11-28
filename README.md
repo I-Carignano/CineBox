@@ -44,15 +44,18 @@ Modelo **`Title`** (F3): películas y series del catálogo, cargadas a mano por 
 | `originalTitle` | texto | opcional, hasta 200 caracteres |
 | `overview` | texto | opcional (sinopsis), hasta 5000 caracteres |
 | `releaseDate` | fecha | opcional, `AAAA-MM-DD` |
-| `runtimeMinutes` | número | opcional, entero de 1 a 1000 |
+| `runtimeMinutes` | número | opcional, entero de 1 a 1000 (series: duración promedio del episodio) |
 | `genres` | lista de texto (enum) | hasta 10: `accion`, `animacion`, `aventura`, `belico`, `ciencia_ficcion`, `comedia`, `crimen`, `documental`, `drama`, `familia`, `fantasia`, `historia`, `infantil`, `misterio`, `musica`, `reality`, `romance`, `suspenso`, `terror`, `western` |
 | `directors` | lista de texto | hasta 20 |
-| `cast` | lista de `{ name, character }` | hasta 20 |
+| `cast` | lista de `{ name, character, profileUrl }` | hasta 20; `profileUrl` = foto de TMDB o vacío (`null`) |
 | `posterUrl` / `backdropUrl` | texto (URL) | opcionales |
 | `tmdbId` | número o vacío | id de TMDB; vacío (`null`) en las altas manuales. Único por `type` cuando existe |
 | `tmdbRating` | número | opcional, de 0 a 10 (informativo) |
 | `seasons` | lista de `{ number, name, episodeCount, airDate }` | solo para series |
 | `providersAR` | lista de `{ name, logoUrl }` | dónde verlo en Argentina |
+| `originalLanguage` | texto | opcional, código ISO del idioma original (ej.: `en`) |
+| `originCountries` | lista de texto | países de origen en español (ej.: `Estados Unidos`), hasta 20 |
+| `networks` | lista de texto | series: cadenas o plataformas que la emiten (ej.: `HBO`); películas: vacía |
 | `source` | texto (enum) | `tmdb` o `manual`; por defecto `manual` |
 | `featured` | booleano | destacado en el inicio; por defecto `false` |
 | `createdBy` | texto (id de usuario) | lo pone el servidor: quién lo cargó |
@@ -168,6 +171,8 @@ Abrir <http://localhost:5173>. Otros comandos: `npm run build` (backend y fronte
 **Migración a títulos (F3, una sola vez por base):** `npm run migrate:titulos` (en `backend/`) copia cada película de `/api/peliculas` a la colección de títulos (`type: movie`, `source: manual`, con el mismo id). Se puede repetir: las que ya están se saltean. No borra las películas. Para producción: `MONGODB_URI="<uri de prod>" npm run migrate:titulos` (la URI solo en la terminal).
 
 **Import de TMDB (F3):** `npm run import:tmdb` (en `backend/`, necesita `TMDB_TOKEN`) trae las películas y series más populares de TMDB (por defecto 2000 y 500), con los datos en español latino (`es-MX`; TMDB casi no tiene traducciones `es-AR` y cae a las de España): `npm run import:tmdb -- --movies=40 --series=20` para una prueba chica (unos 5 segundos). Se puede repetir: actualiza los datos de TMDB sin tocar destacado, baja ni quién lo cargó, y no toca los títulos cargados a mano. Un título que falla se loguea y no corta el resto. Para producción: `MONGODB_URI="<uri de prod>" npm run import:tmdb`.
+
+**Resincronizar con TMDB:** `npm run resync:tmdb` vuelve a traer de TMDB todos los títulos que vinieron de ahí y los actualiza con el mismo upsert del import (respeta destacado, baja y quién lo cargó; no toca los cargados a mano). Sirve para completar campos nuevos (fotos del reparto, idioma, países, cadenas) y refrescar puntajes, temporadas y plataformas. `-- --limit=20` para probar con pocos y `-- --type=series` (o `movie`) para uno solo de los tipos. De a 4 títulos a la vez, con progreso cada 25 y resumen al final; si TMDB ya no tiene un título, lo informa y lo deja como estaba. Medido contra `peliculas-dev`: unos 0,1 s por título (20 películas en 2,2 s), así que los ~2.500 de producción llevan unos 5 minutos. Para producción: `MONGODB_URI="<uri de prod>" npm run resync:tmdb`.
 
 **Vincular las películas migradas con TMDB (F3):** `npm run link:tmdb -- --dry-run` muestra qué haría y `npm run link:tmdb` lo aplica. Busca en TMDB cada título cargado a mano sin `tmdbId` (las películas del TP2) por título y año; si hay un match claro, le pone el `tmdbId` y lo completa con los datos de TMDB, conservando su id, destacado, baja y quién lo cargó. Si ese título de TMDB ya está en el catálogo, no toca nada y lo informa como conflicto (se resuelve a mano). Termina con `vinculados / sin match / conflictos` y se puede repetir. Orden en una base nueva: `seed` → `migrate:titulos` → `link:tmdb` → `import:tmdb`, así las películas migradas se vinculan antes de que el import las traiga de nuevo.
 

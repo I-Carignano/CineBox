@@ -7,6 +7,7 @@ import { TITLE_GENRES, TITLE_SOURCES, TITLE_TYPES, TitleGenre, TitleSource, Titl
 export interface ICastMember {
   name: string;
   character?: string;
+  profileUrl?: string | null; // foto de TMDB (w185); null si no tiene
 }
 
 export interface ISeason {
@@ -37,6 +38,9 @@ export interface ITitle {
   tmdbRating?: number; // 0–10, informativo
   seasons: ISeason[]; // solo series
   providersAR: IProvider[]; // dónde verla en Argentina
+  originalLanguage?: string; // ISO 639-1 del idioma original, ej.: "en"
+  originCountries: string[]; // países de origen en español, ej.: ["Estados Unidos"]
+  networks: string[]; // series: cadenas o plataformas que la emiten (ej.: "HBO"); películas: vacío
   source: TitleSource;
   featured: boolean; // carrusel de destacadas
   // Baja lógica (DF27): active=false + deletedAt.
@@ -54,6 +58,7 @@ const castSchema = new Schema<ICastMember>(
   {
     name: { type: String, required: true, trim: true, maxlength: 100 },
     character: { type: String, trim: true, maxlength: 150 },
+    profileUrl: { type: String, trim: true, default: null },
   },
   { _id: false }
 );
@@ -93,6 +98,9 @@ const titleSchema = new Schema<ITitleDocument>(
     tmdbRating: { type: Number, min: 0, max: 10 },
     seasons: { type: [seasonSchema], default: [] },
     providersAR: { type: [providerSchema], default: [] },
+    originalLanguage: { type: String, trim: true, lowercase: true, maxlength: 10 },
+    originCountries: { type: [String], default: [] },
+    networks: { type: [String], default: [] },
     // Los defaults viven acá y no en Zod: así un PATCH parcial no pisa el valor guardado.
     source: { type: String, enum: TITLE_SOURCES, default: "manual" },
     featured: { type: Boolean, default: false, index: true },

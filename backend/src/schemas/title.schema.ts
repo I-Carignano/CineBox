@@ -60,6 +60,8 @@ const castMemberSchema = z.strictObject(
   {
     name: z.string({ error: typeError("El nombre del actor", "texto") }).trim().min(1).max(100),
     character: z.string().trim().max(150).optional(),
+    // Foto de TMDB; null = sin foto.
+    profileUrl: z.url("La URL de la foto del actor no es válida").nullable().optional(),
   },
   { error: unknownFieldError }
 );
@@ -139,6 +141,21 @@ const titleFields = z.strictObject(
     providersAR: z
       .array(providerSchema, { error: "Las plataformas tienen que ser una lista" })
       .max(30, "Se admiten hasta 30 plataformas")
+      .optional(),
+    // Idioma original (ISO 639-1, 2 o 3 letras en minúscula, ej.: "en"), países de origen en español y
+    // cadenas (series). Opcionales en el alta manual; el import de TMDB los completa.
+    originalLanguage: z
+      .string({ error: "El idioma original tiene que ser texto" })
+      .trim()
+      .regex(/^[a-z]{2,3}$/, 'El idioma original tiene que ser un código ISO, ej.: "en"')
+      .optional(),
+    originCountries: z
+      .array(z.string().trim().min(1).max(100), { error: "Los países de origen tienen que ser una lista de textos" })
+      .max(20, "Se admiten hasta 20 países de origen")
+      .optional(),
+    networks: z
+      .array(z.string().trim().min(1).max(100), { error: "Las cadenas tienen que ser una lista de textos" })
+      .max(20, "Se admiten hasta 20 cadenas")
       .optional(),
     source: z.enum(TITLE_SOURCES, { error: 'El origen tiene que ser "tmdb" o "manual"' }).optional(),
     featured: z.boolean({ error: "Destacado tiene que ser true o false" }).optional(),

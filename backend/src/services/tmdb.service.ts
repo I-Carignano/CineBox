@@ -242,8 +242,8 @@ async function popularIds(kind: "movie" | "tv", count: number): Promise<number[]
   return [...ids];
 }
 
-// Corre `worker` sobre todos los items con `limit` a la vez.
-async function runPool<T>(items: T[], limit: number, worker: (item: T) => Promise<void>): Promise<void> {
+// Corre `worker` sobre todos los items con `limit` a la vez (lo reusa scripts/resincronizar-tmdb.ts).
+export async function runPool<T>(items: T[], limit: number, worker: (item: T) => Promise<void>): Promise<void> {
   let next = 0;
   const runners = Array.from({ length: Math.min(limit, items.length) }, async () => {
     while (next < items.length) await worker(items[next++]);

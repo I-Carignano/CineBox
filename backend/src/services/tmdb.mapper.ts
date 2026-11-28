@@ -88,7 +88,10 @@ function date(value: string | null | undefined): Date | undefined {
   return Number.isNaN(parsed.getTime()) ? undefined : parsed;
 }
 
-export function imageUrl(path: string | null | undefined, size: "w92" | "w500" | "w1280"): string | undefined {
+export function imageUrl(
+  path: string | null | undefined,
+  size: "w92" | "w185" | "w500" | "w1280"
+): string | undefined {
   return path ? `${IMAGE_BASE}/${size}${path}` : undefined;
 }
 
@@ -106,13 +109,18 @@ function genres(list: TmdbGenre[] | undefined, table: Record<number, TitleGenre[
   return unique((list ?? []).flatMap((genre) => table[genre.id] ?? [])).slice(0, 10);
 }
 
+// Foto del actor (w185, la que usa TMDB en sus listas de reparto); null si no tiene.
+const profileUrl = (path: string | null | undefined): string | null => imageUrl(path, "w185") ?? null;
+
 // Películas: elenco top 10 en el orden de TMDB.
 function cast(credits: TmdbCredits | undefined): ITitle["cast"] {
   return [...(credits?.cast ?? [])]
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
     .flatMap((member) => {
       const name = text(member.name, 100);
-      return name ? [{ name, character: text(member.character, 150) }] : [];
+      return name
+        ? [{ name, character: text(member.character, 150), profileUrl: profileUrl(member.profile_path) }]
+        : [];
     })
     .slice(0, 10);
 }
@@ -124,7 +132,9 @@ function seriesCast(members: TmdbAggregateCastMember[] | undefined): ITitle["cas
     .sort((a, b) => (b.total_episode_count ?? 0) - (a.total_episode_count ?? 0) || (a.order ?? 0) - (b.order ?? 0))
     .flatMap((member) => {
       const name = text(member.name, 100);
-      return name ? [{ name, character: text(member.roles?.[0]?.character, 150) }] : [];
+      return name
+        ? [{ name, character: text(member.roles?.[0]?.character, 150), profileUrl: profileUrl(member.profile_path) }]
+        : [];
     })
     .slice(0, 10);
 }
@@ -137,6 +147,39 @@ function providersAR(providers: TmdbWatchProviders | undefined): ITitle["provide
       return name ? [{ name, logoUrl: imageUrl(provider.logo_path, "w92") }] : [];
     })
     .slice(0, 30);
+}
+
+// Nombres de país en español a partir del código ISO 3166-1 ("US" → "Estados Unidos"), con el ICU de Node.
+// Un código que no conoce lo devuelve igual (ej.: "XX"): ese se descarta.
+const countryNames = new Intl.DisplayNames(["es"], { type: "region" });
+
+function countries(codes: (string | undefined)[]): string[] {
+  return unique(
+    codes.flatMap((code) => {
+      const iso = code?.trim().toUpperCase();
+      if (!iso || !/^[A-Z]{2}$/.test(iso)) return [];
+      try {
+        const name = countryNames.of(iso);
+        return name && name !== iso ? [name.slice(0, 100)] : [];
+      } catch {
+        return [];
+      }
+    })
+  ).slice(0, 20);
+}
+
+// "en", "es"… (ISO 639-1). TMDB usa "xx" para "sin idioma": eso no es un idioma.
+function language(value: string | null | undefined): string | undefined {
+  const code = value?.trim().toLowerCase();
+  return code && /^[a-z]{2,3}$/.test(code) && code !== "xx" ? code : undefined;
+}
+
+// Duración de una serie: el promedio de episode_run_time; si viene vacío (pasa en muchas series), la del
+// último episodio emitido o, si no hay, la del próximo. Sin ninguna, undefined (el campo no se guarda).
+function seriesRuntime(series: TmdbSeriesDetails): number | undefined {
+  const runTimes = (series.episode_run_time ?? []).filter((value) => value > 0);
+  if (runTimes.length) return minutes(runTimes.reduce((sum, value) => sum + value, 0) / runTimes.length);
+  return minutes(series.last_episode_to_air?.runtime) ?? minutes(series.next_episode_to_air?.runtime);
 }
 
 function requiredTitle(...candidates: (string | undefined)[]): string {
@@ -171,11 +214,18 @@ export function mapMovie(movie: TmdbMovieDetails, overviewFallback?: string | nu
     tmdbRating: rating(movie.vote_average, movie.vote_count),
     seasons: [],
     providersAR: providersAR(movie["watch/providers"]),
+    originalLanguage: language(movie.original_language),
+    // origin_country (códigos) y, en las que no lo traen, production_countries.
+    originCountries: countries(
+      movie.origin_country?.length
+        ? movie.origin_country
+        : (movie.production_countries ?? []).map((country) => country.iso_3166_1)
+    ),
+    networks: [],
   };
 }
 
 export function mapSeries(series: TmdbSeriesDetails, overviewFallback?: string | null): TmdbTitleData {
-  const runTimes = (series.episode_run_time ?? []).filter((value) => value > 0);
   return {
     type: "series",
     source: "tmdb",
@@ -184,8 +234,8 @@ export function mapSeries(series: TmdbSeriesDetails, overviewFallback?: string |
     originalTitle: text(series.original_name, 200),
     overview: text(series.overview, 5000) ?? text(overviewFallback, 5000),
     releaseDate: date(series.first_air_date),
-    // Duración media del episodio (TMDB manda una lista; muchas series la traen vacía).
-    runtimeMinutes: minutes(runTimes.length ? runTimes.reduce((sum, value) => sum + value, 0) / runTimes.length : undefined),
+    // Duración media del episodio (ver seriesRuntime).
+    runtimeMinutes: seriesRuntime(series),
     genres: genres(series.genres, SERIES_GENRES),
     // En series no hay "director": van los creadores.
     directors: unique(
@@ -209,6 +259,14 @@ export function mapSeries(series: TmdbSeriesDetails, overviewFallback?: string |
       }))
       .slice(0, 100),
     providersAR: providersAR(series["watch/providers"]),
+    originalLanguage: language(series.original_language),
+    originCountries: countries(series.origin_country ?? []),
+    networks: unique(
+      (series.networks ?? []).flatMap((network) => {
+        const name = text(network.name, 100);
+        return name ? [name] : [];
+      })
+    ).slice(0, 20),
   };
 }
 
