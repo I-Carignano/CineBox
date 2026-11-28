@@ -35,7 +35,7 @@ Los usuarios, sesiones y cuentas de Better Auth no cuentan como modelos propios.
 
 ### 1.1 Títulos (`/api/titulos`)
 
-Modelo **`Title`** (F3): películas y series del catálogo, cargadas a mano por el admin o (desde el PR del import) traídas de TMDB.
+Modelo **`Title`** (F3): películas y series del catálogo, cargadas a mano por el admin (`source: manual`) o traídas de TMDB (`source: tmdb`) por el import de populares o la búsqueda bajo demanda.
 
 | Campo | Tipo | Reglas |
 |---|---|---|
@@ -152,6 +152,10 @@ Abrir <http://localhost:5173>. Otros comandos: `npm run build` (backend y fronte
 
 **Migración a títulos (F3, una sola vez por base):** `npm run migrate:titulos` (en `backend/`) copia cada película de `/api/peliculas` a la colección de títulos (`type: movie`, `source: manual`, con el mismo id). Se puede repetir: las que ya están se saltean. No borra las películas. Para producción: `MONGODB_URI="<uri de prod>" npm run migrate:titulos` (la URI solo en la terminal).
 
+**Import de TMDB (F3):** `npm run import:tmdb` (en `backend/`, necesita `TMDB_TOKEN`) trae las películas y series más populares de TMDB (por defecto 2000 y 500), con los datos en español latino (`es-MX`; TMDB casi no tiene traducciones `es-AR` y cae a las de España): `npm run import:tmdb -- --movies=40 --series=20` para una prueba chica (unos 5 segundos). Se puede repetir: actualiza los datos de TMDB sin tocar destacado, baja ni quién lo cargó, y no toca los títulos cargados a mano. Un título que falla se loguea y no corta el resto. Para producción: `MONGODB_URI="<uri de prod>" npm run import:tmdb`.
+
+**Vincular las películas migradas con TMDB (F3):** `npm run link:tmdb -- --dry-run` muestra qué haría y `npm run link:tmdb` lo aplica. Busca en TMDB cada título cargado a mano sin `tmdbId` (las películas del TP2) por título y año; si hay un match claro, le pone el `tmdbId` y lo completa con los datos de TMDB, conservando su id, destacado, baja y quién lo cargó. Si ese título de TMDB ya está en el catálogo, no toca nada y lo informa como conflicto (se resuelve a mano). Termina con `vinculados / sin match / conflictos` y se puede repetir. Orden en una base nueva: `seed` → `migrate:titulos` → `link:tmdb` → `import:tmdb`, así las películas migradas se vinculan antes de que el import las traiga de nuevo.
+
 ### Variables de entorno
 
 Van en `backend/.env`, a partir de `backend/.env.example`. El archivo `.env` **nunca** se versiona. El frontend no usa variables de entorno.
@@ -165,7 +169,7 @@ Van en `backend/.env`, a partir de `backend/.env.example`. El archivo `.env` **n
 | `BETTER_AUTH_URL` | URL pública del **frontend** (base de las cookies y de los callbacks de OAuth) | Local: `http://localhost:5173`. En producción, la URL del Static Site |
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | Login con GitHub | GitHub → *Settings* → *Developer settings* → *OAuth Apps*. Callback: `<BETTER_AUTH_URL>/api/auth/callback/github` |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Login con Google (opcional: si faltan, el botón no aparece) | Google Cloud Console → *APIs y servicios* → *Credenciales* → ID de cliente OAuth. Callback: `<BETTER_AUTH_URL>/api/auth/callback/google` |
-| `TMDB_TOKEN` | Token de lectura de la API de TMDB (solo backend). Todavía no se usa: lo lee el import de F3 | themoviedb.org → *Settings* → *API* → *API Read Access Token* |
+| `TMDB_TOKEN` | Token de lectura de la API de TMDB (solo backend, nunca se loguea): búsqueda, alta bajo demanda e import | themoviedb.org → *Settings* → *API* → *API Read Access Token* |
 | `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` | Usuario admin que crea `npm run seed` | Los elegís vos |
 | `SEED_USER_EMAIL` / `SEED_USER_PASSWORD` | Usuario común que crea el seed | Los elegís vos |
 | `SEED_SUPERADMIN_EMAIL` / `SEED_SUPERADMIN_PASSWORD` | Superadmin que crea el seed | Los elegís vos |
@@ -213,6 +217,9 @@ Base: `/api`. Respuestas de error con el formato `{ success: false, error: { mes
 | DELETE | `/api/titulos/:id` | admin, superadmin | **Baja lógica:** 200 con el título inactivo; 400; 401; 403; 404 |
 | DELETE | `/api/titulos/:id?permanente=true` | admin, superadmin | **Baja física:** 204; 400; 401; 403; 404 |
 | PATCH | `/api/titulos/:id/restaurar` | admin, superadmin | 200 con el título activo de nuevo; 400; 401; 403; 404 |
+| GET | `/api/titulos/tmdb/:type/:tmdbId` | Público | Devuelve el título local o lo trae de TMDB y lo guarda: 201 la primera vez, 200 si ya estaba; 400 `type` (`movie`/`series`) o id inválidos; 404 no existe en TMDB o está dado de baja (el admin sí lo ve) |
+| GET | `/api/tmdb/buscar?q=&type=&page=` | Público | 200 `{ data, meta }` con películas y series de TMDB (`type`: `movie`, `series` o `all`); cada resultado trae `localId` si ya está en el catálogo; 400 sin `q` |
+| POST | `/api/tmdb/importar` | admin, superadmin | 200 con el resumen (creados, actualizados, salteados, fallidos). Body `{ movies, series }`, hasta 200 de cada uno; 400; 401; 403 `user` |
 | GET | `/api/peliculas` | Público | **Deprecado (F3):** 200 `{ data, meta }` con las películas **activas**, paginación, filtros y orden; 400 si la query es inválida |
 | QUERY | `/api/peliculas` | Público | Igual que el GET, con los filtros en el body JSON |
 | GET | `/api/peliculas/:id` | Público | 200; 400 id mal formado; 404 no existe o está dada de baja (el admin sí la ve) |
@@ -259,3 +266,7 @@ Dos servicios de Render sobre este repositorio: el backend como **Web Service** 
 - [`docs/DISENO.md`](docs/DISENO.md): paleta, componentes y pantallas.
 - [`docs/DEPLOY.md`](docs/DEPLOY.md): configuración de Render.
 - Historia del TP2 en [`docs/tp2/`](docs/tp2/).
+
+## 11. Créditos
+
+This product uses the TMDB API but is not endorsed or certified by TMDB. Datos e imágenes de películas y series: [The Movie Database (TMDB)](https://www.themoviedb.org/).
