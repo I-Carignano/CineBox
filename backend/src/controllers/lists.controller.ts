@@ -5,14 +5,14 @@
 //     PRIVADA, solo su dueño (admin incluido: 404 para cualquier otro, así no se revela qué tiene).
 //   - Editar (nombre, descripción, visibilidad, títulos y orden): SOLO el dueño. Sobre una ajena que se puede ver,
 //     403 (admin incluido); sobre una que no se puede ver, 404.
-//   - Borrar: el dueño la borra para siempre. Sobre una ajena PÚBLICA, el admin la oculta (DELETE) o la restaura
-//     (/restaurar), y solo el superadmin la borra (?permanente=true; admin → 403). Sobre una ajena PRIVADA, ninguna
-//     moderación: 403 para admin y superadmin.
+//   - Borrar: el dueño la borra para siempre. Sobre una ajena PÚBLICA, admin y superadmin la ocultan (DELETE), la
+//     restauran (/restaurar) o la borran (?permanente=true), igual que en títulos y reseñas. Sobre una ajena PRIVADA,
+//     ninguna moderación: 403 para admin y superadmin.
 import { Request, Response } from "express";
 import { isValidObjectId } from "mongoose";
 import * as listsService from "../services/lists.service.js";
 import { sendError } from "../lib/http-errors.js";
-import { isAdmin, isSuperadmin } from "../lib/roles.js";
+import { isAdmin } from "../lib/roles.js";
 import { IListDocument } from "../models/List.js";
 import {
   AddItemInput,
@@ -168,7 +168,7 @@ export async function reorderItems(req: Request<{ id: string }, {}, ReorderItems
 //   - User sobre una ajena: 403 si la puede ver; 404 si no (privada u oculta: no se revela que existe).
 //   - Admin o superadmin sobre una ajena PRIVADA: 403 (DF35).
 //   - Admin o superadmin sobre una ajena PÚBLICA: baja lógica = ocultarla (200, idempotente). Con
-//     ?permanente=true, baja física (204), solo superadmin (admin → 403).
+//     ?permanente=true, baja física (204).
 export async function deleteList(req: Request<{ id: string }>, res: Response): Promise<void> {
   const list = await findByIdOrReply(req, res);
   if (!list) return;
@@ -190,10 +190,6 @@ export async function deleteList(req: Request<{ id: string }>, res: Response): P
 
   const { permanente } = res.locals.query as DeleteListQuery;
   if (permanente) {
-    if (!isSuperadmin(req.user)) {
-      sendError(res, 403, "Solo un superadmin puede eliminar definitivamente una lista de otro usuario");
-      return;
-    }
     await listsService.deleteList(list);
     res.status(204).send();
     return;

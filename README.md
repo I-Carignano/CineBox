@@ -113,7 +113,7 @@ Listas de títulos que arma cada usuario ("Clásicos de terror", "Para ver este 
 | `active` / `deletedAt` | booleano / fecha o vacío | baja lógica = el admin oculta la lista (moderación) |
 | `createdAt` / `updatedAt` | fecha | automáticos |
 
-Cada usuario crea, edita y borra solo las suyas. El admin modera solo las **públicas** ajenas (las oculta y las restaura; borrarlas para siempre es solo del superadmin) y no edita ninguna: lo privado es del usuario (DF35), así que las privadas ajenas no las ve ni las modera. Los títulos dados de baja no se muestran en las listas (vuelven si se restauran); si un título se borra para siempre, sale de todas las listas.
+Cada usuario crea, edita y borra solo las suyas. El admin modera solo las **públicas** ajenas (las oculta, las restaura o las borra para siempre) y no edita ninguna: lo privado es del usuario (DF35), así que las privadas ajenas no las ve ni las modera. Los títulos dados de baja no se muestran en las listas (vuelven si se restauran); si un título se borra para siempre, sale de todas las listas.
 
 Los tres modelos tienen **baja lógica** (`active` + `deletedAt`: se oculta de lo público y se puede restaurar) y **baja física** (eliminación definitiva).
 
@@ -232,7 +232,7 @@ Todo usuario nuevo recibe el rol `user`. Los roles `admin` y `superadmin` los as
 | Ver una lista privada ajena | **No (404**, para no revelar que existe) | **No (404)**; en la moderación solo nombre, dueño y cantidad | **No (404)**; ídem |
 | Editar listas de otros (nombre, títulos, orden) | **No** (403; 404 si es privada) | **No** (403; 404 si es privada) | **No** (403; 404 si es privada) |
 | Ocultar y restaurar listas **públicas** de otros | **No (403)** | Sí (moderación) | Sí |
-| Eliminar definitivamente listas públicas de otros | **No (403)** | **No (403)** | Sí |
+| Eliminar definitivamente listas públicas de otros | **No (403)** | Sí | Sí |
 | Moderar listas **privadas** de otros | **No (404)** | **No (403)**: lo privado es del usuario | **No (403)** |
 | Panel de administración (`/admin`) | No (vuelve al perfil con "No tenés permisos") | Sí | Sí |
 | Ver usuarios (`/admin/usuarios`) | No | Sí, sin los superadmin | Sí, todos |
@@ -276,7 +276,7 @@ Base: `/api`. Respuestas de error con el formato `{ success: false, error: { mes
 | POST | `/api/listas/:id/items` | Solo el dueño | 201 con la lista: agrega `{ titleId, note? }` al final; 400 validación o **el título ya está en la lista**; 401; 403 (también admin); 404 lista o título inexistente o dado de baja |
 | DELETE | `/api/listas/:id/items/:titleId` | Solo el dueño | 200 con la lista sin ese título; 400; 401; 403 (también admin); 404 (también si el título no estaba) |
 | PUT | `/api/listas/:id/items/orden` | Solo el dueño | 200 con la lista reordenada. Body `{ titleIds }`: los mismos títulos que se ven en la lista, en el orden nuevo; 400 si no coinciden; 401; 403; 404 |
-| DELETE | `/api/listas/:id` | Dueño, admin, superadmin | Dueño: **baja física**, 204. Admin o superadmin sobre una **pública** ajena: **baja lógica** (la oculta), 200; con `?permanente=true`, **baja física**, 204, **solo superadmin** (admin → 403). Sobre una **privada** ajena: **403** (también superadmin); 401; 404 |
+| DELETE | `/api/listas/:id` | Dueño, admin, superadmin | Dueño: **baja física**, 204. Admin o superadmin sobre una **pública** ajena: **baja lógica** (la oculta), 200; con `?permanente=true`, **baja física**, 204. Sobre una **privada** ajena: **403** (también superadmin); 401; 404 |
 | PATCH | `/api/listas/:id/restaurar` | admin, superadmin | 200 con la lista visible de nuevo (solo públicas); 401; 403 `user` o lista **privada** ajena; 404 |
 | GET | `/api/peliculas` | Público | **Deprecado (F3):** 200 `{ data, meta }` con las películas **activas**, paginación, filtros y orden; 400 si la query es inválida |
 | QUERY | `/api/peliculas` | Público | Igual que el GET, con los filtros en el body JSON |
@@ -309,7 +309,7 @@ Las rutas de `/api/peliculas` (deprecadas) siguen en el backend, pero el front y
 - **Listas de la comunidad** (`/listas`, link "Listas" en la navegación): las listas públicas creadas por los usuarios, con portada de 4 pósters, dueño y cantidad de títulos, búsqueda por nombre y paginación; con sesión, "+ Crear mi lista" (pública o privada). En el detalle de un título, "Agregar a lista" abre tus listas con un check en las que ya lo tienen (tocar agrega o saca) y "+ Nueva lista" la crea con el título adentro. El detalle de una lista (`/listas/:id`) muestra los títulos en orden con su nota y "Compartir"; si es tuya, podés editar nombre, descripción y visibilidad, quitar títulos, reordenarlos con flechas y borrarla. Una lista privada ajena muestra el 404 de la app.
 - **Búsqueda** (`/buscar`): primero lo que ya está en CineBox y abajo "Más resultados en TMDB"; abrir un resultado de TMDB lo suma al catálogo y lleva a su detalle.
 - **Panel de administración** (`/admin`): ABM de títulos con pestañas **Activas / Inactivas / Todas**, búsqueda y filtros, alta manual, edición, destacar con un clic e "Importar de TMDB" (cantidades de películas y series, con resumen). En títulos activos, "Editar" y "Dar de baja" (baja lógica); en inactivos, "Restaurar" y "Eliminar definitivamente" (baja física). Cada baja tiene su propio modal de confirmación con Cancelar y Confirmar. Los cambios se reflejan solos en el catálogo público: un título dado de baja desaparece y su dirección muestra el 404 de la app.
-- **Moderación de listas** (`/admin/listas`): pestañas **Activas / Ocultas / Todas** y búsqueda por nombre. Solo se moderan las **públicas**: "Ocultar" (baja lógica, modal ámbar), "Restaurar" y, **solo para superadmin**, "Eliminar definitivamente" (baja física, modal rojo). Las privadas ajenas aparecen con candado y "Privada · solo el dueño", sin acciones (lo privado es del usuario). El admin no edita listas ajenas.
+- **Moderación de listas** (`/admin/listas`): pestañas **Activas / Ocultas / Todas** y búsqueda por nombre. Solo se moderan las **públicas**: "Ocultar" (baja lógica, modal ámbar), "Restaurar" y "Eliminar definitivamente" (baja física, modal rojo). Las privadas ajenas aparecen con candado y "Privada · solo el dueño", sin acciones (lo privado es del usuario). El admin no edita listas ajenas.
 - **Moderación de reseñas** (`/admin/resenas`): pestañas **Activas / Ocultas / Todas**, filtro por título, "Ocultar" (baja lógica, modal ámbar), "Restaurar" y "Eliminar definitivamente" (baja física, modal rojo).
 - Método `QUERY` además del GET para el listado, y página de privacidad (`/privacidad`).
 
