@@ -6,7 +6,15 @@ import type { AxiosRequestConfig } from "axios";
 import { api as http, toApiError, type ApiError } from "../lib/api";
 import type { TitleType } from "../lib/titles";
 import type { AuthProviders } from "../types/auth";
-import type { ListDetail, ListFilters, ListPayload, ListSummary, MyListsParams } from "../types/list";
+import type {
+  ListDetail,
+  ListFilters,
+  ListPayload,
+  ListSummary,
+  ModerationFilters,
+  ModerationListRow,
+  MyListsParams,
+} from "../types/list";
 import type {
   MyRatingsFilters,
   Rating,
@@ -147,8 +155,13 @@ export const cineboxApi = createApi({
     // ---- Listas (/api/listas, F5) ----
     // Mismo criterio que calificaciones: todas las lecturas proveen "Lists" y todas las escrituras lo invalidan
     // (se actualizan solos el detalle, /listas, "Mis listas", el modal "Agregar a lista" y el panel).
-    // Públicas (el admin ve también las privadas y puede pedir `estado`).
+    // Sin estado: solo públicas y activas, para todos los roles (DF34).
     getLists: build.query<Paginated<ListSummary>, ListFilters>({
+      query: (params) => ({ url: "/listas", params }),
+      providesTags: ["Lists"],
+    }),
+    // Moderación (/admin/listas): con estado, el admin ve también las privadas; las ajenas, con lo mínimo (DF35).
+    getModerationLists: build.query<Paginated<ModerationListRow>, ModerationFilters>({
       query: (params) => ({ url: "/listas", params }),
       providesTags: ["Lists"],
     }),
@@ -250,6 +263,7 @@ export const {
   useDeleteRatingMutation,
   useRestoreRatingMutation,
   useGetListsQuery,
+  useGetModerationListsQuery,
   useGetMyListsQuery,
   useGetListByIdQuery,
   useCreateListMutation,

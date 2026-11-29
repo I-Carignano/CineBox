@@ -1,18 +1,24 @@
-// Moderación de listas del panel de admin (/admin/listas, F5). La ruta ya exige admin/superadmin y el backend
-// responde 403 a un user. Pestañas Activas / Ocultas / Todas y búsqueda por nombre (?estado=&q=&page= en la URL).
-// El admin ve también las privadas. No edita listas ajenas (el backend da 403): solo modera.
-//   Fila activa:  Ocultar (baja lógica, modal ámbar: deja de verse en lo público y se puede restaurar).
-//   Fila oculta:  Restaurar · Eliminar definitivamente (baja física, modal rojo).
-// Listas PROPIAS del admin: el DELETE del dueño siempre es físico, así que solo "Eliminar definitivamente".
+// Moderación de listas del panel de admin (/admin/listas, F5, DF35). La ruta ya exige admin/superadmin y el
+// backend responde 403 a un user. Pestañas Activas / Ocultas / Todas y búsqueda por nombre (?estado=&q=&page= en
+// la URL). No edita listas ajenas (el backend da 403): solo modera, y solo las PÚBLICAS (lo privado es del usuario).
+//   Pública ajena activa:  Ocultar (baja lógica, modal ámbar: deja de verse en /listas y se puede restaurar).
+//   Pública ajena oculta:  Restaurar · Eliminar definitivamente (baja física, modal rojo; solo superadmin).
+//   Privada ajena:         llega con lo mínimo (nombre, dueño, cantidad, estado), sin link ni acciones.
+//   Propia del admin:      sin acciones acá (la gestiona desde su lista, como dueño).
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useToast } from "../hooks/useToast";
 import { getErrorMessage } from "../lib/api";
 import { useSession } from "../lib/auth-client";
 import { formatDateTime } from "../lib/format";
-import { itemsLabel, LIST_NAME_MAX, listPath } from "../lib/lists";
+import { hasFullData, itemsLabel, LIST_NAME_MAX, listPath } from "../lib/lists";
+import { isSuperadminRole } from "../lib/roles";
 import { TITLE_STATUSES, type TitleStatus } from "../lib/titles";
-import { useDeleteListMutation, useGetListsQuery, useRestoreListMutation } from "../store/api";
+import {
+  useDeleteListMutation,
+  useGetModerationListsQuery,
+  useRestoreListMutation,
+} from "../store/api";
 import type { ListSummary } from "../types/list";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { ListOwnerTag } from "./ListCard";
@@ -77,12 +83,14 @@ export const ListManager = () => {
     setText(search);
   }, [search]);
 
-  // El backend respeta ?estado= y muestra las privadas porque quien pide es admin.
-  const { data, isLoading, isFetching, error, refetch } = useGetListsQuery({
+  // estado va SIEMPRE, también en "Activas": sin estado, GET /listas es la vista pública (solo públicas, DF34).
+  // Con estado y quien pide es admin, el backend devuelve también las privadas (las ajenas, con lo mínimo).
+  const canDeletePermanently = isSuperadminRole(session?.user.role);
+  const { data, isLoading, isFetching, error, refetch } = useGetModerationListsQuery({
     page,
     limit: PAGE_SIZE,
     search: search || undefined,
-    estado: status === "activas" ? undefined : status,
+    estado: status,
   });
 
   const [deleteList, { isLoading: isDeleting }] = useDeleteListMutation();
@@ -164,9 +172,15 @@ export const ListManager = () => {
       {status === "inactivas" && (
         <p className="text-sm text-muted">
           Listas ocultas por moderación: no se ven en /listas ni en su link (su dueño sí la sigue
-          viendo). Podés restaurarlas o eliminarlas definitivamente.
+          viendo). Podés restaurarlas
+          {canDeletePermanently ? " o eliminarlas definitivamente" : ""}.
         </p>
       )}
+      <p className="text-sm text-muted">
+        Las listas privadas son de su dueño: acá solo ves el nombre, el dueño y la cantidad, y no se
+        moderan.{" "}
+        {!canDeletePermanently && "Eliminar una lista definitivamente es solo para superadmin."}
+      </p>
 
       <form
         role="search"
@@ -246,16 +260,22 @@ export const ListManager = () => {
               </thead>
               <tbody className="divide-y divide-border">
                 {lists.map((list) => {
-                  const own = list.ownerId === session?.user.id;
+                  const own = list.owner.id === session?.user.id;
+                  const full = hasFullData(list);
                   return (
                     <tr
                       key={list._id}
                       className={list.active ? "align-top" : "bg-amber-500/5 align-top"}
                     >
                       <td className="px-3 py-2 font-medium">
-                        <Link to={listPath(list._id)} className="break-words hover:underline">
-                          {list.name}
-                        </Link>
+                        {/* Una privada ajena no tiene link: su detalle es 404 también para el admin. */}
+                        {!full ? (
+                          <span className="break-words">{list.name}</span>
+                        ) : (
+                          <Link to={listPath(list._id)} className="break-words hover:underline">
+                            {list.name}
+                          </Link>
+                        )}
                       </td>
                       <td className="px-3 py-2">
                         <span className="flex items-center gap-1">
@@ -281,7 +301,7 @@ export const ListManager = () => {
                             <span className="rounded bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-300">
                               Oculta
                             </span>
-                            {list.deletedAt && (
+                            {full && list.deletedAt && (
                               <span className="text-xs text-muted">
                                 desde {formatDateTime(list.deletedAt)}
                               </span>
@@ -290,39 +310,49 @@ export const ListManager = () => {
                         )}
                       </td>
                       <td className="px-3 py-2">
-                        <div className="flex gap-2">
-                          {list.active && !own && (
-                            <button
-                              type="button"
-                              onClick={() => setModerating({ list, mode: "hide" })}
-                              aria-label={`Ocultar la lista "${list.name}"`}
-                              className={`${actionClass} border-amber-500/60 text-amber-300 hover:bg-amber-500/10`}
-                            >
-                              Ocultar
-                            </button>
-                          )}
-                          {!list.active && (
-                            <button
-                              type="button"
-                              onClick={() => handleRestore(list)}
-                              disabled={restoringId === list._id}
-                              aria-label={`Restaurar la lista "${list.name}"`}
-                              className={`${actionClass} border-success/60 text-green-300 hover:bg-success/10`}
-                            >
-                              {restoringId === list._id ? "Restaurando..." : "Restaurar"}
-                            </button>
-                          )}
-                          {(!list.active || own) && (
-                            <button
-                              type="button"
-                              onClick={() => setModerating({ list, mode: "permanent" })}
-                              aria-label={`Eliminar definitivamente la lista "${list.name}"`}
-                              className={`${actionClass} border-danger/60 text-red-400 hover:bg-danger/10`}
-                            >
-                              Eliminar definitivamente
-                            </button>
-                          )}
-                        </div>
+                        {!full ? (
+                          <span className="inline-flex items-center gap-1 text-xs whitespace-nowrap text-muted">
+                            <LockIcon className="size-3.5" /> Privada · solo el dueño
+                          </span>
+                        ) : own ? (
+                          <span className="text-xs whitespace-nowrap text-muted">
+                            Tuya · se gestiona desde la lista
+                          </span>
+                        ) : (
+                          <div className="flex gap-2">
+                            {list.active && (
+                              <button
+                                type="button"
+                                onClick={() => setModerating({ list, mode: "hide" })}
+                                aria-label={`Ocultar la lista "${list.name}"`}
+                                className={`${actionClass} border-amber-500/60 text-amber-300 hover:bg-amber-500/10`}
+                              >
+                                Ocultar
+                              </button>
+                            )}
+                            {!list.active && (
+                              <button
+                                type="button"
+                                onClick={() => handleRestore(list)}
+                                disabled={restoringId === list._id}
+                                aria-label={`Restaurar la lista "${list.name}"`}
+                                className={`${actionClass} border-success/60 text-green-300 hover:bg-success/10`}
+                              >
+                                {restoringId === list._id ? "Restaurando..." : "Restaurar"}
+                              </button>
+                            )}
+                            {!list.active && canDeletePermanently && (
+                              <button
+                                type="button"
+                                onClick={() => setModerating({ list, mode: "permanent" })}
+                                aria-label={`Eliminar definitivamente la lista "${list.name}"`}
+                                className={`${actionClass} border-danger/60 text-red-400 hover:bg-danger/10`}
+                              >
+                                Eliminar definitivamente
+                              </button>
+                            )}
+                          </div>
+                        )}
                       </td>
                     </tr>
                   );
