@@ -1,6 +1,7 @@
-// Page: ruta pública "/listas" (F5). Las listas públicas de la comunidad en grilla de cards (portada de 4
-// pósters, nombre, dueño y cantidad), con búsqueda por nombre y paginación. Búsqueda y página viven en la URL
-// (?q=terror&page=2). Con sesión, "Nueva lista" abre el modal para crear una.
+// Page: ruta pública "/listas" (F5, DF34): "Listas de la comunidad", la vista pública del modelo List. Las
+// listas públicas en grilla de cards (portada de 4 pósters, nombre, dueño y cantidad), con búsqueda por nombre y
+// paginación. Búsqueda y página viven en la URL (?q=terror&page=2). Con sesión, "+ Crear mi lista" abre el modal
+// para crear una (pública o privada); las propias se ven en "Mis listas", junto al avatar.
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { LIST_GRID_CLASS, ListCard, ListCardSkeleton } from "../components/ListCard";
@@ -130,14 +131,16 @@ export const Lists = () => {
     <section className="flex flex-col gap-5">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="border-l-4 border-gold pl-3 text-2xl font-semibold">Listas</h1>
+          <h1 className="border-l-4 border-gold pl-3 text-2xl font-semibold">
+            Listas de la comunidad
+          </h1>
           <p className="mt-1 text-sm text-muted">
-            Selecciones de películas y series armadas por la comunidad.
+            Listas públicas creadas por los usuarios de CineBox
           </p>
         </div>
         {session && (
           <Button onClick={() => setCreating(true)} className="self-start sm:self-auto">
-            + Nueva lista
+            + Crear mi lista
           </Button>
         )}
       </header>

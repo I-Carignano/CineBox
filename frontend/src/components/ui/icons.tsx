@@ -193,3 +193,9 @@ export const CheckIcon = (props: IconProps) => (
     <path d="m5 12 5 5L20 7" />
   </Icon>
 );
+
+export const XIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M18 6 6 18M6 6l12 12" />
+  </Icon>
+);

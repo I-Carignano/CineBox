@@ -1,8 +1,10 @@
-// Avatar con menú desplegable del header: Perfil, Admin (solo admin y superadmin) y Cerrar sesión.
+// Avatar con menú desplegable del header: Perfil, Admin (solo admin y superadmin) y Cerrar sesión. Por debajo de
+// 1024 px suma Descubrir, ¿Qué veo hoy? y Comunidad, que ahí no entran ni en el header ni en la barra inferior (DF34).
 // Patrón "disclosure" (botón con aria-expanded + panel de links): se recorre con Tab y cierra con Escape
 // (devuelve el foco al avatar), con clic afuera y al elegir una opción.
 import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router";
+import { SECONDARY_NAV } from "../lib/nav";
 import { isAdminRole } from "../lib/roles";
 import { Avatar } from "./ui/Avatar";
 import { ChevronDownIcon } from "./ui/icons";
@@ -82,6 +84,13 @@ export const UserMenu = ({ user, onLogout }: UserMenuProps) => {
                 Perfil
               </Link>
             </li>
+            {SECONDARY_NAV.map(({ to, label }) => (
+              <li key={to} className="lg:hidden">
+                <Link to={to} onClick={close} className={itemClass}>
+                  {label}
+                </Link>
+              </li>
+            ))}
             {isAdminRole(user.role) && (
               <li>
                 <Link to="/admin" onClick={close} className={itemClass}>
