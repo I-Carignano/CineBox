@@ -14,8 +14,17 @@ export const LIST_GRID_CLASS =
   "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";
 
 // Mosaico de la portada: los pósters que haya y el resto, celdas vacías (la card mide siempre lo mismo).
-const Cover = ({ posters }: { posters: string[] }) => (
-  <div className="grid aspect-[4/3] grid-cols-2 grid-rows-2 gap-0.5 overflow-hidden rounded-[10px] bg-surface-2">
+// className: ancho y redondeo (el panel "Mis listas" la usa en miniatura).
+export const ListCover = ({
+  posters,
+  className = "rounded-[10px]",
+}: {
+  posters: string[];
+  className?: string;
+}) => (
+  <div
+    className={`grid aspect-[4/3] grid-cols-2 grid-rows-2 gap-0.5 overflow-hidden bg-surface-2 ${className}`}
+  >
     {Array.from({ length: 4 }, (_, index) =>
       posters[index] ? (
         <img
@@ -51,7 +60,7 @@ export const ListCard = ({ list }: { list: ListSummary }) => (
     to={listPath(list._id)}
     className="group flex flex-col gap-3 rounded-xl border border-border bg-surface p-3 shadow-sm transition hover:border-gold"
   >
-    <Cover posters={list.posters} />
+    <ListCover posters={list.posters} />
     <div className="flex flex-col gap-1">
       <span className="flex items-center gap-1.5">
         <span className="line-clamp-1 font-semibold group-hover:text-gold">{list.name}</span>
