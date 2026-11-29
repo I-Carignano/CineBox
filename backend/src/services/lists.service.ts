@@ -186,6 +186,13 @@ export async function listLists(
 
 // GET /api/listas/mias: todas las del usuario, públicas y privadas (también las que el admin ocultó: siguen
 // siendo suyas). Con `contiene`, cada una dice si ya tiene ese título.
+// Al eliminar un usuario (DF36): sus listas PRIVADAS se borran (nadie más las puede ver ni moderar, DF35). Las
+// públicas quedan, con el dueño como "Usuario eliminado", y el admin las sigue moderando.
+export async function deletePrivateListsOf(ownerId: string): Promise<number> {
+  const { deletedCount } = await List.deleteMany({ ownerId, isPublic: false });
+  return deletedCount;
+}
+
 export function listMyLists(ownerId: string, input: MyListsInput): Promise<Paginated<ListSummary>> {
   return paginate({ ownerId }, input, input.contiene);
 }
