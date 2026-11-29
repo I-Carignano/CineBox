@@ -43,14 +43,26 @@ export interface ListDetail extends ListBase {
   items: ListItem[]; // sin los títulos dados de baja
 }
 
-// GET /listas (estado solo cuenta para el admin).
+// GET /listas sin estado: la vista pública, igual para todos los roles (DF34).
 export interface ListFilters {
   page: number;
   limit: number;
   search?: string;
   ownerId?: string;
-  estado?: TitleStatus;
 }
+
+// GET /listas con estado: la moderación del admin (/admin/listas).
+export interface ModerationFilters extends ListFilters {
+  estado: TitleStatus;
+}
+
+// En la moderación, una lista PRIVADA ajena llega solo con lo mínimo (DF35): ni descripción, ni pósters, ni fechas.
+export type PrivateListStub = Pick<
+  ListSummary,
+  "_id" | "name" | "owner" | "isPublic" | "itemsCount" | "active"
+>;
+
+export type ModerationListRow = ListSummary | PrivateListStub;
 
 // GET /listas/mias
 export interface MyListsParams {

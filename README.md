@@ -113,7 +113,7 @@ Listas de títulos que arma cada usuario ("Clásicos de terror", "Para ver este 
 | `active` / `deletedAt` | booleano / fecha o vacío | baja lógica = el admin oculta la lista (moderación) |
 | `createdAt` / `updatedAt` | fecha | automáticos |
 
-Cada usuario crea, edita y borra solo las suyas. El admin modera las ajenas (ve las privadas, las oculta, las restaura o las borra), pero no las edita. Los títulos dados de baja no se muestran en las listas (vuelven si se restauran); si un título se borra para siempre, sale de todas las listas.
+Cada usuario crea, edita y borra solo las suyas. El admin modera solo las **públicas** ajenas (las oculta y las restaura; borrarlas para siempre es solo del superadmin) y no edita ninguna: lo privado es del usuario (DF35), así que las privadas ajenas no las ve ni las modera. Los títulos dados de baja no se muestran en las listas (vuelven si se restauran); si un título se borra para siempre, sale de todas las listas.
 
 Los tres modelos tienen **baja lógica** (`active` + `deletedAt`: se oculta de lo público y se puede restaurar) y **baja física** (eliminación definitiva).
 
@@ -229,9 +229,11 @@ Todo usuario nuevo recibe el rol `user`. Los roles `admin` y `superadmin` los as
 | Calificar títulos (la vi, me gusta, puntaje, para ver, reseña) | Sí, las propias (editar y borrar solo las suyas) | Sí | Sí |
 | Editar, ocultar, restaurar o borrar calificaciones de otros | **No (403)** | Sí, todas (moderación) | Sí, todas |
 | Armar listas (públicas o privadas) | Sí, las propias (editar y borrar solo las suyas) | Sí | Sí |
-| Ver una lista privada ajena | **No (404**, para no revelar que existe) | Sí | Sí |
-| Editar listas de otros (nombre, títulos, orden) | **No (403)** | **No (403)** | **No (403)** |
-| Ocultar, restaurar o borrar listas de otros | **No (403)** | Sí, todas (moderación) | Sí, todas |
+| Ver una lista privada ajena | **No (404**, para no revelar que existe) | **No (404)**; en la moderación solo nombre, dueño y cantidad | **No (404)**; ídem |
+| Editar listas de otros (nombre, títulos, orden) | **No** (403; 404 si es privada) | **No** (403; 404 si es privada) | **No** (403; 404 si es privada) |
+| Ocultar y restaurar listas **públicas** de otros | **No (403)** | Sí (moderación) | Sí |
+| Eliminar definitivamente listas públicas de otros | **No (403)** | **No (403)** | Sí |
+| Moderar listas **privadas** de otros | **No (404)** | **No (403)**: lo privado es del usuario | **No (403)** |
 | Panel de administración (`/admin`) | No (vuelve al perfil con "No tenés permisos") | Sí | Sí |
 | Ver usuarios (`/admin/usuarios`) | No | Sí, sin los superadmin | Sí, todos |
 | Dar de baja, reactivar y eliminar usuarios | No | Solo usuarios `user` | Todos, menos él mismo |
@@ -266,16 +268,16 @@ Base: `/api`. Respuestas de error con el formato `{ success: false, error: { mes
 | PATCH | `/api/calificaciones/:id` | Dueño, admin, superadmin | 200; 400; 401; **403 `user` sobre una ajena**; 404 |
 | DELETE | `/api/calificaciones/:id` | Dueño, admin, superadmin | Dueño: **baja física**, 204. Admin sobre una ajena: **baja lógica** (la oculta), 200; con `?permanente=true`, **baja física**, 204; 401; 403; 404 |
 | PATCH | `/api/calificaciones/:id/restaurar` | admin, superadmin | 200 con la calificación visible de nuevo; 401; 403 `user`; 404 |
-| GET | `/api/listas` | Público | 200 `{ data, meta }` con las listas **públicas** activas (última modificada primero), con el dueño, la cantidad de títulos y los primeros 4 pósters; filtros `ownerId` y `search` (por nombre); el admin ve también las privadas y puede pedir `estado`; 400 query inválida |
+| GET | `/api/listas` | Público | 200 `{ data, meta }` con las listas **públicas** activas (última modificada primero), con el dueño, la cantidad de títulos y los primeros 4 pósters; filtros `ownerId` y `search` (por nombre). Sin `estado` es igual para todos los roles (admin incluido); un admin con `?estado=activas|inactivas|todas` ve también las privadas (moderación), pero las ajenas solo con nombre, dueño, cantidad y estado; 400 query inválida |
 | GET | `/api/listas/mias` | Logueado | 200 `{ data, meta }` con las propias (públicas y privadas); con `?contiene=<titleId>` cada una trae `contains` (si ya tiene ese título); 401 |
-| GET | `/api/listas/:id` | Público | 200 con los títulos (nombre, póster, tipo, estreno), sin los dados de baja; 400 id mal formado; **404** no existe, o es privada u oculta y quien pide no es el dueño ni admin |
+| GET | `/api/listas/:id` | Público | 200 con los títulos (nombre, póster, tipo, estreno), sin los dados de baja; 400 id mal formado; **404** no existe, es privada y quien pide no es el dueño (admin incluido), u oculta y quien pide no es el dueño ni admin |
 | POST | `/api/listas` | Logueado | 201 (con `items` opcionales); 400 validación (nombre, títulos repetidos, campo de más); 401; 404 título inexistente o dado de baja |
-| PATCH | `/api/listas/:id` | Solo el dueño | 200 (`name`, `description`, `isPublic`); 400; 401; **403 sobre una ajena (también admin)**; 404 |
+| PATCH | `/api/listas/:id` | Solo el dueño | 200 (`name`, `description`, `isPublic`; una lista oculta que pasa a privada sigue oculta); 400; 401; **403 sobre una ajena (también admin)**; 404 (también una privada ajena para el admin) |
 | POST | `/api/listas/:id/items` | Solo el dueño | 201 con la lista: agrega `{ titleId, note? }` al final; 400 validación o **el título ya está en la lista**; 401; 403 (también admin); 404 lista o título inexistente o dado de baja |
 | DELETE | `/api/listas/:id/items/:titleId` | Solo el dueño | 200 con la lista sin ese título; 400; 401; 403 (también admin); 404 (también si el título no estaba) |
 | PUT | `/api/listas/:id/items/orden` | Solo el dueño | 200 con la lista reordenada. Body `{ titleIds }`: los mismos títulos que se ven en la lista, en el orden nuevo; 400 si no coinciden; 401; 403; 404 |
-| DELETE | `/api/listas/:id` | Dueño, admin, superadmin | Dueño: **baja física**, 204. Admin sobre una ajena: **baja lógica** (la oculta), 200; con `?permanente=true`, **baja física**, 204; 401; 403; 404 |
-| PATCH | `/api/listas/:id/restaurar` | admin, superadmin | 200 con la lista visible de nuevo; 401; 403 `user`; 404 |
+| DELETE | `/api/listas/:id` | Dueño, admin, superadmin | Dueño: **baja física**, 204. Admin o superadmin sobre una **pública** ajena: **baja lógica** (la oculta), 200; con `?permanente=true`, **baja física**, 204, **solo superadmin** (admin → 403). Sobre una **privada** ajena: **403** (también superadmin); 401; 404 |
+| PATCH | `/api/listas/:id/restaurar` | admin, superadmin | 200 con la lista visible de nuevo (solo públicas); 401; 403 `user` o lista **privada** ajena; 404 |
 | GET | `/api/peliculas` | Público | **Deprecado (F3):** 200 `{ data, meta }` con las películas **activas**, paginación, filtros y orden; 400 si la query es inválida |
 | QUERY | `/api/peliculas` | Público | Igual que el GET, con los filtros en el body JSON |
 | GET | `/api/peliculas/:id` | Público | 200; 400 id mal formado; 404 no existe o está dada de baja (el admin sí la ve) |
@@ -307,7 +309,7 @@ Las rutas de `/api/peliculas` (deprecadas) siguen en el backend, pero el front y
 - **Listas de la comunidad** (`/listas`, link "Listas" en la navegación): las listas públicas creadas por los usuarios, con portada de 4 pósters, dueño y cantidad de títulos, búsqueda por nombre y paginación; con sesión, "+ Crear mi lista" (pública o privada). En el detalle de un título, "Agregar a lista" abre tus listas con un check en las que ya lo tienen (tocar agrega o saca) y "+ Nueva lista" la crea con el título adentro. El detalle de una lista (`/listas/:id`) muestra los títulos en orden con su nota y "Compartir"; si es tuya, podés editar nombre, descripción y visibilidad, quitar títulos, reordenarlos con flechas y borrarla. Una lista privada ajena muestra el 404 de la app.
 - **Búsqueda** (`/buscar`): primero lo que ya está en CineBox y abajo "Más resultados en TMDB"; abrir un resultado de TMDB lo suma al catálogo y lleva a su detalle.
 - **Panel de administración** (`/admin`): ABM de títulos con pestañas **Activas / Inactivas / Todas**, búsqueda y filtros, alta manual, edición, destacar con un clic e "Importar de TMDB" (cantidades de películas y series, con resumen). En títulos activos, "Editar" y "Dar de baja" (baja lógica); en inactivos, "Restaurar" y "Eliminar definitivamente" (baja física). Cada baja tiene su propio modal de confirmación con Cancelar y Confirmar. Los cambios se reflejan solos en el catálogo público: un título dado de baja desaparece y su dirección muestra el 404 de la app.
-- **Moderación de listas** (`/admin/listas`): pestañas **Activas / Ocultas / Todas** (el admin ve también las privadas), búsqueda por nombre, "Ocultar" (baja lógica, modal ámbar), "Restaurar" y "Eliminar definitivamente" (baja física, modal rojo). El admin no edita listas ajenas.
+- **Moderación de listas** (`/admin/listas`): pestañas **Activas / Ocultas / Todas** y búsqueda por nombre. Solo se moderan las **públicas**: "Ocultar" (baja lógica, modal ámbar), "Restaurar" y, **solo para superadmin**, "Eliminar definitivamente" (baja física, modal rojo). Las privadas ajenas aparecen con candado y "Privada · solo el dueño", sin acciones (lo privado es del usuario). El admin no edita listas ajenas.
 - **Moderación de reseñas** (`/admin/resenas`): pestañas **Activas / Ocultas / Todas**, filtro por título, "Ocultar" (baja lógica, modal ámbar), "Restaurar" y "Eliminar definitivamente" (baja física, modal rojo).
 - Método `QUERY` además del GET para el listado, y página de privacidad (`/privacidad`).
 

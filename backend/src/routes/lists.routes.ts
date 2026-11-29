@@ -1,6 +1,7 @@
 // Mapeo entre (método HTTP + ruta) y controller de listas (PLAN §1.3). Sin lógica de negocio acá.
-// Lecturas públicas (optionalAuth: el dueño y el admin ven las privadas). Escrituras con sesión (401 sin ella);
-// que sea la propia o que quien pide sea admin lo decide el controller (403). Restaurar, solo admin.
+// Lecturas públicas (optionalAuth: el dueño ve sus privadas; el admin, las públicas ocultas). Escrituras con
+// sesión (401 sin ella); dueño / admin / superadmin y pública / privada lo decide el controller (403, DF35).
+// Restaurar, solo admin o superadmin.
 // Orden: /mias va antes de /:id para que no la tome como un id.
 import { Router } from "express";
 import {
@@ -35,7 +36,8 @@ router.get("/mias", authMiddleware, validateQuery(myListsQuerySchema), listMyLis
 router.post("/", authMiddleware, validateBody(createListSchema), createList);
 router.get("/:id", optionalAuth, getListById);
 router.patch("/:id", authMiddleware, validateBody(updateListSchema), updateList);
-// DELETE: el dueño borra la suya (física); el admin oculta una ajena (lógica) o la borra con ?permanente=true.
+// DELETE: el dueño borra la suya (física); sobre una ajena pública, el admin la oculta (lógica) y solo el
+// superadmin la borra con ?permanente=true. Las privadas ajenas no se moderan (403).
 router.delete("/:id", authMiddleware, validateQuery(deleteListQuerySchema), deleteList);
 router.patch("/:id/restaurar", authMiddleware, requireRole(...ADMIN_ROLES), restoreList);
 // Títulos de la lista.

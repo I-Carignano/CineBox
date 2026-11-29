@@ -1,12 +1,15 @@
 // Card de una lista (presentacional): portada con hasta 4 pósters en mosaico 2x2, nombre, dueño (Avatar +
 // @username) y cantidad de títulos. Candado si es privada; aviso si un moderador la ocultó. Toda la card es un
 // <Link> al detalle.
+// Con onEdit (quien la muestra decide que es del usuario logueado): borde dorado y un lápiz redondo sobre la portada
+// que abre la edición. El lápiz es un hermano del <Link>, no un hijo (un botón adentro de un link es HTML inválido),
+// posicionado encima: tocarlo no navega; el resto de la card, sí.
 import { Link } from "react-router";
 import { itemsLabel, listPath } from "../lib/lists";
 import { authorName, isDeletedAuthor } from "../lib/ratings";
 import type { ListOwner, ListSummary } from "../types/list";
 import { Avatar } from "./ui/Avatar";
-import { FilmIcon, LockIcon } from "./ui/icons";
+import { FilmIcon, LockIcon, PencilIcon } from "./ui/icons";
 import { Skeleton } from "./ui/Skeleton";
 
 // 1 columna en celular (375 px), 2 / 3 / 4 a medida que hay lugar.
@@ -55,10 +58,41 @@ export const ListOwnerTag = ({ owner, size = "sm" }: { owner: ListOwner; size?: 
   </span>
 );
 
-export const ListCard = ({ list }: { list: ListSummary }) => (
+interface ListCardProps {
+  list: ListSummary;
+  // Solo para una lista propia: muestra el borde dorado y el lápiz.
+  onEdit?: () => void;
+}
+
+export const ListCard = ({ list, onEdit }: ListCardProps) => (
+  <div className="relative">
+    <ListCardLink list={list} own={!!onEdit} />
+    {onEdit && (
+      <button
+        type="button"
+        onClick={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          onEdit();
+        }}
+        aria-label="Editar mi lista"
+        title="Tu lista"
+        // top/right 5 = el padding de la card (3) + un margen sobre la portada.
+        className="absolute top-5 right-5 flex size-8 items-center justify-center rounded-full bg-black/60 text-gold shadow-md backdrop-blur-sm transition hover:bg-black/80"
+      >
+        <PencilIcon className="size-4" />
+      </button>
+    )}
+  </div>
+);
+
+// Propia: borde dorado de 2 px sin correr el layout (border de 1 px + ring de 1 px), igual que las demás de alto.
+const ListCardLink = ({ list, own }: { list: ListSummary; own: boolean }) => (
   <Link
     to={listPath(list._id)}
-    className="group flex flex-col gap-3 rounded-xl border border-border bg-surface p-3 shadow-sm transition hover:border-gold"
+    className={`group flex h-full flex-col gap-3 rounded-xl border bg-surface p-3 shadow-sm transition hover:border-gold ${
+      own ? "border-gold ring-1 ring-gold" : "border-border"
+    }`}
   >
     <ListCover posters={list.posters} />
     <div className="flex flex-col gap-1">

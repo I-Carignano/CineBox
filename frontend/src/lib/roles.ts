@@ -7,6 +7,9 @@ export const ADMIN_ROLES: UserRole[] = ["admin", "superadmin"];
 export const isAdminRole = (role: string | null | undefined): boolean =>
   !!role && ADMIN_ROLES.includes(role as UserRole);
 
+// Solo superadmin: por ejemplo, eliminar definitivamente una lista ajena (DF35).
+export const isSuperadminRole = (role: string | null | undefined): boolean => role === "superadmin";
+
 export const ROLE_LABELS: Record<UserRole, string> = {
   user: "Usuario",
   admin: "Administrador",
