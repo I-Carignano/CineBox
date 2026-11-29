@@ -5,7 +5,16 @@
 //   3. Un admin solo puede usar set-role para ascender a un "user" a "admin": cualquier otro rol nuevo, 403.
 // El superadmin no tiene las reglas 2 y 3. Si no hay sesión o falta el userId, no se hace nada acá: el endpoint
 // responde 401 o 400 por su cuenta.
+// Además (F6, DF37) BLOQUEA para todos (403) los endpoints de Better Auth que listan sesiones con su token o las
+// cierran por token: las sesiones se ven y se cierran solo por /api/sesiones, que nunca devuelve tokens.
 import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
+
+const BLOCKED_SESSION_PATHS = [
+  "/list-sessions",
+  "/admin/list-user-sessions",
+  "/admin/revoke-user-session",
+  "/admin/revoke-user-sessions",
+];
 
 const MANAGEMENT_PATHS = [
   "/admin/set-role",
@@ -15,6 +24,12 @@ const MANAGEMENT_PATHS = [
 ];
 
 export const userManagementGuard = createAuthMiddleware(async (ctx) => {
+  if (BLOCKED_SESSION_PATHS.includes(ctx.path)) {
+    throw APIError.from("FORBIDDEN", {
+      code: "USE_SESSIONS_API",
+      message: "Las sesiones se gestionan desde /api/sesiones",
+    });
+  }
   if (!MANAGEMENT_PATHS.includes(ctx.path)) return;
 
   const session = await getSessionFromCtx(ctx);
