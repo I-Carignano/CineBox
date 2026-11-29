@@ -1,17 +1,18 @@
-// Controller de listas = capa HTTP: lee req, decide permisos (dueño / admin / visibilidad, DF09) y traduce el
-// resultado del service a status + JSON. Sin try/catch: Express 5 manda los errores al errorHandler (500).
-// Reglas:
-//   - Ver: una lista pública y activa, cualquiera. Una privada, o una que el admin ocultó, solo el dueño y el
-//     admin; para cualquier otro es 404 (no 403), así no se revela que existe.
-//   - Editar (nombre, descripción, visibilidad, títulos y orden): SOLO el dueño. Cualquier otro que la puede ver,
-//     admin incluido, recibe 403: el admin no arma listas ajenas, solo las modera.
-//   - Borrar: el dueño la borra para siempre; el admin modera (DELETE = ocultar, ?permanente=true = borrar,
-//     /restaurar = volver a mostrarla).
+// Controller de listas = capa HTTP: lee req, decide permisos (dueño / admin / visibilidad, DF09, DF35) y traduce
+// el resultado del service a status + JSON. Sin try/catch: Express 5 manda los errores al errorHandler (500).
+// Reglas (DF35: lo privado es del usuario; el admin modera solo listas públicas):
+//   - Ver: una lista pública y activa, cualquiera. Una pública oculta por moderación, el dueño y el admin. Una
+//     PRIVADA, solo su dueño (admin incluido: 404 para cualquier otro, así no se revela qué tiene).
+//   - Editar (nombre, descripción, visibilidad, títulos y orden): SOLO el dueño. Sobre una ajena que se puede ver,
+//     403 (admin incluido); sobre una que no se puede ver, 404.
+//   - Borrar: el dueño la borra para siempre. Sobre una ajena PÚBLICA, el admin la oculta (DELETE) o la restaura
+//     (/restaurar), y solo el superadmin la borra (?permanente=true; admin → 403). Sobre una ajena PRIVADA, ninguna
+//     moderación: 403 para admin y superadmin.
 import { Request, Response } from "express";
 import { isValidObjectId } from "mongoose";
 import * as listsService from "../services/lists.service.js";
 import { sendError } from "../lib/http-errors.js";
-import { isAdmin } from "../lib/roles.js";
+import { isAdmin, isSuperadmin } from "../lib/roles.js";
 import { IListDocument } from "../models/List.js";
 import {
   AddItemInput,
@@ -26,18 +27,33 @@ import {
 
 const isOwner = (req: Request, list: IListDocument): boolean => !!req.user && list.ownerId === req.user.id;
 
+const PRIVATE_LIST_MESSAGE = "Las listas privadas son de su dueño: no se pueden moderar";
+
+// ¿Quien pide puede VER esta lista? El dueño siempre; una pública activa, cualquiera; una pública oculta, el admin.
+const canSee = (req: Request, list: IListDocument): boolean =>
+  isOwner(req, list) || (list.isPublic && (list.active || isAdmin(req.user)));
+
 // ---- Ayudas: cada una responde el error y devuelve null si algo no va ----
 
-// Lista por id que quien pide puede VER: 400 id inválido; 404 si no existe, o si es privada u oculta y quien
-// pide no es el dueño ni admin.
-async function findVisibleOrReply(req: Request<{ id: string }>, res: Response): Promise<IListDocument | null> {
+// Lista por id, sin mirar quién pide: 400 id inválido; 404 si no existe.
+async function findByIdOrReply(req: Request<{ id: string }>, res: Response): Promise<IListDocument | null> {
   if (!isValidObjectId(req.params.id)) {
     sendError(res, 400, "El id no es válido");
     return null;
   }
   const list = await listsService.findListById(req.params.id);
-  const privileged = !!list && (isOwner(req, list) || isAdmin(req.user));
-  if (!list || (!privileged && (!list.isPublic || !list.active))) {
+  if (!list) {
+    sendError(res, 404, "Lista no encontrada");
+    return null;
+  }
+  return list;
+}
+
+// Lista que quien pide puede VER: 404 también si existe pero no la puede ver (privada ajena, u oculta).
+async function findVisibleOrReply(req: Request<{ id: string }>, res: Response): Promise<IListDocument | null> {
+  const list = await findByIdOrReply(req, res);
+  if (!list) return null;
+  if (!canSee(req, list)) {
     sendError(res, 404, "Lista no encontrada");
     return null;
   }
@@ -55,22 +71,14 @@ async function findOwnedOrReply(req: Request<{ id: string }>, res: Response): Pr
   return list;
 }
 
-// Para borrar: el dueño o un admin (moderación). 403 para otro user.
-async function findDeletableOrReply(req: Request<{ id: string }>, res: Response): Promise<IListDocument | null> {
-  const list = await findVisibleOrReply(req, res);
-  if (!list) return null;
-  if (!isOwner(req, list) && !isAdmin(req.user)) {
-    sendError(res, 403, "No tenés permisos para borrar una lista de otro usuario");
-    return null;
-  }
-  return list;
-}
-
 // ---- Handlers ----
 
-// GET /api/listas: públicas. El admin ve también las privadas y puede pedir ?estado= (lo decide el service).
+// GET /api/listas: públicas y activas. Solo un admin que manda ?estado= ve también las privadas, y las ajenas
+// con lo mínimo (lo decide el service).
 export async function listLists(req: Request, res: Response): Promise<void> {
-  res.status(200).json(await listsService.listLists(res.locals.query as ListListsInput, isAdmin(req.user)));
+  res
+    .status(200)
+    .json(await listsService.listLists(res.locals.query as ListListsInput, isAdmin(req.user), req.user?.id));
 }
 
 // GET /api/listas/mias (authMiddleware garantiza req.user).
@@ -157,13 +165,35 @@ export async function reorderItems(req: Request<{ id: string }, {}, ReorderItems
 
 // DELETE /api/listas/:id
 //   - Dueño: la borra para siempre (204), sea o no admin.
-//   - Admin sobre una ajena: baja lógica = ocultarla (200); con ?permanente=true, baja física (204).
+//   - User sobre una ajena: 403 si la puede ver; 404 si no (privada u oculta: no se revela que existe).
+//   - Admin o superadmin sobre una ajena PRIVADA: 403 (DF35).
+//   - Admin o superadmin sobre una ajena PÚBLICA: baja lógica = ocultarla (200, idempotente). Con
+//     ?permanente=true, baja física (204), solo superadmin (admin → 403).
 export async function deleteList(req: Request<{ id: string }>, res: Response): Promise<void> {
-  const list = await findDeletableOrReply(req, res);
+  const list = await findByIdOrReply(req, res);
   if (!list) return;
 
+  if (isOwner(req, list)) {
+    await listsService.deleteList(list);
+    res.status(204).send();
+    return;
+  }
+  if (!isAdmin(req.user)) {
+    if (canSee(req, list)) sendError(res, 403, "No tenés permisos para borrar una lista de otro usuario");
+    else sendError(res, 404, "Lista no encontrada");
+    return;
+  }
+  if (!list.isPublic) {
+    sendError(res, 403, PRIVATE_LIST_MESSAGE);
+    return;
+  }
+
   const { permanente } = res.locals.query as DeleteListQuery;
-  if (isOwner(req, list) || permanente) {
+  if (permanente) {
+    if (!isSuperadmin(req.user)) {
+      sendError(res, 403, "Solo un superadmin puede eliminar definitivamente una lista de otro usuario");
+      return;
+    }
     await listsService.deleteList(list);
     res.status(204).send();
     return;
@@ -171,9 +201,14 @@ export async function deleteList(req: Request<{ id: string }>, res: Response): P
   res.status(200).json(await listsService.toDetail(await listsService.deactivateList(list)));
 }
 
-// PATCH /api/listas/:id/restaurar (solo admin): vuelve a mostrar una lista oculta.
+// PATCH /api/listas/:id/restaurar (la ruta exige admin o superadmin): vuelve a mostrar una lista oculta.
+// Una privada ajena no se modera (403, DF35): si estaba oculta, sigue oculta hasta que su dueño la vuelva pública.
 export async function restoreList(req: Request<{ id: string }>, res: Response): Promise<void> {
-  const list = await findVisibleOrReply(req, res);
+  const list = await findByIdOrReply(req, res);
   if (!list) return;
+  if (!list.isPublic && !isOwner(req, list)) {
+    sendError(res, 403, PRIVATE_LIST_MESSAGE);
+    return;
+  }
   res.status(200).json(await listsService.toDetail(await listsService.restoreList(list)));
 }

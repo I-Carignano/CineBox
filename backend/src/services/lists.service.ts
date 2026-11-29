@@ -40,6 +40,19 @@ export interface ListItemView {
   title: { _id: Types.ObjectId; title: string; posterUrl: string | null; type: string; releaseDate: Date | null };
 }
 
+// Una lista PRIVADA ajena en la moderación (GET /listas?estado= de un admin, DF35): solo lo mínimo para saber
+// que existe; sin descripción, pósters ni títulos. Lo privado es del usuario.
+export type PrivateListStub = Pick<ListSummary, "_id" | "name" | "owner" | "isPublic" | "itemsCount" | "active">;
+
+const toPrivateStub = ({ _id, name, owner, isPublic, itemsCount, active }: ListSummary): PrivateListStub => ({
+  _id,
+  name,
+  owner,
+  isPublic,
+  itemsCount,
+  active,
+});
+
 // En el detalle (y en la respuesta de cada escritura): la lista completa con los datos de cada título.
 export type ListDetail = ListMeta & { owner: PublicUser; itemsCount: number; items: ListItemView[] };
 
@@ -148,14 +161,27 @@ async function paginate(
   };
 }
 
-// GET /api/listas: públicas y activas, de la última tocada a la más vieja. El admin (isAdminView) ve también las
-// privadas y puede pedir `estado` (moderación).
-export function listLists(input: ListListsInput, isAdminView = false): Promise<Paginated<ListSummary>> {
-  const filter = statusFilter(isAdminView ? (input.estado ?? "activas") : "activas");
-  if (!isAdminView) filter.isPublic = true;
+// GET /api/listas, de la última tocada a la más vieja (DF34, DF35):
+// - Sin `estado`: la vista pública, solo públicas y activas, para cualquier rol (admin incluido).
+// - Con `estado` y quien pide es admin (moderación, /admin/listas): todas las del estado pedido; las privadas
+//   ajenas, solo con lo mínimo (PrivateListStub). Las propias del admin, completas.
+// - Con `estado` y quien pide no es admin: se ignora (solo públicas y activas).
+export async function listLists(
+  input: ListListsInput,
+  isAdmin = false,
+  viewerId?: string
+): Promise<Paginated<ListSummary | PrivateListStub>> {
+  const moderationStatus = isAdmin ? input.estado : undefined;
+  const filter = statusFilter(moderationStatus ?? "activas");
+  if (!moderationStatus) filter.isPublic = true;
   if (input.ownerId) filter.ownerId = input.ownerId;
   if (input.search) filter.name = { $regex: escapeRegex(input.search), $options: "i" };
-  return paginate(filter, input);
+  const result = await paginate(filter, input);
+  if (!moderationStatus) return result;
+  return {
+    ...result,
+    data: result.data.map((list) => (!list.isPublic && list.ownerId !== viewerId ? toPrivateStub(list) : list)),
+  };
 }
 
 // GET /api/listas/mias: todas las del usuario, públicas y privadas (también las que el admin ocultó: siguen
@@ -189,6 +215,7 @@ export function createList(ownerId: string, input: CreateListInput): Promise<ILi
   });
 }
 
+// No toca `active`: una lista oculta por moderación que pasa a privada sigue oculta (DF35).
 export function updateList(list: IListDocument, input: UpdateListInput): Promise<IListDocument> {
   if (input.name !== undefined) list.set("name", input.name);
   if (input.description !== undefined) list.set("description", orUndefined(input.description));

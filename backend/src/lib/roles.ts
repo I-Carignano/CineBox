@@ -7,3 +7,8 @@ export const ADMIN_ROLES: UserRole[] = ["admin", "superadmin"];
 export function isAdmin(user: SessionUser | undefined): boolean {
   return !!user && ADMIN_ROLES.includes(user.role as UserRole);
 }
+
+// Solo superadmin: por ejemplo, la baja física de una lista ajena (DF35).
+export function isSuperadmin(user: SessionUser | undefined): boolean {
+  return user?.role === "superadmin";
+}
