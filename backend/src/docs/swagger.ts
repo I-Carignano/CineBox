@@ -1,0 +1,1035 @@
+// Especificación Swagger 2.0 de la API de CineBox (F6, DF18: la consigna pide Swagger 2.0, no OpenAPI 3).
+// Se sirve en /api/docs (interfaz) y /api/docs/swagger.json (el JSON). Cubre todos los endpoints propios y los de
+// Better Auth que usa la app. Body y query params salen de los schemas de Zod (zod-to-swagger.ts); las respuestas,
+// de definitions.ts. Cada respuesta de error trae su ejemplo con el mensaje REAL que devuelve ese código.
+// Sin "host" ni "schemes": Swagger UI usa el mismo origen desde el que se abrió la página, así anda igual en local
+// (localhost:5173 por el proxy de Vite, o localhost:3000) y en Render, sin variables de entorno.
+import { definitions, ref } from "./definitions.js";
+import { SwaggerSchema, zodToQueryParams, zodToSwagger } from "./zod-to-swagger.js";
+import { createTitleSchema, deleteTitleQuerySchema, listTitlesQuerySchema, updateTitleSchema } from "../schemas/title.schema.js";
+import { importTmdbSchema, searchTmdbQuerySchema } from "../schemas/tmdb.schema.js";
+import {
+  deleteRatingQuerySchema,
+  listRatingsQuerySchema,
+  myRatingsQuerySchema,
+  summaryQuerySchema,
+  updateRatingSchema,
+  upsertRatingSchema,
+} from "../schemas/rating.schema.js";
+import {
+  addItemSchema,
+  createListSchema,
+  deleteListQuerySchema,
+  listListsQuerySchema,
+  myListsQuerySchema,
+  reorderItemsSchema,
+  updateListSchema,
+} from "../schemas/list.schema.js";
+import {
+  createMovieSchema,
+  deleteMovieQuerySchema,
+  listMoviesQuerySchema,
+  updateMovieSchema,
+} from "../schemas/movie.schema.js";
+import { setPasswordSchema } from "../schemas/profile.schema.js";
+
+// ---- Piezas reutilizables ----
+
+type Auth = "none" | "optional" | "required";
+
+interface Operation {
+  tag: string;
+  summary: string;
+  description?: string;
+  auth?: Auth;
+  parameters?: SwaggerSchema[];
+  responses: Record<string, SwaggerSchema>;
+  deprecated?: boolean;
+}
+
+const AUTH_NOTE: Record<Auth, string> = {
+  none: "",
+  optional: "**Sesión opcional:** si hay, se lee (ej.: el admin ve más).",
+  required: "**Requiere sesión** (cookie de Better Auth): sin ella, 401.",
+};
+
+function op({ tag, summary, description, auth = "none", parameters = [], responses, deprecated }: Operation): SwaggerSchema {
+  return {
+    tags: [tag],
+    summary,
+    description: [AUTH_NOTE[auth], description].filter(Boolean).join("\n\n"),
+    parameters,
+    responses,
+    // [] = pública; [cookie, {}] = la cookie es opcional.
+    security: auth === "required" ? [{ cookieAuth: [] }] : auth === "optional" ? [{ cookieAuth: [] }, {}] : [],
+    ...(deprecated ? { deprecated: true } : {}),
+  };
+}
+
+const pathParam = (name: string, description: string, extra: SwaggerSchema = {}): SwaggerSchema => ({
+  name,
+  in: "path",
+  required: true,
+  type: "string",
+  description,
+  ...extra,
+});
+const idParam = (what: string) => pathParam("id", `Id de ${what} (24 caracteres hexadecimales)`);
+
+const body = (schema: SwaggerSchema, description?: string): SwaggerSchema => ({
+  name: "body",
+  in: "body",
+  required: true,
+  schema,
+  ...(description ? { description } : {}),
+});
+
+const page = (item: string): SwaggerSchema => ({
+  type: "object",
+  properties: { data: { type: "array", items: ref(item) }, meta: ref("PaginationMeta") },
+});
+
+const ok = (description: string, schema?: SwaggerSchema): SwaggerSchema => ({ description, ...(schema ? { schema } : {}) });
+
+// ---- Errores de nuestra API: { success: false, error: { message, details? } } ----
+
+const VALIDATION = "Los datos enviados no son válidos";
+
+// Descripción y mensaje por defecto de cada código. El 404 depende del recurso (errorsFor).
+const ERROR_DEFAULTS: Record<number, [string, string]> = {
+  400: ["Datos inválidos (Zod: `details` con los errores por campo)", VALIDATION],
+  401: ["Sin sesión", "Sesión requerida"],
+  403: ["Sin permisos para esta acción (rol)", "No tenés permisos para realizar esta acción"],
+  404: ["No existe, o quien pide no lo puede ver", "No encontrado"],
+};
+
+const errorExample = (message: string): SwaggerSchema => ({
+  "application/json": {
+    success: false,
+    error: message === VALIDATION ? { message, details: { campo: ["Mensaje del error de ese campo"] } } : { message },
+  },
+});
+
+// Un código (descripción y mensaje por defecto), [código, descripción] o [código, descripción, mensaje del ejemplo].
+type ErrorSpec = number | [number, string] | [number, string, string];
+
+// errorsFor("Lista no encontrada")(400, 401, [403, "…", "mensaje"], 404)
+const errorsFor =
+  (notFoundMessage: string) =>
+  (...specs: ErrorSpec[]): Record<string, SwaggerSchema> =>
+    Object.fromEntries(
+      specs.map((spec) => {
+        const [status, description, message] = typeof spec === "number" ? [spec] : spec;
+        const [defaultDescription, defaultMessage] = ERROR_DEFAULTS[status];
+        const exampleMessage = message ?? (status === 404 ? notFoundMessage : defaultMessage);
+        return [
+          String(status),
+          { description: description ?? defaultDescription, schema: ref("Error"), examples: errorExample(exampleMessage) },
+        ];
+      })
+    );
+
+const titleErrors = errorsFor("Título no encontrado");
+const ratingErrors = errorsFor("Calificación no encontrada");
+const listErrors = errorsFor("Lista no encontrada");
+const sessionErrors = errorsFor("Sesión no encontrada");
+const movieErrors = errorsFor("Película no encontrada");
+const otherErrors = errorsFor("No encontrado");
+
+const BAD_ID: ErrorSpec = [400, "Id mal formado", "El id no es válido"];
+
+const permanenteParam = (schema: Parameters<typeof zodToQueryParams>[0]) =>
+  zodToQueryParams(schema, { permanente: "true = baja física (definitiva); sin el parámetro o false = baja lógica" });
+
+const ESTADO_HELP = 'Solo admin y superadmin: "activas" (por defecto), "inactivas" o "todas". Con otro rol se ignora.';
+
+// ---- Títulos ----
+const titlesPaths = {
+  "/api/titulos": {
+    get: op({
+      tag: "Títulos",
+      summary: "Catálogo paginado de películas y series",
+      description: "Solo títulos activos, salvo que un admin pida `estado`.",
+      auth: "optional",
+      parameters: zodToQueryParams(listTitlesQuerySchema, {
+        search: "Busca en el título y el título original",
+        featured: "true = solo destacados",
+        estado: ESTADO_HELP,
+      }),
+      responses: { 200: ok("Página de títulos", page("Title")), ...titleErrors(400) },
+    }),
+    post: op({
+      tag: "Títulos",
+      summary: "Crear un título (alta manual)",
+      description: "Solo admin y superadmin. `createdBy` = el admin. Un campo de más (ej.: `active`) da 400.",
+      auth: "required",
+      parameters: [body(zodToSwagger(createTitleSchema))],
+      responses: {
+        201: ok("Título creado", ref("Title")),
+        ...titleErrors([400, "Zod, o ya hay un título con ese tipo y tmdbId (\"Ya existe un título con ese id de TMDB\")"], 401, [403, "Rol `user`"]),
+      },
+    }),
+  },
+  "/api/titulos/tmdb/{type}/{tmdbId}": {
+    get: op({
+      tag: "Títulos",
+      summary: "Título por id de TMDB (lo trae y lo guarda si no está)",
+      description: "Pública: guardarlo en caché es una operación del sistema (DF14). No reactiva uno dado de baja.",
+      auth: "optional",
+      parameters: [
+        pathParam("type", "Tipo", { enum: ["movie", "series"] }),
+        pathParam("tmdbId", "Id de TMDB", { type: "integer", minimum: 1 }),
+      ],
+      responses: {
+        200: ok("Ya estaba en el catálogo", ref("Title")),
+        201: ok("Se trajo de TMDB y se guardó ahora", ref("Title")),
+        ...titleErrors(
+          [400, "`type` distinto de movie/series o `tmdbId` no entero positivo"],
+          [404, "No existe en TMDB; o está dado de baja y quien pide no es admin (\"Título no encontrado\")", "Ese título no existe en TMDB"]
+        ),
+      },
+    }),
+  },
+  "/api/titulos/{id}": {
+    get: op({
+      tag: "Títulos",
+      summary: "Detalle de un título",
+      auth: "optional",
+      parameters: [idParam("el título")],
+      responses: { 200: ok("Título", ref("Title")), ...titleErrors(BAD_ID, [404, "No existe o está inactivo (salvo para admin)"]) },
+    }),
+    put: op({
+      tag: "Títulos",
+      summary: "Reemplazar un título (objeto completo)",
+      description: "Solo admin y superadmin. Lo opcional que no venga vuelve a su valor por defecto.",
+      auth: "required",
+      parameters: [idParam("el título"), body(zodToSwagger(createTitleSchema))],
+      responses: { 200: ok("Título reemplazado", ref("Title")), ...titleErrors(400, 401, [403, "Rol `user`"], 404) },
+    }),
+    patch: op({
+      tag: "Títulos",
+      summary: "Editar parte de un título",
+      description: "Solo admin y superadmin. Ej.: `{ \"featured\": true }` lo destaca.",
+      auth: "required",
+      parameters: [idParam("el título"), body(zodToSwagger(updateTitleSchema), "Al menos un campo")],
+      responses: { 200: ok("Título actualizado", ref("Title")), ...titleErrors(400, 401, [403, "Rol `user`"], 404) },
+    }),
+    delete: op({
+      tag: "Títulos",
+      summary: "Dar de baja un título (lógica o física)",
+      description: "Solo admin y superadmin. Sin `permanente`: baja lógica (200, idempotente). Con `permanente=true`: baja física (204).",
+      auth: "required",
+      parameters: [idParam("el título"), ...permanenteParam(deleteTitleQuerySchema)],
+      responses: {
+        200: ok("Baja lógica: el título con active=false", ref("Title")),
+        204: ok("Baja física: eliminado, sin body"),
+        ...titleErrors([400, "Id mal formado, o `permanente` distinto de true/false"], 401, [403, "Rol `user`"], 404),
+      },
+    }),
+  },
+  "/api/titulos/{id}/restaurar": {
+    patch: op({
+      tag: "Títulos",
+      summary: "Restaurar un título dado de baja",
+      description: "Solo admin y superadmin. Idempotente.",
+      auth: "required",
+      parameters: [idParam("el título")],
+      responses: { 200: ok("Título activo", ref("Title")), ...titleErrors(BAD_ID, 401, [403, "Rol `user`"], 404) },
+    }),
+  },
+};
+
+// ---- TMDB ----
+const tmdbPaths = {
+  "/api/tmdb/buscar": {
+    get: op({
+      tag: "TMDB",
+      summary: "Buscar en TMDB",
+      description: '`type=all` usa /search/multi y descarta personas. `meta` es la de TMDB (20 por página).',
+      parameters: zodToQueryParams(searchTmdbQuerySchema, { q: "Texto a buscar" }),
+      responses: { 200: ok("Resultados", page("TmdbSearchResult")), ...otherErrors([400, "Sin `q` o query inválida"]) },
+    }),
+  },
+  "/api/tmdb/importar": {
+    post: op({
+      tag: "TMDB",
+      summary: "Importar los títulos más populares de TMDB",
+      description: "Solo admin y superadmin. Entre 0 y 200 por tipo, al menos uno mayor que 0.",
+      auth: "required",
+      parameters: [body(zodToSwagger(importTmdbSchema))],
+      responses: { 200: ok("Resumen del import", ref("ImportSummary")), ...otherErrors(400, 401, [403, "Rol `user`"]) },
+    }),
+  },
+};
+
+// ---- Calificaciones ----
+const RATING_OF_OTHER = "No tenés permisos para modificar una calificación de otro usuario";
+const BAD_TITLE_ID: ErrorSpec = [400, "Id del título mal formado, o temporada inválida (en una película o inexistente)", "El id del título no es válido"];
+const ratingsPaths = {
+  "/api/calificaciones": {
+    get: op({
+      tag: "Calificaciones",
+      summary: "Reseñas públicas paginadas",
+      description: "Solo las que tienen reseña, activas y de títulos activos, de la más reciente a la más vieja.",
+      auth: "optional",
+      parameters: zodToQueryParams(listRatingsQuerySchema, {
+        userId: "Solo las de ese usuario",
+        season: "Solo las de esa temporada",
+        estado: ESTADO_HELP,
+      }),
+      responses: { 200: ok("Página de reseñas", page("Rating")), ...ratingErrors(400) },
+    }),
+  },
+  "/api/calificaciones/mias": {
+    get: op({
+      tag: "Calificaciones",
+      summary: "Mis calificaciones",
+      description: "Todas las propias (también las ocultas por moderación), de títulos activos.",
+      auth: "required",
+      parameters: zodToQueryParams(myRatingsQuerySchema),
+      responses: { 200: ok("Página de calificaciones", page("Rating")), ...ratingErrors(400, 401) },
+    }),
+  },
+  "/api/calificaciones/titulo/{titleId}/resumen": {
+    get: op({
+      tag: "Calificaciones",
+      summary: "Resumen de la comunidad de un título",
+      description: "Promedio, cantidades y distribución. Con sesión suma `mia`.",
+      auth: "optional",
+      parameters: [pathParam("titleId", "Id del título"), ...zodToQueryParams(summaryQuerySchema, { season: "Temporada (solo series)" })],
+      responses: {
+        200: ok("Resumen", ref("RatingSummary")),
+        ...ratingErrors(BAD_TITLE_ID, [404, "Título inexistente o dado de baja", "Título no encontrado"]),
+      },
+    }),
+  },
+  "/api/calificaciones/titulo/{titleId}": {
+    put: op({
+      tag: "Calificaciones",
+      summary: "Crear o actualizar mi calificación de un título (upsert)",
+      description: "Una por usuario, título y temporada (`season` null = el título completo). `score` va de 0,5 a 5 en pasos de 0,5; `watchedAt` no puede ser futura.",
+      auth: "required",
+      parameters: [pathParam("titleId", "Id del título"), body(zodToSwagger(upsertRatingSchema), "Al menos un dato además de season")],
+      responses: {
+        200: ok("Actualizada", ref("Rating")),
+        201: ok("Creada", ref("Rating")),
+        ...ratingErrors([400, "Zod, id del título mal formado o temporada inválida"], 401, [404, "Título inexistente o dado de baja", "Título no encontrado"]),
+      },
+    }),
+  },
+  "/api/calificaciones/{id}": {
+    get: op({
+      tag: "Calificaciones",
+      summary: "Una calificación",
+      auth: "optional",
+      parameters: [idParam("la calificación")],
+      responses: {
+        200: ok("Calificación", ref("Rating")),
+        ...ratingErrors(BAD_ID, [404, "No existe, o está oculta / su título dado de baja (salvo dueño o admin)"]),
+      },
+    }),
+    patch: op({
+      tag: "Calificaciones",
+      summary: "Editar una calificación",
+      description: "La propia, cualquier rol. Una ajena, solo admin y superadmin. Sin `season`.",
+      auth: "required",
+      parameters: [idParam("la calificación"), body(zodToSwagger(updateRatingSchema), "Al menos un campo")],
+      responses: {
+        200: ok("Actualizada", ref("Rating")),
+        ...ratingErrors(400, 401, [403, "`user` sobre una ajena", RATING_OF_OTHER], 404),
+      },
+    }),
+    delete: op({
+      tag: "Calificaciones",
+      summary: "Borrar u ocultar una calificación",
+      description: "Dueño: baja física (204). Admin sobre una ajena: baja lógica (200, moderación) o, con `permanente=true`, física (204).",
+      auth: "required",
+      parameters: [idParam("la calificación"), ...permanenteParam(deleteRatingQuerySchema)],
+      responses: {
+        200: ok("Oculta (baja lógica)", ref("Rating")),
+        204: ok("Eliminada (baja física)"),
+        ...ratingErrors([400, "Id mal formado, o `permanente` distinto de true/false"], 401, [403, "`user` sobre una ajena", RATING_OF_OTHER], 404),
+      },
+    }),
+  },
+  "/api/calificaciones/{id}/restaurar": {
+    patch: op({
+      tag: "Calificaciones",
+      summary: "Restaurar una calificación oculta",
+      description: "Solo admin y superadmin. Idempotente.",
+      auth: "required",
+      parameters: [idParam("la calificación")],
+      responses: { 200: ok("Activa", ref("Rating")), ...ratingErrors(BAD_ID, 401, [403, "Rol `user`"], 404) },
+    }),
+  },
+};
+
+// ---- Listas ----
+const LIST_OWNER_ONLY = "Solo el dueño: sobre una ajena que se puede ver, 403 para cualquier rol (admin incluido); si no se puede ver, 404.";
+const LIST_OF_OTHER = "No tenés permisos para modificar una lista de otro usuario";
+const listsPaths = {
+  "/api/listas": {
+    get: op({
+      tag: "Listas",
+      summary: "Listas públicas paginadas",
+      description:
+        "Sin `estado`: solo públicas y activas, para cualquier rol (DF34). Un admin con `estado` ve también las privadas; las privadas ajenas llegan solo con `_id`, `name`, `owner`, `isPublic`, `itemsCount` y `active` (`PrivateListStub`, DF35).",
+      auth: "optional",
+      parameters: zodToQueryParams(listListsQuerySchema, {
+        ownerId: "Solo las de ese usuario",
+        search: "Busca en el nombre",
+        estado: ESTADO_HELP,
+      }),
+      responses: { 200: ok("Página de listas (`ListSummary` o `PrivateListStub`)", page("ListSummary")), ...listErrors(400) },
+    }),
+    post: op({
+      tag: "Listas",
+      summary: "Crear una lista",
+      description: "Cualquier rol. `isPublic` por defecto true. `items` opcional, sin títulos repetidos.",
+      auth: "required",
+      parameters: [body(zodToSwagger(createListSchema))],
+      responses: {
+        201: ok("Lista creada", ref("ListDetail")),
+        ...listErrors(400, 401, [404, "Algún título no existe o está dado de baja", "Título no encontrado: 665f1c2ab1d4e8a9f0c12345"]),
+      },
+    }),
+  },
+  "/api/listas/mias": {
+    get: op({
+      tag: "Listas",
+      summary: "Mis listas",
+      description: "Públicas, privadas y ocultas. Con `contiene`, cada una dice si ya tiene ese título.",
+      auth: "required",
+      parameters: zodToQueryParams(myListsQuerySchema, { contiene: "Id de un título" }),
+      responses: { 200: ok("Página de listas", page("ListSummary")), ...listErrors(400, 401) },
+    }),
+  },
+  "/api/listas/{id}": {
+    get: op({
+      tag: "Listas",
+      summary: "Detalle de una lista",
+      description: "Una privada solo la ve su dueño (404 para cualquier otro, admin incluido, DF35).",
+      auth: "optional",
+      parameters: [idParam("la lista")],
+      responses: {
+        200: ok("Lista con sus títulos", ref("ListDetail")),
+        ...listErrors(BAD_ID, [404, "No existe, es privada y no es tuya, u oculta (salvo dueño o admin)"]),
+      },
+    }),
+    patch: op({
+      tag: "Listas",
+      summary: "Editar nombre, descripción o visibilidad",
+      description: `${LIST_OWNER_ONLY} No toca \`active\`: una oculta que pasa a privada sigue oculta.`,
+      auth: "required",
+      parameters: [idParam("la lista"), body(zodToSwagger(updateListSchema), "Al menos un campo")],
+      responses: {
+        200: ok("Lista actualizada", ref("ListDetail")),
+        ...listErrors(400, 401, [403, "Una ajena que se puede ver (cualquier rol)", LIST_OF_OTHER], 404),
+      },
+    }),
+    delete: op({
+      tag: "Listas",
+      summary: "Borrar u ocultar una lista",
+      description:
+        "Dueño: baja física (204). Admin y superadmin sobre una PÚBLICA ajena: baja lógica (200) o, con `permanente=true`, física (204). Sobre una PRIVADA ajena, 403 (DF35).",
+      auth: "required",
+      parameters: [idParam("la lista"), ...permanenteParam(deleteListQuerySchema)],
+      responses: {
+        200: ok("Oculta (baja lógica)", ref("ListDetail")),
+        204: ok("Eliminada (baja física)"),
+        ...listErrors(
+          [400, "Id mal formado, o `permanente` distinto de true/false"],
+          401,
+          [403, "`user` sobre una ajena que ve; admin o superadmin sobre una privada ajena (\"Las listas privadas son de su dueño: no se pueden moderar\")", "No tenés permisos para borrar una lista de otro usuario"],
+          404
+        ),
+      },
+    }),
+  },
+  "/api/listas/{id}/restaurar": {
+    patch: op({
+      tag: "Listas",
+      summary: "Restaurar una lista oculta",
+      description: "Solo admin y superadmin, sobre listas públicas (o propias). Idempotente.",
+      auth: "required",
+      parameters: [idParam("la lista")],
+      responses: {
+        200: ok("Lista activa", ref("ListDetail")),
+        ...listErrors(BAD_ID, 401, [403, "Rol `user`; o una privada ajena (\"Las listas privadas son de su dueño: no se pueden moderar\")"], 404),
+      },
+    }),
+  },
+  "/api/listas/{id}/items": {
+    post: op({
+      tag: "Listas",
+      summary: "Agregar un título al final de la lista",
+      description: LIST_OWNER_ONLY,
+      auth: "required",
+      parameters: [idParam("la lista"), body(zodToSwagger(addItemSchema))],
+      responses: {
+        201: ok("Lista con el título agregado", ref("ListDetail")),
+        ...listErrors(
+          [400, "Zod, lista llena o el título ya está", "El título ya está en la lista"],
+          401,
+          [403, "Una ajena (cualquier rol)", LIST_OF_OTHER],
+          [404, "La lista, o el título (\"Título no encontrado\"), no existe"]
+        ),
+      },
+    }),
+  },
+  "/api/listas/{id}/items/orden": {
+    put: op({
+      tag: "Listas",
+      summary: "Reordenar los títulos",
+      description: `${LIST_OWNER_ONLY} Hay que mandar exactamente los títulos visibles de la lista, en el orden nuevo.`,
+      auth: "required",
+      parameters: [idParam("la lista"), body(zodToSwagger(reorderItemsSchema))],
+      responses: {
+        200: ok("Lista reordenada", ref("ListDetail")),
+        ...listErrors(400, 401, [403, "Una ajena (cualquier rol)", LIST_OF_OTHER], 404),
+      },
+    }),
+  },
+  "/api/listas/{id}/items/{titleId}": {
+    delete: op({
+      tag: "Listas",
+      summary: "Quitar un título de la lista",
+      description: LIST_OWNER_ONLY,
+      auth: "required",
+      parameters: [idParam("la lista"), pathParam("titleId", "Id del título")],
+      responses: {
+        200: ok("Lista sin ese título", ref("ListDetail")),
+        ...listErrors(
+          BAD_ID,
+          401,
+          [403, "Una ajena (cualquier rol)", LIST_OF_OTHER],
+          [404, "La lista no existe (\"Lista no encontrada\") o el título no estaba", "El título no está en la lista"]
+        ),
+      },
+    }),
+  },
+};
+
+// ---- Sesiones (propias y, para el admin, de otro usuario). Nunca devuelven tokens (DF37) ----
+const CURRENT_SESSION: ErrorSpec = [400, "Es la sesión actual de quien pide", "Es tu sesión actual: para cerrarla usá Cerrar sesión"];
+const OTHER_USER_403: ErrorSpec = [
+  403,
+  "Rol `user` (\"No tenés permisos para realizar esta acción\"), o un admin sobre un admin o superadmin",
+  "Un administrador solo puede gestionar usuarios con rol usuario",
+];
+const USER_NOT_FOUND: ErrorSpec = [404, "El usuario no existe", "Usuario no encontrado"];
+const userIdParam = pathParam("userId", "Id del usuario (Better Auth)");
+const sessionsList = (description: string) =>
+  ok(description, { type: "object", properties: { data: { type: "array", items: ref("Session") } } });
+const revokedCount = (description: string) =>
+  ok(description, { type: "object", properties: { revoked: { type: "integer", example: 2 } } });
+const ADMIN_SESSIONS_RULE = "Solo admin y superadmin. Un admin, solo sobre usuarios con rol `user` (o sobre sí mismo); el superadmin, sobre todos (DF17).";
+
+const sessionsPaths = {
+  "/api/sesiones": {
+    get: op({
+      tag: "Sesiones",
+      summary: "Mis sesiones activas",
+      description: "Cualquier rol. Solo las no vencidas, la actual primero (`current: true`). Sin tokens (DF37).",
+      auth: "required",
+      responses: { 200: sessionsList("Sesiones"), ...sessionErrors(401) },
+    }),
+  },
+  "/api/sesiones/otras": {
+    delete: op({
+      tag: "Sesiones",
+      summary: "Cerrar todas mis sesiones menos la actual",
+      auth: "required",
+      responses: { 200: revokedCount("Cuántas se cerraron"), ...sessionErrors(401) },
+    }),
+  },
+  "/api/sesiones/{id}": {
+    delete: op({
+      tag: "Sesiones",
+      summary: "Cerrar una de mis sesiones",
+      description: "La actual no se cierra acá: para eso está \"Cerrar sesión\" (POST /api/auth/sign-out).",
+      auth: "required",
+      parameters: [pathParam("id", "Id de la sesión (el de GET /api/sesiones)")],
+      responses: {
+        204: ok("Sesión cerrada"),
+        ...sessionErrors(CURRENT_SESSION, 401, [404, "No existe, venció o no es tuya"]),
+      },
+    }),
+  },
+  "/api/sesiones/usuario/{userId}": {
+    get: op({
+      tag: "Sesiones",
+      summary: "Sesiones activas de un usuario (admin)",
+      description: `${ADMIN_SESSIONS_RULE} Mismo formato que /api/sesiones, sin tokens.`,
+      auth: "required",
+      parameters: [userIdParam],
+      responses: { 200: sessionsList("Sesiones del usuario"), ...sessionErrors(401, OTHER_USER_403, USER_NOT_FOUND) },
+    }),
+    delete: op({
+      tag: "Sesiones",
+      summary: "Cerrar todas las sesiones de un usuario (admin)",
+      description: `${ADMIN_SESSIONS_RULE} Si es uno mismo, todas menos la actual.`,
+      auth: "required",
+      parameters: [userIdParam],
+      responses: { 200: revokedCount("Cuántas se cerraron"), ...sessionErrors(401, OTHER_USER_403, USER_NOT_FOUND) },
+    }),
+  },
+  "/api/sesiones/usuario/{userId}/{sessionId}": {
+    delete: op({
+      tag: "Sesiones",
+      summary: "Cerrar una sesión de un usuario (admin)",
+      description: ADMIN_SESSIONS_RULE,
+      auth: "required",
+      parameters: [userIdParam, pathParam("sessionId", "Id de la sesión (el de GET /api/sesiones/usuario/{userId})")],
+      responses: {
+        204: ok("Sesión cerrada"),
+        ...sessionErrors(
+          CURRENT_SESSION,
+          401,
+          OTHER_USER_403,
+          [404, "El usuario no existe (\"Usuario no encontrado\"), o la sesión no existe, venció o no es de ese usuario"]
+        ),
+      },
+    }),
+  },
+};
+
+// ---- Perfil y sistema ----
+const miscPaths = {
+  "/api/perfil/contrasena": {
+    post: op({
+      tag: "Perfil",
+      summary: "Agregar email y contraseña a una cuenta social",
+      description: "Para quien entró con GitHub o Google: después puede entrar también con su email.",
+      auth: "required",
+      parameters: [body(zodToSwagger(setPasswordSchema))],
+      responses: {
+        204: ok("Contraseña agregada"),
+        ...otherErrors([400, "Zod (8 a 128 caracteres), o la cuenta ya tiene contraseña (\"Tu cuenta ya tiene email y contraseña\")"], 401),
+      },
+    }),
+  },
+  "/api/config": {
+    get: op({
+      tag: "Sistema",
+      summary: "Configuración pública para el front",
+      responses: { 200: ok("Qué login social está habilitado", { type: "object", properties: { googleEnabled: { type: "boolean" } } }) },
+    }),
+  },
+  "/health": {
+    get: op({
+      tag: "Sistema",
+      summary: "Healthcheck del servidor",
+      responses: {
+        200: ok("Servidor arriba", {
+          type: "object",
+          properties: {
+            status: { type: "string", example: "ok" },
+            uptimeSeconds: { type: "number" },
+            timestamp: { type: "string", format: "date-time" },
+          },
+        }),
+      },
+    }),
+  },
+};
+
+// ---- Películas (deprecado) ----
+const DEPRECATED = "**DEPRECADO (F3):** queda por compatibilidad; el recurso nuevo es /api/titulos.";
+const moviesPaths = {
+  "/api/peliculas": {
+    get: op({
+      tag: "Películas (deprecado)",
+      summary: "Listado de películas",
+      description: `${DEPRECATED} También acepta el método HTTP QUERY con los mismos filtros en el body JSON (Swagger 2.0 no puede describir ese método).`,
+      auth: "optional",
+      parameters: zodToQueryParams(listMoviesQuerySchema, { estado: ESTADO_HELP }),
+      responses: { 200: ok("Página de películas", page("Movie")), ...movieErrors(400) },
+      deprecated: true,
+    }),
+    post: op({
+      tag: "Películas (deprecado)",
+      summary: "Crear una película",
+      description: `${DEPRECATED} Solo admin y superadmin.`,
+      auth: "required",
+      parameters: [body(zodToSwagger(createMovieSchema))],
+      responses: { 201: ok("Creada", ref("Movie")), ...movieErrors(400, 401, [403, "Rol `user`"]) },
+      deprecated: true,
+    }),
+  },
+  "/api/peliculas/{id}": {
+    get: op({
+      tag: "Películas (deprecado)",
+      summary: "Detalle de una película",
+      description: DEPRECATED,
+      auth: "optional",
+      parameters: [idParam("la película")],
+      responses: { 200: ok("Película", ref("Movie")), ...movieErrors(BAD_ID, [404, "No existe o está inactiva (salvo para admin)"]) },
+      deprecated: true,
+    }),
+    put: op({
+      tag: "Películas (deprecado)",
+      summary: "Reemplazar una película",
+      description: `${DEPRECATED} Solo admin y superadmin.`,
+      auth: "required",
+      parameters: [idParam("la película"), body(zodToSwagger(createMovieSchema))],
+      responses: { 200: ok("Reemplazada", ref("Movie")), ...movieErrors(400, 401, [403, "Rol `user`"], 404) },
+      deprecated: true,
+    }),
+    patch: op({
+      tag: "Películas (deprecado)",
+      summary: "Editar parte de una película",
+      description: `${DEPRECATED} Solo admin y superadmin.`,
+      auth: "required",
+      parameters: [idParam("la película"), body(zodToSwagger(updateMovieSchema))],
+      responses: { 200: ok("Actualizada", ref("Movie")), ...movieErrors(400, 401, [403, "Rol `user`"], 404) },
+      deprecated: true,
+    }),
+    delete: op({
+      tag: "Películas (deprecado)",
+      summary: "Dar de baja una película (lógica o física)",
+      description: `${DEPRECATED} Solo admin y superadmin.`,
+      auth: "required",
+      parameters: [idParam("la película"), ...permanenteParam(deleteMovieQuerySchema)],
+      responses: {
+        200: ok("Baja lógica", ref("Movie")),
+        204: ok("Baja física"),
+        ...movieErrors([400, "Id mal formado, o `permanente` distinto de true/false"], 401, [403, "Rol `user`"], 404),
+      },
+      deprecated: true,
+    }),
+  },
+  "/api/peliculas/{id}/restaurar": {
+    patch: op({
+      tag: "Películas (deprecado)",
+      summary: "Restaurar una película",
+      description: `${DEPRECATED} Solo admin y superadmin.`,
+      auth: "required",
+      parameters: [idParam("la película")],
+      responses: { 200: ok("Activa", ref("Movie")), ...movieErrors(BAD_ID, 401, [403, "Rol `user`"], 404) },
+      deprecated: true,
+    }),
+  },
+};
+
+// ---- Better Auth (/api/auth/*) ----
+// Los maneja Better Auth, no nuestro código: sus errores son { code, message } (AuthError). Acá van los que usa la
+// app, con los códigos y mensajes reales (probados contra el server). Los endpoints de Better Auth que devuelven o
+// piden tokens de sesión (list-sessions, admin/list-user-sessions, admin/revoke-user-session(s)) están bloqueados
+// por el hook user-management-guard (403 USE_SESSIONS_API) y no se documentan: se usa /api/sesiones.
+const obj = (properties: Record<string, SwaggerSchema>, required: string[] = []): SwaggerSchema => ({
+  type: "object",
+  properties,
+  ...(required.length ? { required } : {}),
+});
+const s = (example?: string, extra: SwaggerSchema = {}): SwaggerSchema => ({
+  type: "string",
+  ...(example ? { example } : {}),
+  ...extra,
+});
+
+// [código HTTP, descripción, code, message]; sin code ni message = respuesta sin body.
+type AuthErrorSpec = [number, string] | [number, string, string, string];
+const authErrors = (...specs: AuthErrorSpec[]): Record<string, SwaggerSchema> =>
+  Object.fromEntries(
+    specs.map(([status, description, code, message]) => [
+      String(status),
+      code
+        ? { description, schema: ref("AuthError"), examples: { "application/json": { code, message } } }
+        : { description },
+    ])
+  );
+
+const NO_SESSION: AuthErrorSpec = [401, "Sin sesión", "UNAUTHORIZED", "Unauthorized"];
+const NO_SESSION_ADMIN: AuthErrorSpec = [401, "Sin sesión (sin body)"];
+const ADMIN_TARGET_403 = (userCode: string, userMessage: string): AuthErrorSpec => [
+  403,
+  `Un admin sobre un admin o superadmin (\`CANNOT_MANAGE_ADMINS\`), o un \`user\` (\`${userCode}\`: "${userMessage}")`,
+  "CANNOT_MANAGE_ADMINS",
+  "Un administrador solo puede gestionar usuarios con rol usuario",
+];
+const USER_404: AuthErrorSpec = [404, "El usuario no existe", "USER_NOT_FOUND", "User not found"];
+
+const userIdBody = body(obj({ userId: s() }, ["userId"]));
+const userResponse = obj({ user: ref("User") });
+const successResponse = obj({ success: { type: "boolean", example: true } });
+const ADMIN_ONLY_USER = "Un admin solo puede hacerlo sobre usuarios con rol `user` (hook `user-management-guard`, 403); el superadmin, sobre todos.";
+
+const authPaths = {
+  "/api/auth/sign-up/email": {
+    post: op({
+      tag: "Autenticación",
+      summary: "Registro con email y contraseña",
+      description: "Crea el usuario con rol `user` y deja la sesión iniciada (setea la cookie).",
+      parameters: [
+        body(
+          obj(
+            {
+              name: s("Ana Pérez"),
+              email: s("ana@example.com", { format: "email" }),
+              password: s(undefined, { minLength: 8, maxLength: 128 }),
+              username: s("ana", { minLength: 3, maxLength: 30, pattern: "^[a-zA-Z0-9_.]+$" }),
+              firstName: s("Ana"),
+              lastName: s("Pérez"),
+            },
+            ["name", "email", "password"]
+          )
+        ),
+      ],
+      responses: {
+        200: ok("Registrado", obj({ token: s(), user: ref("User") })),
+        ...authErrors(
+          [400, "Datos inválidos (ej.: contraseña corta) o username repetido (`USERNAME_IS_ALREADY_TAKEN`)", "PASSWORD_TOO_SHORT", "Password too short"],
+          [422, "El email ya existe", "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL", "User already exists. Use another email."]
+        ),
+      },
+    }),
+  },
+  "/api/auth/sign-in/email": {
+    post: op({
+      tag: "Autenticación",
+      summary: "Iniciar sesión con email y contraseña",
+      description: "Setea la cookie de sesión: después, \"Try it out\" en los endpoints con candado ya la manda solo.",
+      parameters: [
+        body(obj({ email: s("ana@example.com", { format: "email" }), password: s(), rememberMe: { type: "boolean" } }, ["email", "password"])),
+      ],
+      responses: {
+        200: ok("Sesión iniciada", obj({ redirect: { type: "boolean" }, token: s(), user: ref("User") })),
+        ...authErrors(
+          [401, "Email o contraseña incorrectos", "INVALID_EMAIL_OR_PASSWORD", "Invalid email or password"],
+          [403, "Usuario dado de baja", "BANNED_USER", "You have been banned from this application. Please contact support if you believe this is an error."]
+        ),
+      },
+    }),
+  },
+  "/api/auth/sign-in/social": {
+    post: op({
+      tag: "Autenticación",
+      summary: "Iniciar sesión con GitHub o Google",
+      description: "Devuelve la URL del proveedor; el navegador va ahí y vuelve por /api/auth/callback/{provider}.",
+      parameters: [
+        body(obj({ provider: s(undefined, { enum: ["github", "google"] }), callbackURL: s("/titulos"), errorCallbackURL: s("/login") }, ["provider"])),
+      ],
+      responses: {
+        200: ok("URL del proveedor", obj({ url: s(), redirect: { type: "boolean" } })),
+        ...authErrors([404, "Proveedor no habilitado", "PROVIDER_NOT_FOUND", "Provider not found"]),
+      },
+    }),
+  },
+  "/api/auth/callback/{provider}": {
+    get: op({
+      tag: "Autenticación",
+      summary: "Vuelta del login social (OAuth)",
+      description: "La llama el proveedor, no el front. Crea o une la cuenta, setea la cookie y redirige al front.",
+      parameters: [pathParam("provider", "Proveedor", { enum: ["github", "google"] })],
+      responses: { 302: ok("Redirige al front (con `?error=` si algo falló)") },
+    }),
+  },
+  "/api/auth/sign-out": {
+    post: op({
+      tag: "Autenticación",
+      summary: "Cerrar sesión",
+      description: "Borra la sesión actual y la cookie. Sin sesión también responde 200.",
+      auth: "optional",
+      responses: { 200: ok("Sesión cerrada", obj({ success: { type: "boolean" } })) },
+    }),
+  },
+  "/api/auth/get-session": {
+    get: op({
+      tag: "Autenticación",
+      summary: "Sesión actual",
+      description: "La usa el front (`useSession`). Es la única respuesta que incluye un token: el de la propia sesión actual.",
+      auth: "optional",
+      responses: { 200: ok("Sesión y usuario, o null sin sesión", obj({ session: ref("AuthSession"), user: ref("User") })) },
+    }),
+  },
+  "/api/auth/update-user": {
+    post: op({
+      tag: "Autenticación",
+      summary: "Editar mi perfil",
+      auth: "required",
+      parameters: [body(obj({ name: s(), username: s(), firstName: s(), lastName: s(), image: s() }))],
+      responses: {
+        200: ok("Actualizado", obj({ status: { type: "boolean" } })),
+        ...authErrors(
+          [400, "Datos inválidos o username repetido", "USERNAME_IS_ALREADY_TAKEN", "Username is already taken. Please try another."],
+          NO_SESSION
+        ),
+      },
+    }),
+  },
+  "/api/auth/list-accounts": {
+    get: op({
+      tag: "Autenticación",
+      summary: "Mis cuentas vinculadas (email, GitHub, Google)",
+      auth: "required",
+      responses: {
+        200: ok("Cuentas", {
+          type: "array",
+          items: obj({ id: s(), providerId: s("github"), accountId: s(), createdAt: s(undefined, { format: "date-time" }) }),
+        }),
+        ...authErrors(NO_SESSION),
+      },
+    }),
+  },
+  "/api/auth/link-social": {
+    post: op({
+      tag: "Autenticación",
+      summary: "Vincular GitHub o Google a mi cuenta",
+      auth: "required",
+      parameters: [body(obj({ provider: s(undefined, { enum: ["github", "google"] }), callbackURL: s("/perfil") }, ["provider"]))],
+      responses: { 200: ok("URL del proveedor", obj({ url: s(), redirect: { type: "boolean" } })), ...authErrors(NO_SESSION) },
+    }),
+  },
+  "/api/auth/ok": {
+    get: op({
+      tag: "Autenticación",
+      summary: "Healthcheck de Better Auth",
+      responses: { 200: ok("Better Auth responde", obj({ ok: { type: "boolean", example: true } })) },
+    }),
+  },
+  "/api/auth/admin/list-users": {
+    get: op({
+      tag: "Administración de usuarios",
+      summary: "Listar usuarios",
+      description: "Admin y superadmin. El panel del admin filtra los superadmin con `filterField=role&filterOperator=ne&filterValue=superadmin`.",
+      auth: "required",
+      parameters: [
+        { name: "limit", in: "query", type: "integer" },
+        { name: "offset", in: "query", type: "integer" },
+        { name: "searchValue", in: "query", type: "string" },
+        { name: "searchField", in: "query", type: "string", enum: ["email", "name"] },
+        { name: "searchOperator", in: "query", type: "string", enum: ["contains", "starts_with", "ends_with"] },
+        { name: "sortBy", in: "query", type: "string", default: "createdAt" },
+        { name: "sortDirection", in: "query", type: "string", enum: ["asc", "desc"] },
+        { name: "filterField", in: "query", type: "string" },
+        { name: "filterValue", in: "query", type: "string" },
+        { name: "filterOperator", in: "query", type: "string", enum: ["eq", "ne", "lt", "lte", "gt", "gte", "contains"] },
+      ],
+      responses: {
+        200: ok("Usuarios", obj({ users: { type: "array", items: ref("User") }, total: { type: "integer" }, limit: { type: "integer" }, offset: { type: "integer" } })),
+        ...authErrors(NO_SESSION_ADMIN, [403, "Rol `user`", "YOU_ARE_NOT_ALLOWED_TO_LIST_USERS", "You are not allowed to list users"]),
+      },
+    }),
+  },
+  "/api/auth/admin/set-role": {
+    post: op({
+      tag: "Administración de usuarios",
+      summary: "Cambiar el rol de un usuario",
+      description: `Nadie se cambia su propio rol (400). Un admin solo puede ascender un \`user\` a \`admin\` (otro rol: 403 \`ADMIN_CAN_ONLY_PROMOTE_TO_ADMIN\`); el superadmin, cualquier cambio. ${ADMIN_ONLY_USER}`,
+      auth: "required",
+      parameters: [body(obj({ userId: s(), role: s(undefined, { enum: ["user", "admin", "superadmin"] }) }, ["userId", "role"]))],
+      responses: {
+        200: ok("Usuario actualizado", userResponse),
+        ...authErrors(
+          [400, "Su propio rol", "CANNOT_CHANGE_OWN_ROLE", "No podés cambiarte el rol a vos mismo"],
+          NO_SESSION_ADMIN,
+          ADMIN_TARGET_403("YOU_ARE_NOT_ALLOWED_TO_CHANGE_USERS_ROLE", "You are not allowed to change users role")
+        ),
+      },
+    }),
+  },
+  "/api/auth/admin/ban-user": {
+    post: op({
+      tag: "Administración de usuarios",
+      summary: "Dar de baja a un usuario",
+      description: `No puede iniciar sesión y se le cierran las sesiones. ${ADMIN_ONLY_USER}`,
+      auth: "required",
+      parameters: [body(obj({ userId: s(), banReason: s(), banExpiresIn: { type: "integer", description: "Segundos; sin esto, indefinido" } }, ["userId"]))],
+      responses: {
+        200: ok("Usuario dado de baja", userResponse),
+        ...authErrors(
+          [400, "A sí mismo", "YOU_CANNOT_BAN_YOURSELF", "You cannot ban yourself"],
+          NO_SESSION_ADMIN,
+          ADMIN_TARGET_403("YOU_ARE_NOT_ALLOWED_TO_BAN_USERS", "You are not allowed to ban users"),
+          USER_404
+        ),
+      },
+    }),
+  },
+  "/api/auth/admin/unban-user": {
+    post: op({
+      tag: "Administración de usuarios",
+      summary: "Reactivar a un usuario",
+      description: ADMIN_ONLY_USER,
+      auth: "required",
+      parameters: [userIdBody],
+      responses: {
+        200: ok("Usuario reactivado", userResponse),
+        ...authErrors(NO_SESSION_ADMIN, ADMIN_TARGET_403("YOU_ARE_NOT_ALLOWED_TO_BAN_USERS", "You are not allowed to ban users")),
+      },
+    }),
+  },
+  "/api/auth/admin/remove-user": {
+    post: op({
+      tag: "Administración de usuarios",
+      summary: "Eliminar a un usuario (definitivo)",
+      description: `Borra el usuario, sus sesiones y cuentas, y sus listas privadas. Sus calificaciones y listas públicas quedan como "Usuario eliminado" (DF36). ${ADMIN_ONLY_USER}`,
+      auth: "required",
+      parameters: [userIdBody],
+      responses: {
+        200: ok("Eliminado", successResponse),
+        ...authErrors(
+          [400, "A sí mismo", "YOU_CANNOT_REMOVE_YOURSELF", "You cannot remove yourself"],
+          NO_SESSION_ADMIN,
+          ADMIN_TARGET_403("YOU_ARE_NOT_ALLOWED_TO_DELETE_USERS", "You are not allowed to delete users"),
+          USER_404
+        ),
+      },
+    }),
+  },
+};
+
+export const swaggerSpec = {
+  swagger: "2.0",
+  info: {
+    title: "CineBox API",
+    version: "1.0.0",
+    description: [
+      "API REST de CineBox (TP Final de Metodologías y Desarrollos Web, UAI): títulos, calificaciones y listas.",
+      "",
+      "**Sesión:** la maneja Better Auth con una cookie. Abrí esta página desde la URL del **front** (en local `http://localhost:5173/api/docs`, en producción `https://tp2-peliculas.onrender.com/api/docs`) e iniciá sesión en la app o con `POST /api/auth/sign-in/email` acá mismo: el navegador manda la cookie solo en cada \"Try it out\".",
+      "",
+      "**Errores:** nuestra API responde `{ success: false, error: { message, details? } }`; Better Auth (`/api/auth/*`), `{ code, message }`.",
+      "",
+      "**Listados:** `{ data, meta }` con `meta = { total, page, limit, totalPages }`.",
+      "",
+      "**Sesiones:** se ven y se cierran por `/api/sesiones` (las propias y, para el admin, las de otro usuario), sin tokens. Los endpoints de Better Auth que exponen tokens (`/api/auth/list-sessions`, `/api/auth/admin/list-user-sessions`, `revoke-user-session` y `revoke-user-sessions`) están bloqueados: 403 `USE_SESSIONS_API`.",
+    ].join("\n"),
+  },
+  basePath: "/",
+  consumes: ["application/json"],
+  produces: ["application/json"],
+  securityDefinitions: {
+    cookieAuth: {
+      type: "apiKey",
+      in: "header",
+      name: "Cookie",
+      description:
+        "Cookie de sesión de Better Auth (`better-auth.session_token`; en producción `__Secure-better-auth.session_token`). El navegador no deja escribir este header a mano: se manda sola si iniciaste sesión en el mismo dominio.",
+    },
+  },
+  tags: [
+    { name: "Títulos", description: "Modelo 1: películas y series (TMDB y altas manuales)" },
+    { name: "Calificaciones", description: "Modelo 2: puntaje, La vi, Me gusta, Para ver y reseñas" },
+    { name: "Listas", description: "Modelo 3: listas públicas y privadas de títulos" },
+    { name: "TMDB", description: "Búsqueda e import desde The Movie Database" },
+    { name: "Sesiones", description: "Las propias y, para el admin, las de otro usuario (F6). Sin tokens" },
+    { name: "Perfil" },
+    { name: "Autenticación", description: "Better Auth (/api/auth/*)" },
+    { name: "Administración de usuarios", description: "Plugin admin de Better Auth: usuarios y roles" },
+    { name: "Sistema" },
+    { name: "Películas (deprecado)", description: "Recurso del TP2, reemplazado por /api/titulos" },
+  ],
+  paths: {
+    ...titlesPaths,
+    ...ratingsPaths,
+    ...listsPaths,
+    ...tmdbPaths,
+    ...sessionsPaths,
+    ...miscPaths,
+    ...authPaths,
+    ...moviesPaths,
+  },
+  definitions,
+};
