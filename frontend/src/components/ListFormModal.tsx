@@ -1,5 +1,6 @@
-// Modal para crear una lista ("Nueva lista" del perfil) o editar la propia (detalle de la lista): nombre,
-// descripción y visibilidad, con React Hook Form + Zod. Al crear, lleva a la lista nueva; al editar, se cierra.
+// Modal para crear una lista ("Nueva lista" del perfil) o editar la propia (detalle de la lista, o el lápiz de su
+// card en /listas): nombre, descripción y visibilidad, con React Hook Form + Zod. Al crear, lleva a la lista nueva;
+// al editar, se cierra (updateList invalida "Lists": se refrescan el detalle, /listas y Mis listas).
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
 import { useNavigate } from "react-router";
@@ -14,7 +15,7 @@ import {
   type ListFormValues,
 } from "../schemas/list.schema";
 import { useCreateListMutation, useUpdateListMutation } from "../store/api";
-import type { ListDetail } from "../types/list";
+import type { ListDetail, ListSummary } from "../types/list";
 import { FormField } from "./FormField";
 import { Modal } from "./Modal";
 import { TextAreaField } from "./TextAreaField";
@@ -23,7 +24,7 @@ import { Button } from "./ui/Button";
 
 interface ListFormModalProps {
   // Sin lista = crear una nueva.
-  list?: ListDetail;
+  list?: ListDetail | ListSummary;
   onClose: () => void;
 }
 

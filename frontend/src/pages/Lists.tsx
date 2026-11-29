@@ -2,6 +2,7 @@
 // listas públicas en grilla de cards (portada de 4 pósters, nombre, dueño y cantidad), con búsqueda por nombre y
 // paginación. Búsqueda y página viven en la URL (?q=terror&page=2). Con sesión, "+ Crear mi lista" abre el modal
 // para crear una (pública o privada); las propias se ven en "Mis listas", junto al avatar.
+// Las del usuario logueado (cualquier rol) se marcan con borde dorado y un lápiz que abre la edición sin navegar.
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { LIST_GRID_CLASS, ListCard, ListCardSkeleton } from "../components/ListCard";
@@ -15,6 +16,7 @@ import { getErrorMessage } from "../lib/api";
 import { useSession } from "../lib/auth-client";
 import { LIST_NAME_MAX } from "../lib/lists";
 import { useGetListsQuery } from "../store/api";
+import type { ListSummary } from "../types/list";
 
 const PAGE_SIZE = 12;
 const DEBOUNCE_MS = 300;
@@ -26,6 +28,7 @@ export const Lists = () => {
   const pageParam = Number(searchParams.get("page"));
   const page = Number.isInteger(pageParam) && pageParam >= 1 ? pageParam : 1;
   const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState<ListSummary | null>(null);
 
   // El input escribe en un estado local y, 300 ms después de la última tecla, pasa a la URL (página 1).
   // replace: tipear no llena el historial.
@@ -119,7 +122,11 @@ export const Lists = () => {
         </p>
         <div className={`${LIST_GRID_CLASS} transition-opacity ${isFetching ? "opacity-60" : ""}`}>
           {data.data.map((list) => (
-            <ListCard key={list._id} list={list} />
+            <ListCard
+              key={list._id}
+              list={list}
+              onEdit={list.ownerId === session?.user.id ? () => setEditing(list) : undefined}
+            />
           ))}
         </div>
         <Pagination page={data.meta.page} totalPages={data.meta.totalPages} onChange={goToPage} />
@@ -169,6 +176,7 @@ export const Lists = () => {
       {renderContent()}
 
       {creating && <ListFormModal onClose={() => setCreating(false)} />}
+      {editing && <ListFormModal list={editing} onClose={() => setEditing(null)} />}
     </section>
   );
 };

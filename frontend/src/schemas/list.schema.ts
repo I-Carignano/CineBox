@@ -2,7 +2,7 @@
 // La visibilidad es un par de radios ("public" / "private"): se pasa a isPublic al armar el body.
 import { z } from "zod";
 import { LIST_DESCRIPTION_MAX, LIST_NAME_MAX } from "../lib/lists";
-import type { ListDetail, ListPayload } from "../types/list";
+import type { ListDetail, ListPayload, ListSummary } from "../types/list";
 
 export const VISIBILITIES = ["public", "private"] as const;
 export type Visibility = (typeof VISIBILITIES)[number];
@@ -33,7 +33,8 @@ export type QuickListValues = z.infer<typeof quickListSchema>;
 
 export const emptyList: ListFormValues = { name: "", description: "", visibility: "public" };
 
-export const toListFormValues = (list: ListDetail): ListFormValues => ({
+// Desde el detalle o desde una card de /listas: las dos traen nombre, descripción y visibilidad.
+export const toListFormValues = (list: ListDetail | ListSummary): ListFormValues => ({
   name: list.name,
   description: list.description ?? "",
   visibility: list.isPublic ? "public" : "private",
