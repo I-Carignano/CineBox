@@ -158,10 +158,11 @@ Lo que la auditoría encontró y no estaba explícito en el plan. Lo ya cubierto
 - Front: crear/editar listas, agregar desde el detalle, ver listas públicas, panel admin.
 - **PRs:** `feat/f5-listas-backend`, `feat/f5-listas-frontend`.
 
-### F6 — Swagger y sesiones ⏳ (+2)
+### F6 — Swagger y sesiones 🔄 (+2)
 - **Swagger 2.0** (`swagger: "2.0"`) servido en `/api/docs`, con **todos** los endpoints propios y los principales de auth.
 - Panel de **sesiones**: listar sesiones activas por usuario y revocar una o todas (`admin.listUserSessions`, `revokeUserSession(s)`), respetando las reglas de rol.
-- **PRs:** `feat/f6-swagger`, `feat/f6-panel-sesiones`.
+- Sesiones por `/api/sesiones`, sin tokens (DF37): cada usuario ve y cierra las suyas; el admin, las de otro usuario en `/api/sesiones/usuario/:userId` (DF17). Usuario eliminado: DF36.
+- **PRs:** `feat/f6-swagger-sesiones-backend` (Swagger, `/api/sesiones` propias y de otros usuarios, DF36), `feat/f6-sesiones-frontend` (Mis sesiones en el perfil y panel de sesiones del admin).
 
 ### F7 — Imágenes en Cloudflare R2 ⏳ (+1)
 - Bucket R2, subida desde el backend o con URL prefirmada; en Mongo **solo la URL**.
