@@ -2,7 +2,7 @@
 // backend responde 403 a un user. Pestañas Activas / Ocultas / Todas y búsqueda por nombre (?estado=&q=&page= en
 // la URL). No edita listas ajenas (el backend da 403): solo modera, y solo las PÚBLICAS (lo privado es del usuario).
 //   Pública ajena activa:  Ocultar (baja lógica, modal ámbar: deja de verse en /listas y se puede restaurar).
-//   Pública ajena oculta:  Restaurar · Eliminar definitivamente (baja física, modal rojo; solo superadmin).
+//   Pública ajena oculta:  Restaurar · Eliminar definitivamente (baja física, modal rojo; admin y superadmin).
 //   Privada ajena:         llega con lo mínimo (nombre, dueño, cantidad, estado), sin link ni acciones.
 //   Propia del admin:      sin acciones acá (la gestiona desde su lista, como dueño).
 import { useEffect, useState } from "react";
@@ -12,7 +12,6 @@ import { getErrorMessage } from "../lib/api";
 import { useSession } from "../lib/auth-client";
 import { formatDateTime } from "../lib/format";
 import { hasFullData, itemsLabel, LIST_NAME_MAX, listPath } from "../lib/lists";
-import { isSuperadminRole } from "../lib/roles";
 import { TITLE_STATUSES, type TitleStatus } from "../lib/titles";
 import {
   useDeleteListMutation,
@@ -85,7 +84,6 @@ export const ListManager = () => {
 
   // estado va SIEMPRE, también en "Activas": sin estado, GET /listas es la vista pública (solo públicas, DF34).
   // Con estado y quien pide es admin, el backend devuelve también las privadas (las ajenas, con lo mínimo).
-  const canDeletePermanently = isSuperadminRole(session?.user.role);
   const { data, isLoading, isFetching, error, refetch } = useGetModerationListsQuery({
     page,
     limit: PAGE_SIZE,
@@ -172,14 +170,12 @@ export const ListManager = () => {
       {status === "inactivas" && (
         <p className="text-sm text-muted">
           Listas ocultas por moderación: no se ven en /listas ni en su link (su dueño sí la sigue
-          viendo). Podés restaurarlas
-          {canDeletePermanently ? " o eliminarlas definitivamente" : ""}.
+          viendo). Podés restaurarlas o eliminarlas definitivamente.
         </p>
       )}
       <p className="text-sm text-muted">
         Las listas privadas son de su dueño: acá solo ves el nombre, el dueño y la cantidad, y no se
-        moderan.{" "}
-        {!canDeletePermanently && "Eliminar una lista definitivamente es solo para superadmin."}
+        moderan.
       </p>
 
       <form
@@ -341,7 +337,7 @@ export const ListManager = () => {
                                 {restoringId === list._id ? "Restaurando..." : "Restaurar"}
                               </button>
                             )}
-                            {!list.active && canDeletePermanently && (
+                            {!list.active && (
                               <button
                                 type="button"
                                 onClick={() => setModerating({ list, mode: "permanent" })}
