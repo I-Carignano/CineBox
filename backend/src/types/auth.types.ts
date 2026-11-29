@@ -9,6 +9,8 @@ declare global {
   namespace Express {
     interface Request {
       user?: SessionUser;
+      // Id de la sesión con la que llegó el pedido (para marcar "esta sesión" en /api/sesiones). Nunca el token.
+      sessionId?: string;
     }
   }
 }
