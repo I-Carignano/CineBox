@@ -16,6 +16,7 @@ export async function authMiddleware(req: Request, res: Response, next: NextFunc
     }
 
     req.user = session.user;
+    req.sessionId = session.session.id;
     next();
   } catch (error) {
     // El detalle va al log, nunca al cliente.
@@ -29,7 +30,10 @@ export async function authMiddleware(req: Request, res: Response, next: NextFunc
 export async function optionalAuth(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const session = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
-    if (session) req.user = session.user;
+    if (session) {
+      req.user = session.user;
+      req.sessionId = session.session.id;
+    }
     next();
   } catch (error) {
     console.error("[auth] error al leer la sesión:", error);

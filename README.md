@@ -19,6 +19,7 @@ Trabajo Práctico Final de **Metodologías y Desarrollos Web** (UAI, 2026).
 |---|---|
 | Frontend | <https://tp2-peliculas.onrender.com> |
 | API | <https://tp2-peliculas-api.onrender.com/api> |
+| Documentación de la API (Swagger) | <https://tp2-peliculas.onrender.com/api/docs> |
 | Repositorio | <https://github.com/I-Carignano/CineBox> |
 
 > **Aviso:** Render usa el plan gratuito. Si nadie usó la app en los últimos ~15 minutos, el backend está dormido y **la primera carga puede tardar ~50 segundos**.
@@ -238,6 +239,8 @@ Todo usuario nuevo recibe el rol `user`. Los roles `admin` y `superadmin` los as
 | Ver usuarios (`/admin/usuarios`) | No | Sí, sin los superadmin | Sí, todos |
 | Dar de baja, reactivar y eliminar usuarios | No | Solo usuarios `user` | Todos, menos él mismo |
 | Cambiar roles | No | Solo `user` → `admin` | Todos, menos él mismo |
+| Ver y cerrar sus propias sesiones | Sí | Sí | Sí |
+| Ver y cerrar sesiones de otros usuarios | No (403) | Solo de usuarios `user` | Todas |
 
 Los permisos se aplican **en el backend** (`requireRole`, el control de acceso del plugin `admin` en `backend/src/lib/permissions.ts` y el hook `backend/src/lib/user-management-guard.ts`); el frontend solo oculta lo que el rol no puede usar.
 
@@ -245,7 +248,7 @@ Los permisos se aplican **en el backend** (`requireRole`, el control de acceso d
 
 ## 6. Endpoints actuales
 
-Base: `/api`. Respuestas de error con el formato `{ success: false, error: { message, details? } }`.
+Base: `/api`. Respuestas de error con el formato `{ success: false, error: { message, details? } }`. La documentación interactiva completa (Swagger 2.0) está en `/api/docs`: ver [Documentación de la API](#documentación-de-la-api-swagger).
 
 | Método | Ruta | Rol | Respuestas |
 |---|---|---|---|
@@ -286,18 +289,38 @@ Base: `/api`. Respuestas de error con el formato `{ success: false, error: { mes
 | DELETE | `/api/peliculas/:id` | admin, superadmin | **Baja lógica:** 200 con la película inactiva; 400; 401; 403; 404 |
 | DELETE | `/api/peliculas/:id?permanente=true` | admin, superadmin | **Baja física:** 204; 400; 401; 403; 404 |
 | PATCH | `/api/peliculas/:id/restaurar` | admin, superadmin | 200 con la película activa de nuevo; 400; 401; 403; 404 |
+| GET | `/api/sesiones` | Logueado | 200 `{ data }` con mis sesiones activas (las vencidas no aparecen): la actual primero (`current`), navegador, sistema, tipo de dispositivo, IP (si se conoce), inicio, última actividad y vencimiento. Sin tokens; 401 |
+| DELETE | `/api/sesiones/:id` | Logueado | 204 cierra otra sesión mía; 400 si es la actual (se cierra con "Cerrar sesión"); 401; 404 no existe, venció o no es mía |
+| DELETE | `/api/sesiones/otras` | Logueado | 200 `{ revoked }` con cuántas cerró (todas menos la actual); 401 |
+| GET | `/api/sesiones/usuario/:userId` | admin, superadmin | 200 `{ data }` con las sesiones activas de ese usuario, mismo formato y sin tokens; 401; 403 `user`, o admin sobre un admin o superadmin; 404 usuario inexistente |
+| DELETE | `/api/sesiones/usuario/:userId/:sessionId` | admin, superadmin | 204 cierra una sesión de ese usuario; 400 si es la propia actual; 401; 403; 404 usuario o sesión inexistente |
+| DELETE | `/api/sesiones/usuario/:userId` | admin, superadmin | 200 `{ revoked }`: cierra todas las de ese usuario; 401; 403; 404 |
+| GET | `/api/docs` | Público | Swagger UI (la especificación en `/api/docs/swagger.json`) |
 | POST | `/api/perfil/contrasena` | Logueado | 204: agrega email y contraseña a una cuenta de GitHub o Google |
 | GET | `/api/config` | Público | `{ googleEnabled }` |
 | GET | `/health` | Público | Estado del servidor (fuera de `/api`) |
-| * | `/api/auth/*` | Better Auth | Registro, login, logout, sesión, OAuth y `admin/*` |
+| * | `/api/auth/*` | Better Auth | Registro, login, logout, sesión, OAuth y `admin/*` (usuarios y roles). Los de sesiones de Better Auth (`list-sessions`, `admin/list-user-sessions`, `admin/revoke-user-session(s)`) están bloqueados (403): las sesiones van por `/api/sesiones`, que nunca devuelve tokens |
+
+**Usuarios eliminados:** cuando un admin elimina a un usuario, se borran su cuenta, sus sesiones y sus **listas privadas**. Sus calificaciones y listas públicas quedan, con el autor como "Usuario eliminado", y se siguen pudiendo moderar ([DF36](docs/DECISIONES.md)).
 
 Filtros de `/api/titulos`: `page`, `limit` (máximo 50), `search` (título o título original), `type` (`movie` o `series`), `genre`, `featured` (`true` o `false`), `sortBy` (`createdAt`, `title`, `releaseDate`, `tmdbRating`) y `sortOrder`. Solo para admin: `estado` (`activas`, `inactivas` o `todas`; por defecto `activas`; para cualquier otro rol se ignora). Un valor inválido de `estado` da 400. Misma convención que películas, incluida la baja física con `?permanente=true`.
 
 Las rutas de `/api/peliculas` (deprecadas) siguen en el backend, pero el front ya usa solo `/api/titulos` (F3); las direcciones viejas `/peliculas` y `/peliculas/:id` del front redirigen a `/titulos`. Filtros: `page`, `limit` (máximo 50), `search` (título o director), `genre`, `available`, `minRating`, `sortBy` y `sortOrder`. Solo para admin: `estado` (`activas`, `inactivas` o `todas`; para cualquier otro rol se ignora).
 
+### Documentación de la API (Swagger)
+
+Especificación **Swagger 2.0** de todos los endpoints (títulos, calificaciones, listas, TMDB, sesiones, perfil, sistema, películas deprecadas y los de Better Auth que usa la app), servida por el backend:
+
+| Entorno | Swagger UI | JSON |
+|---|---|---|
+| Local | <http://localhost:5173/api/docs> (con el back y el front corriendo) | <http://localhost:5173/api/docs/swagger.json> |
+| Producción | <https://tp2-peliculas.onrender.com/api/docs> | <https://tp2-peliculas.onrender.com/api/docs/swagger.json> |
+
+Para probar con "Try it out" los endpoints con candado, abrí Swagger desde la URL del **front** (las de la tabla) e iniciá sesión antes, en la app o con `POST /api/auth/sign-in/email` desde el mismo Swagger: la sesión es una cookie de Better Auth y el navegador la manda sola en el mismo dominio (no hace falta usar "Authorize"). Desde la URL directa del backend (`localhost:3000/api/docs` o `tp2-peliculas-api.onrender.com/api/docs`) se ve la documentación, pero no la sesión.
+
 ## 7. Funcionalidades
 
-- **Opcionales de la consigna ya implementados:** login con Google (y GitHub), paginación en backend y frontend, y panel de usuarios con cambio de roles (`/admin/usuarios`).
+- **Opcionales de la consigna ya implementados:** login con Google (y GitHub), paginación en backend y frontend, panel de usuarios con cambio de roles (`/admin/usuarios`) y **API documentada con Swagger 2.0** (`/api/docs`). Las sesiones (ver y cerrar las propias, y las de otros desde el admin) ya están en el backend (F6); la pantalla llega en el PR de frontend.
 - **Autenticación:** registro y login con validaciones y mensajes de error visibles; logout con vuelta al inicio; las rutas privadas sin sesión redirigen al login y, después de entrar, vuelven a donde se iba.
 - **Perfil:** nombre de usuario único, nombre y apellido editables, cuentas de GitHub y Google vinculables, y contraseña agregable a una cuenta social.
 - **Catálogo** (`/titulos`): películas y series para calificar, con carrusel de destacados, pestañas Todo / Películas / Series, filtro por género, orden y paginación.

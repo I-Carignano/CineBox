@@ -6,6 +6,8 @@ import tmdbRouter from "./tmdb.routes.js";
 import ratingsRouter from "./ratings.routes.js";
 import listsRouter from "./lists.routes.js";
 import profileRouter from "./profile.routes.js";
+import sessionsRouter from "./sessions.routes.js";
+import docsRouter from "./docs.routes.js";
 import { googleEnabled } from "../lib/auth.js";
 
 const router = Router();
@@ -17,6 +19,9 @@ router.use("/tmdb", tmdbRouter);
 router.use("/calificaciones", ratingsRouter);
 router.use("/listas", listsRouter);
 router.use("/perfil", profileRouter);
+router.use("/sesiones", sessionsRouter);
+// Swagger 2.0 (F6, DF18): la interfaz en /api/docs y la especificación en /api/docs/swagger.json.
+router.use("/docs", docsRouter);
 
 // El front no tiene .env: acá se entera de qué login social está habilitado (Google es opcional).
 router.get("/config", (_req, res) => {
