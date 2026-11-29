@@ -36,8 +36,8 @@ router.get("/mias", authMiddleware, validateQuery(myListsQuerySchema), listMyLis
 router.post("/", authMiddleware, validateBody(createListSchema), createList);
 router.get("/:id", optionalAuth, getListById);
 router.patch("/:id", authMiddleware, validateBody(updateListSchema), updateList);
-// DELETE: el dueño borra la suya (física); sobre una ajena pública, el admin la oculta (lógica) y solo el
-// superadmin la borra con ?permanente=true. Las privadas ajenas no se moderan (403).
+// DELETE: el dueño borra la suya (física); sobre una ajena pública, admin y superadmin la ocultan (lógica) o la
+// borran con ?permanente=true. Las privadas ajenas no se moderan (403).
 router.delete("/:id", authMiddleware, validateQuery(deleteListQuerySchema), deleteList);
 router.patch("/:id/restaurar", authMiddleware, requireRole(...ADMIN_ROLES), restoreList);
 // Títulos de la lista.
