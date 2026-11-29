@@ -1,47 +1,28 @@
-// Layout general (DISENO §4). Se monta una sola vez; al navegar solo cambia lo que renderiza <Outlet />.
-// - Desktop (>= 768 px): barra superior fija con la marca, Inicio · Listas · Descubrir · ¿Qué veo hoy? · Comunidad,
-//   buscador (input desde 1024 px; entre 768 y 1024, ícono) y avatar con menú (o "Ingresar").
-// - Mobile: header con la marca, botón de buscar y avatar (Cerrar sesión y Admin tienen que seguir a mano),
-//   más una barra inferior fija con 6 íconos: Inicio · Buscar · Listas · Qué veo · Comunidad · Perfil.
+// Layout general (DISENO §4, DF34). Se monta una sola vez; al navegar solo cambia lo que renderiza <Outlet />.
+// - Desktop (>= 768 px): barra superior fija con la marca, Inicio · Catálogo · Listas (y desde 1024 px también
+//   Descubrir · ¿Qué veo hoy? · Comunidad), buscador (input desde 1280 px; antes, ícono), "Mis listas" (con
+//   sesión) y avatar con menú (o "Ingresar").
+// - Mobile: header con la marca, botón de buscar, "Mis listas" (solo ícono) y avatar, más una barra inferior fija
+//   con 5 íconos: Inicio · Catálogo · Buscar · Listas · Perfil. Descubrir, ¿Qué veo hoy? y Comunidad quedan en el
+//   menú del avatar (lib/nav.ts).
 // Las NavLink ponen aria-current="page" solas en la activa.
-import { useState, type ComponentType, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router";
 import { Footer } from "../components/Footer";
+import { MyListsButton } from "../components/MyListsButton";
 import { UserMenu } from "../components/UserMenu";
 import { buttonClasses } from "../components/ui/button-classes";
-import {
-  CompassIcon,
-  HomeIcon,
-  ListIcon,
-  SearchIcon,
-  SparklesIcon,
-  UserIcon,
-  UsersIcon,
-} from "../components/ui/icons";
+import { FilmIcon, HomeIcon, ListIcon, SearchIcon, UserIcon } from "../components/ui/icons";
 import { signOut, useSession } from "../lib/auth-client";
+import { PRIMARY_NAV, SECONDARY_NAV, type NavItem } from "../lib/nav";
 
-interface NavItem {
-  to: string;
-  label: string;
-  icon: ComponentType<{ className?: string }>;
-}
-
-// Inicio es el catálogo de títulos (/titulos). Descubrir, ¿Qué veo hoy? y Comunidad, por ahora, son "Próximamente".
-const TOP_ITEMS: NavItem[] = [
-  { to: "/titulos", label: "Inicio", icon: HomeIcon },
-  { to: "/listas", label: "Listas", icon: ListIcon },
-  { to: "/descubrir", label: "Descubrir", icon: CompassIcon },
-  { to: "/que-veo-hoy", label: "¿Qué veo hoy?", icon: SparklesIcon },
-  { to: "/comunidad", label: "Comunidad", icon: UsersIcon },
-];
-
-// Perfil sin sesión cae en ProtectedRoute: va a /login y después vuelve a /perfil.
+// Prioridad en 375 px (no entran más de 5 con texto). Perfil sin sesión cae en ProtectedRoute: va a /login y
+// después vuelve a /perfil.
 const BOTTOM_ITEMS: NavItem[] = [
-  { to: "/titulos", label: "Inicio", icon: HomeIcon },
+  { to: "/", label: "Inicio", icon: HomeIcon },
+  { to: "/titulos", label: "Catálogo", icon: FilmIcon },
   { to: "/buscar", label: "Buscar", icon: SearchIcon },
   { to: "/listas", label: "Listas", icon: ListIcon },
-  { to: "/que-veo-hoy", label: "Qué veo", icon: SparklesIcon },
-  { to: "/comunidad", label: "Comunidad", icon: UsersIcon },
   { to: "/perfil", label: "Perfil", icon: UserIcon },
 ];
 
@@ -106,16 +87,28 @@ export const Layout = () => {
             </span>
           </Link>
 
-          <nav aria-label="Principal" className="hidden items-center gap-1 md:flex">
-            {TOP_ITEMS.map(({ to, label }) => (
-              <NavLink key={to} to={to} className={topLinkClass}>
-                {label}
-              </NavLink>
-            ))}
+          <nav aria-label="Principal" className="hidden md:block">
+            <ul className="flex items-center gap-1">
+              {PRIMARY_NAV.map(({ to, label }) => (
+                <li key={to}>
+                  <NavLink to={to} end={to === "/"} className={topLinkClass}>
+                    {label}
+                  </NavLink>
+                </li>
+              ))}
+              {/* Entre 768 y 1024 px no entran: están en el menú del avatar. */}
+              {SECONDARY_NAV.map(({ to, label }) => (
+                <li key={to} className="hidden lg:block">
+                  <NavLink to={to} className={topLinkClass}>
+                    {label}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
           </nav>
 
           <div className="ml-auto flex items-center gap-2">
-            <form role="search" onSubmit={handleSearch} className="relative hidden lg:block">
+            <form role="search" onSubmit={handleSearch} className="relative hidden xl:block">
               <label htmlFor="header-search" className="sr-only">
                 Buscar películas y series
               </label>
@@ -126,19 +119,20 @@ export const Layout = () => {
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Buscar..."
-                className="w-56 rounded-lg border border-border bg-surface-2 py-2 pr-3 pl-9 text-sm xl:w-64"
+                className="w-64 rounded-lg border border-border bg-surface-2 py-2 pr-3 pl-9 text-sm"
               />
             </form>
 
             <Link
               to="/buscar"
               aria-label="Buscar"
-              className="rounded-lg p-2 text-muted transition hover:bg-surface-2 hover:text-text lg:hidden"
+              className="rounded-lg p-2 text-muted transition hover:bg-surface-2 hover:text-text xl:hidden"
             >
               <SearchIcon />
             </Link>
 
             {/* Mientras isPending no se muestra ni avatar ni "Ingresar": evita el parpadeo al recargar. */}
+            {user && <MyListsButton />}
             {user && <UserMenu user={user} onLogout={handleLogout} />}
             {!isPending && !user && (
               <Link to="/login" className={buttonClasses("primary", "sm")}>
@@ -164,10 +158,10 @@ export const Layout = () => {
         aria-label="Principal"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
       >
-        <ul className="grid grid-cols-6">
+        <ul className="grid grid-cols-5">
           {BOTTOM_ITEMS.map(({ to, label, icon: Icon }) => (
             <li key={to}>
-              <NavLink to={to} className={bottomLinkClass}>
+              <NavLink to={to} end={to === "/"} className={bottomLinkClass}>
                 <Icon className="size-6" />
                 {label}
               </NavLink>
