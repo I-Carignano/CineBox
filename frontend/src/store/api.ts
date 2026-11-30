@@ -5,7 +5,7 @@ import { createApi, type BaseQueryFn } from "@reduxjs/toolkit/query/react";
 import type { AxiosRequestConfig } from "axios";
 import { api as http, toApiError, type ApiError } from "../lib/api";
 import type { TitleType } from "../lib/titles";
-import type { AuthProviders } from "../types/auth";
+import type { AuthProviders, AvatarUser } from "../types/auth";
 import type {
   ListDetail,
   ListFilters,
@@ -58,6 +58,17 @@ export const cineboxApi = createApi({
     // Agrega email y contraseña a una cuenta social (POST /api/perfil/contrasena, 204 sin body).
     setPassword: build.mutation<void, { newPassword: string }>({
       query: (data) => ({ url: "/perfil/contrasena", method: "POST", data }),
+    }),
+    // Foto de perfil (F7, DF38): multipart con la imagen ya recortada en el campo "avatar". Devuelve el usuario
+    // con la URL nueva. Invalida reseñas y listas para que el avatar nuevo aparezca también ahí (el header y el
+    // perfil salen de useSession: el componente lo refresca).
+    uploadAvatar: build.mutation<AvatarUser, FormData>({
+      query: (data) => ({ url: "/perfil/avatar", method: "POST", data }),
+      invalidatesTags: ["Ratings", "Lists"],
+    }),
+    deleteAvatar: build.mutation<void, void>({
+      query: () => ({ url: "/perfil/avatar", method: "DELETE" }),
+      invalidatesTags: ["Ratings", "Lists"],
     }),
 
     // ---- Títulos (/api/titulos) ----
@@ -280,6 +291,8 @@ export const cineboxApi = createApi({
 export const {
   useGetAuthProvidersQuery,
   useSetPasswordMutation,
+  useUploadAvatarMutation,
+  useDeleteAvatarMutation,
   useGetTitlesQuery,
   useGetTitleByIdQuery,
   useCreateTitleMutation,
