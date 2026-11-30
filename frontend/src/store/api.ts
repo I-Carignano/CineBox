@@ -32,6 +32,7 @@ import type {
   TmdbSearchParams,
   TmdbSearchResult,
 } from "../types/title";
+import type { RevokeSummary, Session } from "../types/session";
 
 // Usa la misma instancia de axios (baseURL "/api"). El error se guarda como { status, message }: el mensaje
 // listo para mostrar (getErrorMessage lo entiende) y el status para casos como el 404 del detalle.
@@ -48,7 +49,7 @@ export const cineboxApi = createApi({
   reducerPath: "cineboxApi",
   baseQuery: axiosBaseQuery,
   // Las queries "proveen" el tag y las mutations lo "invalidan" -> RTK Query vuelve a pedir solo.
-  tagTypes: ["Titles", "TmdbSearch", "Ratings", "Lists"],
+  tagTypes: ["Titles", "TmdbSearch", "Ratings", "Lists", "Sessions"],
   endpoints: (build) => ({
     // Qué login social está habilitado (Google es opcional): decide si SocialLogin muestra su botón.
     getAuthProviders: build.query<AuthProviders, void>({
@@ -238,6 +239,41 @@ export const cineboxApi = createApi({
       query: (data) => ({ url: "/tmdb/importar", method: "POST", data }),
       invalidatesTags: ["Titles", "TmdbSearch"],
     }),
+
+    // ---- Sesiones (F6, DF37) ----
+    // Las propias (la actual primero). Cerrar una o todas invalida "Sessions" y la lista se vuelve a pedir.
+    getMySessions: build.query<Session[], void>({
+      query: () => ({ url: "/sesiones" }),
+      transformResponse: (response: { data: Session[] }) => response.data,
+      providesTags: ["Sessions"],
+    }),
+    // 400 si es la actual (para eso está "Cerrar sesión"), 404 si ya no existe.
+    revokeMySession: build.mutation<void, string>({
+      query: (id) => ({ url: `/sesiones/${id}`, method: "DELETE" }),
+      invalidatesTags: ["Sessions"],
+    }),
+    revokeMyOtherSessions: build.mutation<RevokeSummary, void>({
+      query: () => ({ url: "/sesiones/otras", method: "DELETE" }),
+      invalidatesTags: ["Sessions"],
+    }),
+    // Las de otro usuario (admin y superadmin; el admin solo sobre rol "user", DF17).
+    getUserSessions: build.query<Session[], string>({
+      query: (userId) => ({ url: `/sesiones/usuario/${userId}` }),
+      transformResponse: (response: { data: Session[] }) => response.data,
+      providesTags: ["Sessions"],
+    }),
+    revokeUserSession: build.mutation<void, { userId: string; sessionId: string }>({
+      query: ({ userId, sessionId }) => ({
+        url: `/sesiones/usuario/${userId}/${sessionId}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: ["Sessions"],
+    }),
+    // Todas las de ese usuario (si es uno mismo, menos la actual).
+    revokeAllUserSessions: build.mutation<RevokeSummary, string>({
+      query: (userId) => ({ url: `/sesiones/usuario/${userId}`, method: "DELETE" }),
+      invalidatesTags: ["Sessions"],
+    }),
   }),
 });
 
@@ -273,4 +309,10 @@ export const {
   useAddListItemMutation,
   useRemoveListItemMutation,
   useReorderListItemsMutation,
+  useGetMySessionsQuery,
+  useRevokeMySessionMutation,
+  useRevokeMyOtherSessionsMutation,
+  useGetUserSessionsQuery,
+  useRevokeUserSessionMutation,
+  useRevokeAllUserSessionsMutation,
 } = cineboxApi;

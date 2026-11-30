@@ -148,21 +148,21 @@ Lo que la auditoría encontró y no estaba explícito en el plan. Lo ya cubierto
 - **PRs:** `feat/f3-titulos-backend` (#9), `feat/f3-tmdb-import` (#10), `feat/f3-titulos-frontend` (#11). Producción con ~2.500 títulos de TMDB.
 - El promedio de la comunidad en el detalle llega con las calificaciones (F4).
 
-### F4 — Calificaciones ⏳ (modelo 2)
+### F4 — Calificaciones ✅ (modelo 2)
 - Backend `/api/calificaciones` con CRUD, validación, dueño, baja lógica/física y paginación.
 - Front: acciones en el detalle (La vi / Me gusta / puntaje / Para ver / reseña), con temporada opcional en series; reseñas públicas en el detalle; panel admin de moderación.
 - **PRs:** `feat/f4-calificaciones-backend`, `feat/f4-calificaciones-frontend`.
 
-### F5 — Listas ⏳ (modelo 3)
+### F5 — Listas ✅ (modelo 3)
 - Backend `/api/listas` con CRUD, dueño, visibilidad, baja lógica/física y paginación.
 - Front: crear/editar listas, agregar desde el detalle, ver listas públicas, panel admin.
 - **PRs:** `feat/f5-listas-backend`, `feat/f5-listas-frontend`.
 
-### F6 — Swagger y sesiones 🔄 (+2)
+### F6 — Swagger y sesiones ✅ (+2)
 - **Swagger 2.0** (`swagger: "2.0"`) servido en `/api/docs`, con **todos** los endpoints propios y los principales de auth.
 - Panel de **sesiones**: listar sesiones activas por usuario y revocar una o todas (`admin.listUserSessions`, `revokeUserSession(s)`), respetando las reglas de rol.
 - Sesiones por `/api/sesiones`, sin tokens (DF37): cada usuario ve y cierra las suyas; el admin, las de otro usuario en `/api/sesiones/usuario/:userId` (DF17). Usuario eliminado: DF36.
-- **PRs:** `feat/f6-swagger-sesiones-backend` (Swagger, `/api/sesiones` propias y de otros usuarios, DF36), `feat/f6-sesiones-frontend` (Mis sesiones en el perfil y panel de sesiones del admin).
+- **PRs:** `feat/f6-swagger-sesiones-backend` (Swagger, `/api/sesiones` propias y de otros usuarios, DF36), `feat/f6-sesiones-frontend` (Mis sesiones en el perfil, panel "Sesiones" en `/admin/usuarios` y link "Documentación de la API" en el footer).
 
 ### F7 — Imágenes en Cloudflare R2 ⏳ (+1)
 - Bucket R2, subida desde el backend o con URL prefirmada; en Mongo **solo la URL**.

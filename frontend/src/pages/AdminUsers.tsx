@@ -2,11 +2,17 @@
 //   superadmin: ve a todos y, sobre cualquiera menos sí mismo, cambia el rol, da de baja / reactiva y elimina.
 //   admin:      NO ve a los superadmin; sobre usuarios con rol "user" da de baja / reactiva, elimina y puede
 //               ascenderlos a "admin" (select con Usuario / Administrador). A los admin los ve pero sin acciones.
+// "Sesiones" (F6, DF17/DF37) abre un panel con las sesiones abiertas de ese usuario para cerrarlas: el superadmin
+// la ve en todos (también en sí mismo), el admin solo en los usuarios con rol "user". Ese panel sí usa nuestra
+// API (/api/sesiones/usuario/:userId, vía RTK Query en SessionManager).
 // Cada acción pide confirmación en un modal. Los datos salen de Better Auth (authClient.admin), no de nuestra
 // API, por eso no pasan por RTK Query. Los permisos los aplica el backend (control de acceso del plugin admin
 // + el hook lib/user-management-guard.ts): acá solo se ocultan los botones y opciones que darían 403.
 import { useEffect, useState } from "react";
 import { ConfirmDialog } from "../components/ConfirmDialog";
+import { Modal } from "../components/Modal";
+import { SessionManager } from "../components/SessionManager";
+import { Button } from "../components/ui/Button";
 import { Avatar } from "../components/ui/Avatar";
 import { authClient, useSession } from "../lib/auth-client";
 import { authErrorMessage } from "../lib/auth-errors";
@@ -53,6 +59,8 @@ export const AdminUsers = () => {
   const [pending, setPending] = useState<Pending | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  // Usuario cuyo panel de sesiones está abierto (null = ninguno).
+  const [sessionsOf, setSessionsOf] = useState<AdminUser | null>(null);
 
   useEffect(() => {
     if (!viewerRole) return;
@@ -89,6 +97,11 @@ export const AdminUsers = () => {
     if (user.id === session?.user.id) return false;
     return isSuperadmin || (viewerRole === "admin" && roleOf(user) === "user");
   };
+
+  // ¿Puedo ver y cerrar sus sesiones? (DF17) El superadmin, las de cualquiera (incluso las suyas); el admin, solo
+  // las de usuarios con rol "user". El backend aplica la misma regla (403 si no).
+  const canSeeSessions = (user: AdminUser): boolean =>
+    isSuperadmin || (viewerRole === "admin" && roleOf(user) === "user");
 
   // Roles que puedo asignar: el superadmin, cualquiera; el admin, solo ascender a "admin" (user -> admin).
   const assignableRoles: UserRole[] = isSuperadmin ? ROLES : ["user", "admin"];
@@ -238,6 +251,7 @@ export const AdminUsers = () => {
                   const busy = busyId === user.id;
                   const role = roleOf(user);
                   const canAct = canActOn(user);
+                  const showSessions = canSeeSessions(user);
                   return (
                     <tr key={user.id}>
                       <td className="px-3 py-2">
@@ -285,27 +299,41 @@ export const AdminUsers = () => {
                         {user.banned ? "De baja" : "Activo"}
                       </td>
                       <td className="px-3 py-2">
-                        {canAct ? (
-                          <div className="flex gap-2">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                user.banned ? applyUnban(user) : setPending({ kind: "ban", user })
-                              }
-                              disabled={busy}
-                              className="rounded border border-border px-2 py-1 hover:bg-surface-2 disabled:opacity-50"
-                            >
-                              {user.banned ? "Reactivar" : "Dar de baja"}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setPending({ kind: "remove", user })}
-                              disabled={busy}
-                              aria-label={`Eliminar a ${user.name}`}
-                              className="rounded border border-danger/60 px-2 py-1 text-red-400 hover:bg-danger/10 disabled:opacity-50"
-                            >
-                              Eliminar
-                            </button>
+                        {canAct || showSessions ? (
+                          <div className="flex flex-wrap gap-2">
+                            {showSessions && (
+                              <button
+                                type="button"
+                                onClick={() => setSessionsOf(user)}
+                                aria-label={`Sesiones de ${user.name}`}
+                                className="rounded border border-border px-2 py-1 hover:bg-surface-2"
+                              >
+                                Sesiones
+                              </button>
+                            )}
+                            {canAct && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    user.banned ? applyUnban(user) : setPending({ kind: "ban", user })
+                                  }
+                                  disabled={busy}
+                                  className="rounded border border-border px-2 py-1 hover:bg-surface-2 disabled:opacity-50"
+                                >
+                                  {user.banned ? "Reactivar" : "Dar de baja"}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setPending({ kind: "remove", user })}
+                                  disabled={busy}
+                                  aria-label={`Eliminar a ${user.name}`}
+                                  className="rounded border border-danger/60 px-2 py-1 text-red-400 hover:bg-danger/10 disabled:opacity-50"
+                                >
+                                  Eliminar
+                                </button>
+                              </>
+                            )}
                           </div>
                         ) : (
                           <span
@@ -327,6 +355,17 @@ export const AdminUsers = () => {
             </table>
           </div>
         </>
+      )}
+
+      {sessionsOf && (
+        <Modal title={`Sesiones de ${who(sessionsOf)}`} size="lg" onClose={() => setSessionsOf(null)}>
+          <SessionManager userId={sessionsOf.id} ownerLabel={who(sessionsOf)} />
+          <div className="mt-6 flex justify-end">
+            <Button variant="secondary" onClick={() => setSessionsOf(null)}>
+              Volver
+            </Button>
+          </div>
+        </Modal>
       )}
 
       {pending?.kind === "role" && (

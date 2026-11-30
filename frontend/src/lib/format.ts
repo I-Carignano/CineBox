@@ -28,3 +28,22 @@ export const formatDuration = (minutes: number): string => {
   if (hours === 0) return `${rest} min`;
   return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
 };
+
+// Tiempo relativo en castellano: "hace 5 minutos", "ayer", "hace 3 días". Con menos de un minuto, "recién".
+const RELATIVE_UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
+  ["year", 365 * 24 * 60 * 60],
+  ["month", 30 * 24 * 60 * 60],
+  ["week", 7 * 24 * 60 * 60],
+  ["day", 24 * 60 * 60],
+  ["hour", 60 * 60],
+  ["minute", 60],
+];
+const relativeFormat = new Intl.RelativeTimeFormat("es", { numeric: "auto" });
+
+export const formatRelative = (iso: string, now: number = Date.now()): string => {
+  const seconds = Math.round((new Date(iso).getTime() - now) / 1000);
+  for (const [unit, size] of RELATIVE_UNITS) {
+    if (Math.abs(seconds) >= size) return relativeFormat.format(Math.trunc(seconds / size), unit);
+  }
+  return "recién";
+};

@@ -2,6 +2,7 @@
 // Datos en modo lectura: el lápiz de "Usuario" y el de "Nombre" abren un modal para editarlos. Email y rol
 // son solo lectura. Abajo, las cuentas vinculadas. También muestra el aviso "sin permisos" (si lo mandaron
 // desde /admin) y los errores de vinculación (Better Auth vuelve acá con ?error=<código>).
+// Después, "Mis sesiones" (F6): los dispositivos con sesión abierta, para cerrar los que no reconoce.
 // Abajo de todo, "Mi actividad" (F4): lo que vio, le gustó, quiere ver y sus reseñas.
 import { useState } from "react";
 import { useLocation } from "react-router";
@@ -9,6 +10,7 @@ import { LinkedAccounts } from "../components/LinkedAccounts";
 import { MyActivity } from "../components/MyActivity";
 import { PencilButton } from "../components/PencilButton";
 import { ProfileEditModal } from "../components/ProfileEditModal";
+import { SessionManager } from "../components/SessionManager";
 import { Avatar } from "../components/ui/Avatar";
 import { useSession } from "../lib/auth-client";
 import { getFirstAndLastName } from "../lib/names";
@@ -77,6 +79,21 @@ export const Profile = () => {
 
         <LinkedAccounts />
       </div>
+
+      <section
+        aria-labelledby="mis-sesiones"
+        className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-4 shadow-sm sm:p-6"
+      >
+        <div>
+          <h2 id="mis-sesiones" className="text-xl font-semibold">
+            Mis sesiones
+          </h2>
+          <p className="mt-1 text-sm text-muted">
+            Los dispositivos donde tenés CineBox abierto. Si no reconocés alguno, cerralo.
+          </p>
+        </div>
+        <SessionManager />
+      </section>
 
       <MyActivity userId={user.id} />
 

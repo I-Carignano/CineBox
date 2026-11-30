@@ -1,6 +1,6 @@
 # ESTADO — CineBox (TP Final)
 
-_Actualizado: 28/11/2026_
+_Actualizado: 29/11/2026_
 
 > **CineBox** es el nombre nuevo de Cinema 24 (DF28). Las URLs de Render no cambian.
 
@@ -13,8 +13,11 @@ _Actualizado: 28/11/2026_
 | F1 · Obligatorios sobre lo existente | ✅ PRs #2 a #5 mergeados (26/11): permisos solo admin, logout a inicio, mensajes de login, baja lógica y física con panel y modales. En prod, la "h" y la basura de users borradas con baja física (DF26) |
 | F2 · Marca, paleta, layout y login con pestañas | ✅ PRs #6 a #8 mergeados (27/11): marca CineBox y tema negro y dorado, layout responsive con barra inferior en mobile y componentes base, login y registro en una tarjeta con pestañas |
 | F3 · Títulos con TMDB | ✅ PRs mergeados (28/11): #9 backend de `Title` (`/api/titulos`), #10 import y vinculación con TMDB, #11 frontend (catálogo, detalle, búsqueda y panel). Producción con ~2.500 títulos de TMDB en es-MX (DF29). Las 31 películas del TP2 se migraron solo en dev (DF30) |
-| F4 · Calificaciones | ⏳ Siguiente |
-| F5–F13 | ⏳ (F9 nueva: Home estilo Glynbox, DF31; las siguientes se corrieron un número) |
+| F4 · Calificaciones | ✅ PRs #13 y #14 mergeados (backend `/api/calificaciones` y frontend: acciones en el detalle, reseñas, Mi actividad y moderación), más datos extra de TMDB (#15, #16) |
+| F5 · Listas | ✅ PRs #17 y #18 mergeados (backend `/api/listas` y frontend: listas de la comunidad, detalle, agregar desde el título y moderación), más navegación y "Mis listas" (#19, DF34) y ajustes de listas públicas (#20, #21, DF35) |
+| F6 · Swagger y sesiones | ✅ PR #22 (backend: Swagger 2.0 en `/api/docs`, `/api/sesiones` propias y de otros usuarios sin tokens, DF36/DF37) y PR `feat/f6-sesiones-frontend` (Mis sesiones en el perfil, panel "Sesiones" en `/admin/usuarios` según DF17, link "Documentación de la API" en el footer) |
+| F7 · Imágenes en Cloudflare R2 | ⏳ Siguiente |
+| F8–F13 | ⏳ (F9 nueva: Home estilo Glynbox, DF31; las siguientes se corrieron un número) |
 
 ### Plan de F2 (orden de PRs) ✅
 
@@ -88,4 +91,5 @@ Agente de la clase (clase 14, la 15 todavía no salió): `langchain ^1.6.3`, `@l
 
 ## Próximo paso
 
-1. F4 · Calificaciones: PR 1 `feat/f4-calificaciones-backend`, después `feat/f4-calificaciones-frontend`.
+1. F7 · Imágenes en Cloudflare R2 (foto de perfil y póster/backdrop de títulos manuales). Antes: crear el bucket y las claves de R2 (ver la tabla de tareas).
+2. Pendiente de F6 en producción: correr el seed y el resync de TMDB contra prod, y revisar si `ipAddress` de las sesiones llega o queda vacía detrás de Render.
