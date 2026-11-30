@@ -4,7 +4,7 @@
 // Es decorativo (alt=""): el nombre lo dice siempre el texto de al lado o un sr-only de quien lo usa.
 import { useState } from "react";
 
-type AvatarSize = "sm" | "md" | "lg";
+type AvatarSize = "sm" | "md" | "lg" | "xl";
 
 interface AvatarProps {
   name?: string | null;
@@ -18,6 +18,7 @@ const SIZES: Record<AvatarSize, string> = {
   sm: "size-8 text-sm",
   md: "size-9 text-base",
   lg: "size-16 text-2xl",
+  xl: "size-24 text-4xl", // la foto editable del perfil (F7)
 };
 
 // Primera letra en mayúscula ("ana" -> "A"). Array.from no parte un emoji o una letra compuesta al medio.
