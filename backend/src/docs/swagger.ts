@@ -45,6 +45,8 @@ interface Operation {
   parameters?: SwaggerSchema[];
   responses: Record<string, SwaggerSchema>;
   deprecated?: boolean;
+  // Solo si no es JSON (ej.: la subida de la foto, multipart/form-data).
+  consumes?: string[];
 }
 
 const AUTH_NOTE: Record<Auth, string> = {
@@ -53,10 +55,11 @@ const AUTH_NOTE: Record<Auth, string> = {
   required: "**Requiere sesión** (cookie de Better Auth): sin ella, 401.",
 };
 
-function op({ tag, summary, description, auth = "none", parameters = [], responses, deprecated }: Operation): SwaggerSchema {
+function op({ tag, summary, description, auth = "none", parameters = [], responses, deprecated, consumes }: Operation): SwaggerSchema {
   return {
     tags: [tag],
     summary,
+    ...(consumes ? { consumes } : {}),
     description: [AUTH_NOTE[auth], description].filter(Boolean).join("\n\n"),
     parameters,
     responses,
@@ -101,6 +104,7 @@ const ERROR_DEFAULTS: Record<number, [string, string]> = {
   401: ["Sin sesión", "Sesión requerida"],
   403: ["Sin permisos para esta acción (rol)", "No tenés permisos para realizar esta acción"],
   404: ["No existe, o quien pide no lo puede ver", "No encontrado"],
+  503: ["R2 no está configurado (faltan sus variables de entorno)", "La subida de imágenes no está disponible en este momento"],
 };
 
 const errorExample = (message: string): SwaggerSchema => ({
@@ -609,6 +613,35 @@ const miscPaths = {
       },
     }),
   },
+  "/api/perfil/avatar": {
+    post: op({
+      tag: "Perfil",
+      summary: "Subir o cambiar mi foto de perfil",
+      description:
+        "F7, DF38. `multipart/form-data` con la imagen en el campo `avatar`: JPG, PNG o WEBP (se verifica por el contenido, no solo por la extensión), de hasta 2 MB. " +
+        "Se sube a Cloudflare R2 con la clave `avatars/<userId>/<uuid>.<ext>` y en la base se guarda **solo la URL pública** (`user.image`). " +
+        "Si la foto anterior era nuestra, se borra de R2; una de Google o GitHub no se toca.",
+      auth: "required",
+      consumes: ["multipart/form-data"],
+      parameters: [{ name: "avatar", in: "formData", type: "file", required: true, description: "La imagen (JPG, PNG o WEBP, máx. 2 MB)" }],
+      responses: {
+        200: ok("Foto guardada: el usuario con la URL nueva en `image`", ref("User")),
+        ...otherErrors(
+          [400, "Falta el archivo, pesa más de 2 MB, no es JPG / PNG / WEBP o el multipart no es válido", "La imagen no puede pesar más de 2 MB"],
+          401,
+          503
+        ),
+      },
+    }),
+    delete: op({
+      tag: "Perfil",
+      summary: "Quitar mi foto de perfil",
+      description:
+        "Deja `user.image` en null (el front vuelve a mostrar la inicial, DF33). Si la foto era nuestra, se borra de R2; una de Google o GitHub solo se desvincula. Sin foto, 204 igual.",
+      auth: "required",
+      responses: { 204: ok("Foto quitada"), ...otherErrors(401) },
+    }),
+  },
   "/api/config": {
     get: op({
       tag: "Sistema",
@@ -847,12 +880,13 @@ const authPaths = {
     post: op({
       tag: "Autenticación",
       summary: "Editar mi perfil",
+      description: "La foto (`image`) no se cambia por acá: 400 `USE_AVATAR_API`, se usa `/api/perfil/avatar` (DF38).",
       auth: "required",
-      parameters: [body(obj({ name: s(), username: s(), firstName: s(), lastName: s(), image: s() }))],
+      parameters: [body(obj({ name: s(), username: s(), firstName: s(), lastName: s() }))],
       responses: {
         200: ok("Actualizado", obj({ status: { type: "boolean" } })),
         ...authErrors(
-          [400, "Datos inválidos o username repetido", "USERNAME_IS_ALREADY_TAKEN", "Username is already taken. Please try another."],
+          [400, "Datos inválidos, username repetido o se mandó `image` (`USE_AVATAR_API`)", "USERNAME_IS_ALREADY_TAKEN", "Username is already taken. Please try another."],
           NO_SESSION
         ),
       },

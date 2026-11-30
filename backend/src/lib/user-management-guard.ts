@@ -7,6 +7,9 @@
 // responde 401 o 400 por su cuenta.
 // Además (F6, DF37) BLOQUEA para todos (403) los endpoints de Better Auth que listan sesiones con su token o las
 // cierran por token: las sesiones se ven y se cierran solo por /api/sesiones, que nunca devuelve tokens.
+// Y (F7, DF38) no deja cambiar la foto (`image`) por update-user ni admin/update-user (400): la foto se sube o se
+// quita solo por /api/perfil/avatar, así user.image es siempre una URL nuestra de R2, la de Google/GitHub o null
+// (nadie puede poner una URL cualquiera que después vean los demás).
 import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 
 const BLOCKED_SESSION_PATHS = [
@@ -30,6 +33,16 @@ export const userManagementGuard = createAuthMiddleware(async (ctx) => {
       message: "Las sesiones se gestionan desde /api/sesiones",
     });
   }
+  const changesImage =
+    (ctx.path === "/update-user" && ctx.body && "image" in ctx.body) ||
+    (ctx.path === "/admin/update-user" && ctx.body?.data && typeof ctx.body.data === "object" && "image" in ctx.body.data);
+  if (changesImage) {
+    throw APIError.from("BAD_REQUEST", {
+      code: "USE_AVATAR_API",
+      message: "La foto de perfil se cambia desde /api/perfil/avatar",
+    });
+  }
+
   if (!MANAGEMENT_PATHS.includes(ctx.path)) return;
 
   const session = await getSessionFromCtx(ctx);

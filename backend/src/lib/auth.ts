@@ -8,6 +8,7 @@ import { MongoClient } from "mongodb";
 import { ac, roles } from "./permissions.js";
 import { userManagementGuard } from "./user-management-guard.js";
 import { deletePrivateListsOf } from "../services/lists.service.js";
+import { deleteAvatarsOf } from "../services/avatar.service.js";
 
 function requireEnv(name: string): string {
   const value = process.env[name];
@@ -84,9 +85,9 @@ export const auth = betterAuth({
   },
   // Reglas sobre el usuario objetivo en la gestión de usuarios (el admin solo toca "user", nadie cambia su rol).
   hooks: { before: userManagementGuard },
-  // Usuario eliminado (DF36): Better Auth ya borra sus sesiones y cuentas; acá se borran sus listas privadas.
-  // Sus calificaciones y listas públicas quedan, con el autor como "Usuario eliminado". Si la limpieza falla, el
-  // usuario igual queda eliminado: el error va al log.
+  // Usuario eliminado (DF36): Better Auth ya borra sus sesiones y cuentas; acá se borran sus listas privadas y
+  // (F7, DF38) sus fotos de perfil en R2. Sus calificaciones y listas públicas quedan, con el autor como "Usuario
+  // eliminado". Si una limpieza falla, el usuario igual queda eliminado: el error va al log.
   databaseHooks: {
     user: {
       delete: {
@@ -95,6 +96,11 @@ export const auth = betterAuth({
             await deletePrivateListsOf(user.id);
           } catch (error) {
             console.error("[auth] no se pudieron borrar las listas privadas del usuario eliminado:", error);
+          }
+          try {
+            await deleteAvatarsOf(user.id);
+          } catch (error) {
+            console.error("[auth] no se pudieron borrar de R2 las fotos del usuario eliminado:", error);
           }
         },
       },

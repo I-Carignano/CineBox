@@ -54,6 +54,12 @@ Los valores se completan en el panel; acá solo van los nombres.
 | `GITHUB_CLIENT_SECRET` | Ídem |
 | `GOOGLE_CLIENT_ID` | De la credencial de Google (opcional: sin esta y la siguiente, el botón de Google no aparece) |
 | `GOOGLE_CLIENT_SECRET` | Ídem |
+| `TMDB_TOKEN` | API Read Access Token de TMDB (catálogo, F3) |
+| `R2_ACCOUNT_ID` | Cloudflare R2 (F7): Account ID. Las 5 `R2_*` se explican en el README ("Cómo configurar Cloudflare R2"); si falta alguna, subir una foto responde 503 y el resto anda |
+| `R2_ACCESS_KEY_ID` | Del API token de R2 (Object Read & Write, solo ese bucket) |
+| `R2_SECRET_ACCESS_KEY` | Ídem |
+| `R2_BUCKET` | Nombre del bucket |
+| `R2_PUBLIC_URL` | URL pública del bucket (`https://pub-….r2.dev`), sin `/` al final |
 
 `PORT` no se carga: lo pone Render. Las `SEED_*` **no** van en Render: el seed se corre desde tu máquina (sección 4).
 

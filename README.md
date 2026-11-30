@@ -122,7 +122,7 @@ Los tres modelos tienen **baja lógica** (`active` + `deletedAt`: se oculta de l
 
 | Capa | Tecnología |
 |---|---|
-| Backend | Node 22, Express 5, TypeScript, Mongoose 9, Zod 4 |
+| Backend | Node 22, Express 5, TypeScript, Mongoose 9, Zod 4; Cloudflare R2 con `@aws-sdk/client-s3` y multer (fotos de perfil) |
 | Autenticación | Better Auth 1.7: email y contraseña, GitHub y Google; plugins `admin` y `username` |
 | Base de datos | MongoDB Atlas |
 | Frontend | React 19, Vite 8, TypeScript, React Router 7, React Hook Form + Zod 4, Redux Toolkit (RTK Query) + axios, Tailwind CSS 4 |
@@ -206,6 +206,18 @@ Van en `backend/.env`, a partir de `backend/.env.example`. El archivo `.env` **n
 | `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` | Usuario admin que crea `npm run seed` | Los elegís vos |
 | `SEED_USER_EMAIL` / `SEED_USER_PASSWORD` | Usuario común que crea el seed | Los elegís vos |
 | `SEED_SUPERADMIN_EMAIL` / `SEED_SUPERADMIN_PASSWORD` | Superadmin que crea el seed | Los elegís vos |
+| `R2_ACCOUNT_ID` | Cuenta de Cloudflare (arma el endpoint `https://<id>.r2.cloudflarestorage.com`) | Cloudflare → *R2* → *Overview*: "Account ID" |
+| `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` | Claves del token de R2 (solo backend, nunca se loguean) | Cloudflare → *R2* → *Manage R2 API Tokens* → *Create API token* (ver abajo) |
+| `R2_BUCKET` | Bucket donde se guardan las fotos | El nombre del bucket que creaste |
+| `R2_PUBLIC_URL` | URL pública del bucket, sin `/` al final: es la que se guarda en la base | Bucket → *Settings* → *Public access* → *R2.dev subdomain* (o un dominio propio) |
+
+**Cómo configurar Cloudflare R2** (fotos de perfil, F7). Sin estas variables la app anda igual, pero subir una foto responde 503.
+
+1. Cloudflare → *R2 Object Storage* → *Create bucket* (por ejemplo, `cinebox-imagenes`). Ese nombre va en `R2_BUCKET`.
+2. En el bucket → *Settings* → *Public access* → habilitar el *R2.dev subdomain*. La URL que muestra (`https://pub-….r2.dev`) va en `R2_PUBLIC_URL`.
+3. *R2* → *Manage R2 API Tokens* → *Create API token*: permiso **Object Read & Write**, aplicado **solo a ese bucket**. Copiar *Access Key ID* y *Secret Access Key* (el secret se ve una sola vez) a `R2_ACCESS_KEY_ID` y `R2_SECRET_ACCESS_KEY`.
+4. El *Account ID* (en la página de R2) va en `R2_ACCOUNT_ID`.
+5. Las mismas 5 variables se cargan en Render (Web Service del backend → *Environment*). Al arrancar, si falta alguna, el log dice cuál (solo el nombre).
 
 ## 4. Usuarios de prueba (producción)
 
@@ -297,6 +309,8 @@ Base: `/api`. Respuestas de error con el formato `{ success: false, error: { mes
 | DELETE | `/api/sesiones/usuario/:userId` | admin, superadmin | 200 `{ revoked }`: cierra todas las de ese usuario; 401; 403; 404 |
 | GET | `/api/docs` | Público | Swagger UI (la especificación en `/api/docs/swagger.json`) |
 | POST | `/api/perfil/contrasena` | Logueado | 204: agrega email y contraseña a una cuenta de GitHub o Google |
+| POST | `/api/perfil/avatar` | Logueado | 200 con el usuario: sube la foto de perfil a Cloudflare R2 (`multipart/form-data`, campo `avatar`, JPG / PNG / WEBP de hasta 2 MB) y guarda solo su URL; borra la anterior si era nuestra; 400 si el archivo no sirve; 401; 503 si R2 no está configurado |
+| DELETE | `/api/perfil/avatar` | Logueado | 204: quita la foto (vuelve la inicial) y la borra de R2 si era nuestra; una de Google o GitHub solo se desvincula; 401 |
 | GET | `/api/config` | Público | `{ googleEnabled }` |
 | GET | `/health` | Público | Estado del servidor (fuera de `/api`) |
 | * | `/api/auth/*` | Better Auth | Registro, login, logout, sesión, OAuth y `admin/*` (usuarios y roles). Los de sesiones de Better Auth (`list-sessions`, `admin/list-user-sessions`, `admin/revoke-user-session(s)`) están bloqueados (403): las sesiones van por `/api/sesiones`, que nunca devuelve tokens |
@@ -320,7 +334,7 @@ Para probar con "Try it out" los endpoints con candado, abrí Swagger desde la U
 
 ## 7. Funcionalidades
 
-- **Opcionales de la consigna ya implementados:** login con Google (y GitHub), paginación en backend y frontend, panel de usuarios con cambio de roles (`/admin/usuarios`) **API documentada con Swagger 2.0** (`/api/docs`, también desde el link "Documentación de la API" del footer) y **gestión de sesiones**: cada usuario ve y cierra las suyas en el perfil, y el admin las de otros desde `/admin/usuarios`.
+- **Opcionales de la consigna ya implementados:** login con Google (y GitHub), paginación en backend y frontend, panel de usuarios con cambio de roles (`/admin/usuarios`) **imágenes en almacenamiento externo** (foto de perfil en Cloudflare R2, guardando en la base solo la URL; la pantalla llega en el PR de frontend de F7), **API documentada con Swagger 2.0** (`/api/docs`, también desde el link "Documentación de la API" del footer) y **gestión de sesiones**: cada usuario ve y cierra las suyas en el perfil, y el admin las de otros desde `/admin/usuarios`.
 - **Autenticación:** registro y login con validaciones y mensajes de error visibles; logout con vuelta al inicio; las rutas privadas sin sesión redirigen al login y, después de entrar, vuelven a donde se iba.
 - **Perfil:** nombre de usuario único, nombre y apellido editables, cuentas de GitHub y Google vinculables, y contraseña agregable a una cuenta social.
 - **Catálogo** (`/titulos`): películas y series para calificar, con carrusel de destacados, pestañas Todo / Películas / Series, filtro por género, orden y paginación.
