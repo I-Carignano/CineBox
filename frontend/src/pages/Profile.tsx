@@ -1,4 +1,5 @@
 // Ruta privada "/perfil": cualquier usuario logueado (ProtectedRoute garantiza que hay sesión).
+// Arriba, la foto (F7, DF38): botón de cámara para subirla o cambiarla y "Quitar foto" (AvatarUploader).
 // Datos en modo lectura: el lápiz de "Usuario" y el de "Nombre" abren un modal para editarlos. Email y rol
 // son solo lectura. Abajo, las cuentas vinculadas. También muestra el aviso "sin permisos" (si lo mandaron
 // desde /admin) y los errores de vinculación (Better Auth vuelve acá con ?error=<código>).
@@ -6,12 +7,12 @@
 // Abajo de todo, "Mi actividad" (F4): lo que vio, le gustó, quiere ver y sus reseñas.
 import { useState } from "react";
 import { useLocation } from "react-router";
+import { AvatarUploader } from "../components/AvatarUploader";
 import { LinkedAccounts } from "../components/LinkedAccounts";
 import { MyActivity } from "../components/MyActivity";
 import { PencilButton } from "../components/PencilButton";
 import { ProfileEditModal } from "../components/ProfileEditModal";
 import { SessionManager } from "../components/SessionManager";
-import { Avatar } from "../components/ui/Avatar";
 import { useSession } from "../lib/auth-client";
 import { getFirstAndLastName } from "../lib/names";
 import { roleLabel } from "../lib/roles";
@@ -48,10 +49,9 @@ export const Profile = () => {
 
       <div className="flex flex-col gap-6 rounded-xl border border-border bg-surface p-6 shadow-sm">
         <div>
-          <div className="flex items-center gap-4">
-            <Avatar name={user.name} email={user.email} image={user.image} size="lg" />
+          <AvatarUploader name={user.name} email={user.email} image={user.image}>
             <h2 className="text-xl font-semibold">Mi perfil</h2>
-          </div>
+          </AvatarUploader>
           <dl className="mt-3 grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2 text-sm">
             <dt className="text-muted">Usuario</dt>
             <dd className="flex items-center gap-1">
