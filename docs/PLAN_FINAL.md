@@ -170,7 +170,9 @@ Lo que la auditoría encontró y no estaba explícito en el plan. Lo ya cubierto
 - **Foto de perfil subible** (DF32): subir, cambiar y quitar la foto desde el perfil; la URL va al `image` del usuario de Better Auth. El `Avatar` (DF33) ya muestra la foto si existe y cae a la inicial si no carga.
 - **Perfil estilo Glynbox** (DF32): encabezado con la foto grande, nombre, @usuario y datos del perfil, sobre el que F11 suma contadores, nivel y pestañas.
 - Backend (DF38): `POST` / `DELETE /api/perfil/avatar` (multer en memoria, JPG / PNG / WEBP hasta 2 MB verificados por bytes, clave `avatars/<userId>/<uuid>.<ext>`), borrado de la foto anterior si es nuestra y de todas al eliminar al usuario; `image` bloqueado en `update-user`.
-- **PRs:** `feat/f7-avatar-r2-backend` (foto de perfil en R2, DF38), `feat/f7-avatar-r2-frontend` (subir, cambiar y quitar la foto en el perfil). Póster/backdrop de títulos manuales y perfil estilo Glynbox: en un PR siguiente.
+- ✅ Foto de perfil (DF38): PR #24 backend y PR de frontend mergeados.
+- ⏳ Póster/backdrop de títulos manuales y perfil estilo Glynbox.
+- **PRs:** `feat/f7-avatar-r2-backend` (foto de perfil en R2, DF38), `feat/f7-avatar-r2-frontend` (subir, cambiar y quitar la foto en el perfil, con recorte a 512×512 en el navegador). Póster/backdrop de títulos manuales y perfil estilo Glynbox: en un PR siguiente.
 
 ### F8 — Agente LLM ⏳ (+1)
 - Seguir el patrón del agente de las **clases 14–15** del repo del profe (`../mdw-2026-ref`), con LangChain. Modelo: **Groq (como la clase 14)**, `ChatGroq` con `openai/gpt-oss-20b` (API key gratis en console.groq.com; ver DF20).
