@@ -1,6 +1,6 @@
 # ESTADO — CineBox (TP Final)
 
-_Actualizado: 29/11/2026_
+_Actualizado: 30/11/2026_
 
 > **CineBox** es el nombre nuevo de Cinema 24 (DF28). Las URLs de Render no cambian.
 
@@ -16,7 +16,7 @@ _Actualizado: 29/11/2026_
 | F4 · Calificaciones | ✅ PRs #13 y #14 mergeados (backend `/api/calificaciones` y frontend: acciones en el detalle, reseñas, Mi actividad y moderación), más datos extra de TMDB (#15, #16) |
 | F5 · Listas | ✅ PRs #17 y #18 mergeados (backend `/api/listas` y frontend: listas de la comunidad, detalle, agregar desde el título y moderación), más navegación y "Mis listas" (#19, DF34) y ajustes de listas públicas (#20, #21, DF35) |
 | F6 · Swagger y sesiones | ✅ PR #22 (backend: Swagger 2.0 en `/api/docs`, `/api/sesiones` propias y de otros usuarios sin tokens, DF36/DF37) y PR `feat/f6-sesiones-frontend` (Mis sesiones en el perfil, panel "Sesiones" en `/admin/usuarios` según DF17, link "Documentación de la API" en el footer) |
-| F7 · Imágenes en Cloudflare R2 | ⏳ Siguiente |
+| F7 · Imágenes en Cloudflare R2 | 🔄 Foto de perfil completa (DF38): PR #24 (backend: `POST`/`DELETE /api/perfil/avatar`, R2, borrado al eliminar al usuario) y PR `feat/f7-avatar-r2-frontend` (cámara en el perfil, recorte a 512×512 en el navegador que borra EXIF/GPS, "Quitar foto"). Falta: póster/backdrop de títulos manuales y perfil estilo Glynbox |
 | F8–F13 | ⏳ (F9 nueva: Home estilo Glynbox, DF31; las siguientes se corrieron un número) |
 
 ### Plan de F2 (orden de PRs) ✅
@@ -69,7 +69,7 @@ Agente de la clase (clase 14, la 15 todavía no salió): `langchain ^1.6.3`, `@l
 | Ruleset "main protegida" | Todo por PR | ✅ verificado (GH013); sigue igual tras el rename |
 | cron-job.org | Ping a `/health` cada 10 min | ✅ `CineBox keep-alive` (verificar historial en 200) |
 | TMDB (API Read Access Token) | Catálogo | ✅ (token en `.env` local y en Render) |
-| Cloudflare R2 | Imágenes | ⏳ F7 |
+| Cloudflare R2 | Imágenes | ✅ bucket, token y las 5 `R2_*` en `.env` local y en Render |
 | **Groq** (API key, gratis) | Agente, como la clase 14 | ⏳ F8 |
 
 ## Tareas fuera del código (pendientes, con la fase en que tocan)
@@ -80,7 +80,7 @@ Agente de la clase (clase 14, la 15 todavía no salió): `langchain ^1.6.3`, `@l
 | Render conectado al repo nuevo | Después del rename | En cada servicio → Settings → Build & Deploy → Repository debe decir `I-Carignano/CineBox`; si da error, Connect/Edit y elegir `CineBox` (rama `main`) |
 | Cron job keep-alive | **Ya** | cron-job.org → Create cronjob (o editar el existente) → Title `CineBox keep-alive`, URL `https://tp2-peliculas-api.onrender.com/health`, cada 10 min → guardar y ver 200 en el historial |
 | Fecha de la mesa y formato de la defensa | **Apenas la tengas** | Completar abajo; la entrega es por mail una semana antes |
-| Cloudflare R2 (bucket + claves) | **F7** | dash.cloudflare.com → R2 → bucket → API token → `.env` y Render |
+| Cloudflare R2 (bucket + claves) | ✅ Hecho (F7) | Bucket, token y las 5 `R2_*` cargadas en `.env` local y en Render |
 | Groq (API key) | **F8** | console.groq.com → API Keys → `.env` y Render |
 | Sacar contraseñas de prueba del README | **F13** | Que queden solo en el mail de entrega |
 
@@ -91,5 +91,5 @@ Agente de la clase (clase 14, la 15 todavía no salió): `langchain ^1.6.3`, `@l
 
 ## Próximo paso
 
-1. F7 · Imágenes en Cloudflare R2 (foto de perfil y póster/backdrop de títulos manuales). Antes: crear el bucket y las claves de R2 (ver la tabla de tareas).
+1. F7 · Resto: póster/backdrop de títulos cargados a mano (subida a R2 desde el formulario del admin) y perfil estilo Glynbox (DF32).
 2. Pendiente de F6 en producción: correr el seed y el resync de TMDB contra prod, y revisar si `ipAddress` de las sesiones llega o queda vacía detrás de Render.
