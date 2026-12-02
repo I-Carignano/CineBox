@@ -7,9 +7,9 @@ import { fromNodeHeaders } from "better-auth/node";
 import { auth } from "../lib/auth.js";
 import { sendError } from "../lib/http-errors.js";
 import { r2Enabled } from "../lib/r2.js";
-import { AVATAR_TYPE_MESSAGE } from "../middlewares/upload.js";
+import { detectImageType, IMAGE_TYPE_MESSAGE } from "../lib/image.js";
 import { SetPasswordInput } from "../schemas/profile.schema.js";
-import { deleteAvatarObject, detectImageType, ownAvatarKey, uploadAvatar } from "../services/avatar.service.js";
+import { deleteAvatarObject, ownAvatarKey, uploadAvatar } from "../services/avatar.service.js";
 
 // POST /api/perfil/contrasena: authMiddleware ya garantiza la sesión y validateBody el formato.
 export async function setPassword(req: Request<{}, {}, SetPasswordInput>, res: Response): Promise<void> {
@@ -85,7 +85,7 @@ export async function uploadMyAvatar(req: Request, res: Response): Promise<void>
   }
   const type = detectImageType(file.buffer);
   if (!type) {
-    sendError(res, 400, AVATAR_TYPE_MESSAGE);
+    sendError(res, 400, IMAGE_TYPE_MESSAGE);
     return;
   }
 
