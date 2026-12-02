@@ -88,7 +88,7 @@ Los números corresponden a `referencias/glynbox/NN.jpeg` del proyecto de Claude
 | Modo deslizar | 22 | Póster grande con La vi / Me gusta / ★ / Para ver | Agregar "Pasar" explícito y una ayuda corta sobre para qué sirve |
 | Buscar | 11 | Pestañas Todo / Películas / Series / Personas | Resultados locales + TMDB bajo demanda |
 | Comunidad | 09, 10, 15 | Feed, Descubrir usuarios, Rankings | Que cargue: estados vacíos útiles |
-| Perfil | 12, 13, 14, 20, 21 | Avatar, nivel con barra, contadores, pestañas, actividad reciente, menú (editar, ajustes, compartir, cerrar sesión) | **Sin favoritas fijadas ni redes sociales** (DF41) |
+| Perfil | 12, 13, 14, 20, 21 | Avatar, nivel con barra, contadores, pestañas, actividad reciente, menú (editar perfil, mis sesiones, mis listas, cerrar sesión) | **Sin favoritas fijadas ni redes sociales**, sin "Ajustes" ni "Compartir" (DF41, DF42) |
 | Ya vi / Para ver / Me gusta | 16, 17, 18, 19 | Grilla con puntaje y "Ver como carrusel" | Filtros por tipo y orden |
 | Estadísticas | 23, 24 | Vistas por mes, gustos, extremos, nivel | Que **sí** calcule género, década, director, actor y horas |
 
