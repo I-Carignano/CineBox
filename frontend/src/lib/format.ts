@@ -17,6 +17,10 @@ export const formatDate = (iso: string): string =>
 export const formatDateShort = (iso: string): string =>
   new Date(iso).toLocaleDateString(LOCALE, { timeZone: "UTC", day: "2-digit", month: "2-digit", year: "numeric" });
 
+// "noviembre de 2026": desde cuándo es miembro. Es un momento real (no una fecha de calendario): va en la hora local.
+export const formatMonthYear = (iso: string): string =>
+  new Date(iso).toLocaleDateString(LOCALE, { month: "long", year: "numeric" });
+
 export const formatYear = (iso: string): number => new Date(iso).getUTCFullYear();
 
 // Fecha y hora de un momento real (ej.: deletedAt), en la hora local de quien mira, de 24 horas y con ceros:

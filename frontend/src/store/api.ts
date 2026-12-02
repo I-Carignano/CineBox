@@ -33,6 +33,7 @@ import type {
   TmdbSearchParams,
   TmdbSearchResult,
 } from "../types/title";
+import type { ProfileSummary } from "../types/profile";
 import type { RevokeSummary, Session } from "../types/session";
 
 // Usa la misma instancia de axios (baseURL "/api"). El error se guarda como { status, message }: el mensaje
@@ -59,6 +60,12 @@ export const cineboxApi = createApi({
     // Agrega email y contraseña a una cuenta social (POST /api/perfil/contrasena, 204 sin body).
     setPassword: build.mutation<void, { newPassword: string }>({
       query: (data) => ({ url: "/perfil/contrasena", method: "POST", data }),
+    }),
+    // Encabezado del perfil (F7, DF41): miembro desde, contadores y nivel. Depende de las calificaciones y de las
+    // listas propias: las dos etiquetas lo actualizan solas al calificar, borrar o crear una lista.
+    getProfileSummary: build.query<ProfileSummary, void>({
+      query: () => ({ url: "/perfil/resumen" }),
+      providesTags: ["Ratings", "Lists"],
     }),
     // Foto de perfil (F7, DF38): multipart con la imagen ya recortada en el campo "avatar". Devuelve el usuario
     // con la URL nueva. Invalida reseñas y listas para que el avatar nuevo aparezca también ahí (el header y el
@@ -305,6 +312,7 @@ export const cineboxApi = createApi({
 export const {
   useGetAuthProvidersQuery,
   useSetPasswordMutation,
+  useGetProfileSummaryQuery,
   useUploadAvatarMutation,
   useDeleteAvatarMutation,
   useGetTitlesQuery,

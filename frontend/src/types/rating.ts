@@ -84,4 +84,5 @@ export interface MyRatingsFilters {
   watched?: boolean;
   liked?: boolean;
   watchlist?: boolean;
+  type?: TitleType; // película o serie (filtro del perfil, F7 DF41)
 }
