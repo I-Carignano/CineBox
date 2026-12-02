@@ -2,7 +2,7 @@
 // del resumen y de la baja. Mismo estilo que títulos: strictObject (un campo desconocido como userId o active
 // da 400) y sin .default() en lo que se crea o edita (los defaults viven en el modelo).
 import { z } from "zod";
-import { booleanParam, TITLE_STATUSES } from "./title.schema.js";
+import { booleanParam, TITLE_STATUSES, TITLE_TYPES } from "./title.schema.js";
 
 z.config(z.locales.es());
 
@@ -110,6 +110,8 @@ export const myRatingsQuerySchema = z.object({
   watched: booleanParam("watched"),
   liked: booleanParam("liked"),
   watchlist: booleanParam("watchlist"),
+  // Película o serie (F7, DF41): el filtro del perfil. Se resuelve contra el título de cada calificación.
+  type: z.enum(TITLE_TYPES, { error: 'type tiene que ser "movie" o "series"' }).optional(),
 });
 
 // GET /api/calificaciones/titulo/:titleId/resumen?season=N (sin season = el título completo).
