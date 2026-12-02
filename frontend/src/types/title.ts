@@ -50,6 +50,9 @@ export interface Title {
   updatedAt: string;
 }
 
+// Imagen de un título que sube el admin (F7, DF39): el póster (2:3) o el fondo (16:9).
+export type TitleImageKind = "poster" | "backdrop";
+
 // Body de POST y PUT /api/titulos (sin active, deletedAt ni createdBy: los maneja el servidor).
 export interface TitlePayload {
   type: TitleType;

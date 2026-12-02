@@ -16,6 +16,7 @@ import {
   useDeleteTitleMutation,
   useDeleteTitlePermanentlyMutation,
   useGetTitlesQuery,
+  useLazyGetTitleByIdQuery,
   useRestoreTitleMutation,
   useSetFeaturedMutation,
   useUpdateTitleMutation,
@@ -54,6 +55,7 @@ export const TitleManager = () => {
   const { data, isLoading, isFetching, error, refetch } = useGetTitlesQuery(filters);
   const [createTitle] = useCreateTitleMutation();
   const [updateTitle] = useUpdateTitleMutation();
+  const [fetchTitle] = useLazyGetTitleByIdQuery();
   const [setFeatured] = useSetFeaturedMutation();
   const [deleteTitle, { isLoading: isSoftDeleting }] = useDeleteTitleMutation();
   const [deleteTitlePermanently, { isLoading: isPermanentDeleting }] = useDeleteTitlePermanentlyMutation();
@@ -116,13 +118,16 @@ export const TitleManager = () => {
 
   // unwrap() lanza si el backend responde error: TitleForm lo atrapa y lo muestra en el formulario.
   const handleSave = async (values: TitleFormValues) => {
-    const existing = editing && editing !== "new" ? editing : null;
-    const payload = toTitlePayload(values, existing);
-    if (existing) {
-      await updateTitle({ id: existing._id, data: payload }).unwrap();
+    const opened = editing && editing !== "new" ? editing : null;
+    if (opened) {
+      // El PUT es reemplazo completo: reenvía las URLs del póster y el fondo tal cual están guardadas (DF39). El
+      // `opened` de la tabla pudo quedar viejo si se subió o quitó una imagen con el formulario abierto, así que se
+      // vuelve a pedir el título (preferCacheValue = false) justo antes de armar el body.
+      const fresh = await fetchTitle(opened._id, false).unwrap();
+      await updateTitle({ id: opened._id, data: toTitlePayload(values, fresh) }).unwrap();
       setNotice(`"${values.title}" se actualizó.`);
     } else {
-      await createTitle(payload).unwrap();
+      await createTitle(toTitlePayload(values, null)).unwrap();
       setNotice(`"${values.title}" se creó.`);
     }
     setEditing(null);

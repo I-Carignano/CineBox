@@ -28,6 +28,7 @@ import type {
   Paginated,
   Title,
   TitleFilters,
+  TitleImageKind,
   TitlePayload,
   TmdbSearchParams,
   TmdbSearchResult,
@@ -94,6 +95,19 @@ export const cineboxApi = createApi({
     updateTitle: build.mutation<Title, { id: string; data: TitlePayload }>({
       query: ({ id, data }) => ({ url: `/titulos/${id}`, method: "PUT", data }),
       invalidatesTags: ["Titles", "Lists"],
+    }),
+    // Póster y fondo de un título manual (F7, DF39): multipart con el archivo en el campo "imagen" (el backend lo
+    // recorta con sharp a 500×750 o 1280×720 y lo sube a R2). `kind` arma la ruta: /titulos/:id/poster|backdrop.
+    // Devuelve el título con la URL nueva. Invalida "Titles" (catálogo, home, destacados y detalle), "Lists" y
+    // "Ratings": las listas y las reseñas muestran el póster del título.
+    uploadTitleImage: build.mutation<Title, { id: string; kind: TitleImageKind; data: FormData }>({
+      query: ({ id, kind, data }) => ({ url: `/titulos/${id}/${kind}`, method: "PUT", data }),
+      invalidatesTags: ["Titles", "Lists", "Ratings"],
+    }),
+    // DELETE /titulos/:id/poster|backdrop: deja la imagen sin valor (204 sin body).
+    deleteTitleImage: build.mutation<void, { id: string; kind: TitleImageKind }>({
+      query: ({ id, kind }) => ({ url: `/titulos/${id}/${kind}`, method: "DELETE" }),
+      invalidatesTags: ["Titles", "Lists", "Ratings"],
     }),
     // PATCH parcial solo con { featured }: destacar o quitar el destacado desde la tabla.
     setFeatured: build.mutation<Title, { id: string; featured: boolean }>({
@@ -295,8 +309,11 @@ export const {
   useDeleteAvatarMutation,
   useGetTitlesQuery,
   useGetTitleByIdQuery,
+  useLazyGetTitleByIdQuery,
   useCreateTitleMutation,
   useUpdateTitleMutation,
+  useUploadTitleImageMutation,
+  useDeleteTitleImageMutation,
   useSetFeaturedMutation,
   useDeleteTitleMutation,
   useDeleteTitlePermanentlyMutation,
