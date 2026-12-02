@@ -104,6 +104,7 @@ const ERROR_DEFAULTS: Record<number, [string, string]> = {
   401: ["Sin sesión", "Sesión requerida"],
   403: ["Sin permisos para esta acción (rol)", "No tenés permisos para realizar esta acción"],
   404: ["No existe, o quien pide no lo puede ver", "No encontrado"],
+  409: ["El estado del recurso no permite la acción", "Conflicto"],
   503: ["R2 no está configurado (faltan sus variables de entorno)", "La subida de imágenes no está disponible en este momento"],
 };
 
@@ -146,6 +147,62 @@ const permanenteParam = (schema: Parameters<typeof zodToQueryParams>[0]) =>
   zodToQueryParams(schema, { permanente: "true = baja física (definitiva); sin el parámetro o false = baja lógica" });
 
 const ESTADO_HELP = 'Solo admin y superadmin: "activas" (por defecto), "inactivas" o "todas". Con otro rol se ignora.';
+
+// Póster y backdrop de los títulos cargados a mano (F7, DF39): las dos imágenes son iguales salvo el tamaño.
+const TMDB_CONFLICT = "El título viene de TMDB (`source: \"tmdb\"`): su imagen la maneja TMDB y no se puede cambiar";
+
+function titleImagePaths(kind: "poster" | "backdrop", label: string, size: string): Record<string, SwaggerSchema> {
+  const field = kind === "poster" ? "posterUrl" : "backdropUrl";
+  return {
+    [`/api/titulos/{id}/${kind}`]: {
+      put: op({
+        tag: "Títulos",
+        summary: `Subir o cambiar el ${label} de un título cargado a mano`,
+        description:
+          `F7, DF39. Solo admin y superadmin. \`multipart/form-data\` con la imagen en el campo \`imagen\`: JPG, PNG o WEBP (se verifica por el contenido, no solo por la extensión), de hasta 5 MB. ` +
+          `El server la recorta (\`cover\`, sin deformar) a ${size} y la guarda como WEBP en Cloudflare R2 con la clave \`titulos/<id>/${kind}-<timestamp>.webp\`; ` +
+          `en la base se guarda **solo la URL pública** (\`${field}\`). Si la imagen anterior era nuestra se borra de R2; una URL de otro sitio no se toca. ` +
+          "Un título de TMDB no se puede modificar: 409.",
+        auth: "required",
+        consumes: ["multipart/form-data"],
+        parameters: [
+          idParam("el título"),
+          { name: "imagen", in: "formData", type: "file", required: true, description: "La imagen (JPG, PNG o WEBP, máx. 5 MB)" },
+        ],
+        responses: {
+          200: ok(`Título actualizado, con la URL nueva en \`${field}\``, ref("Title")),
+          ...titleErrors(
+            [400, "Id mal formado, falta el archivo, pesa más de 5 MB, no es JPG / PNG / WEBP o está dañado", "La imagen no puede pesar más de 5 MB"],
+            401,
+            [403, "Rol `user`"],
+            404,
+            [409, TMDB_CONFLICT, "Este título viene de TMDB: su póster y su backdrop los maneja TMDB y no se pueden cambiar"],
+            503
+          ),
+        },
+      }),
+      delete: op({
+        tag: "Títulos",
+        summary: `Quitar el ${label} de un título cargado a mano`,
+        description:
+          `Solo admin y superadmin. Deja \`${field}\` sin valor (el front vuelve al placeholder). Si la imagen era nuestra se borra de R2; una URL de otro sitio solo se desvincula. ` +
+          "Sin imagen, 204 igual. Un título de TMDB no se puede modificar: 409.",
+        auth: "required",
+        parameters: [idParam("el título")],
+        responses: {
+          204: ok(`${label[0].toUpperCase()}${label.slice(1)} quitado`),
+          ...titleErrors(
+            BAD_ID,
+            401,
+            [403, "Rol `user`"],
+            404,
+            [409, TMDB_CONFLICT, "Este título viene de TMDB: su póster y su backdrop los maneja TMDB y no se pueden cambiar"]
+          ),
+        },
+      }),
+    },
+  };
+}
 
 // ---- Títulos ----
 const titlesPaths = {
@@ -221,7 +278,8 @@ const titlesPaths = {
     delete: op({
       tag: "Títulos",
       summary: "Dar de baja un título (lógica o física)",
-      description: "Solo admin y superadmin. Sin `permanente`: baja lógica (200, idempotente). Con `permanente=true`: baja física (204).",
+      description:
+        "Solo admin y superadmin. Sin `permanente`: baja lógica (200, idempotente; no toca las imágenes). Con `permanente=true`: baja física (204), que además borra de R2 las imágenes del título (DF39; si R2 falla se loguea y se sigue).",
       auth: "required",
       parameters: [idParam("el título"), ...permanenteParam(deleteTitleQuerySchema)],
       responses: {
@@ -241,6 +299,8 @@ const titlesPaths = {
       responses: { 200: ok("Título activo", ref("Title")), ...titleErrors(BAD_ID, 401, [403, "Rol `user`"], 404) },
     }),
   },
+  ...titleImagePaths("poster", "póster", "500 × 750 px (2:3)"),
+  ...titleImagePaths("backdrop", "backdrop", "1280 × 720 px (16:9)"),
 };
 
 // ---- TMDB ----
