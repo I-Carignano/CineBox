@@ -173,8 +173,9 @@ Lo que la auditoría encontró y no estaba explícito en el plan. Lo ya cubierto
 - ✅ Foto de perfil (DF38): PR #24 backend y PR de frontend mergeados.
 - Backend de las imágenes de títulos manuales (DF39): `PUT` / `DELETE /api/titulos/:id/poster` y `/backdrop` (solo admin; campo `imagen`, JPG / PNG / WEBP hasta 5 MB), **sharp** a póster 500×750 (2:3) y backdrop 1280×720 (16:9) en WEBP, clave `titulos/<id>/<poster|backdrop>-<timestamp>.webp`, borrado de la imagen anterior solo si es nuestra, **409** para títulos de TMDB y borrado en R2 al dar de baja física el título.
 - ✅ Backend de póster/backdrop de títulos manuales (DF39).
-- ⏳ Frontend de póster/backdrop (subida en el formulario del admin) y perfil estilo Glynbox.
-- **PRs:** `feat/f7-avatar-r2-backend` (foto de perfil en R2, DF38), `feat/f7-avatar-r2-frontend` (subir, cambiar y quitar la foto en el perfil, con recorte a 512×512 en el navegador), `feat/f7-titulos-imagenes-backend` (imágenes de títulos manuales, DF39). Frontend de las imágenes de títulos y perfil estilo Glynbox: en PRs siguientes.
+- ✅ Frontend de póster/backdrop (DF39): `TitleImageUploader` en el formulario del admin (solo títulos manuales ya guardados; los de TMDB muestran una nota), validación de tipo y 5 MB en el navegador, "Quitar" con confirmación roja y el guardado con PUT que reenvía las URLs actuales para no vaciarlas.
+- ⏳ Perfil estilo Glynbox.
+- **PRs:** `feat/f7-avatar-r2-backend` (foto de perfil en R2, DF38), `feat/f7-avatar-r2-frontend` (subir, cambiar y quitar la foto en el perfil, con recorte a 512×512 en el navegador), `feat/f7-titulos-imagenes-backend` (imágenes de títulos manuales, DF39, PR #26), `feat/f7-titulos-imagenes-frontend` (uploaders de póster y fondo en el panel de admin). Perfil estilo Glynbox: en un PR siguiente.
 
 ### F8 — Agente LLM ⏳ (+1)
 - Seguir el patrón del agente de las **clases 14–15** del repo del profe (`../mdw-2026-ref`), con LangChain. Modelo: **Groq (como la clase 14)**, `ChatGroq` con `openai/gpt-oss-20b` (API key gratis en console.groq.com; ver DF20).
