@@ -10,8 +10,13 @@ import {
   updateTitle,
   deleteTitle,
   restoreTitle,
+  uploadTitlePoster,
+  uploadTitleBackdrop,
+  deleteTitlePoster,
+  deleteTitleBackdrop,
 } from "../controllers/titles.controller.js";
 import { getOrImportTmdbTitle } from "../controllers/tmdb.controller.js";
+import { requireR2, uploadTitleImageFile } from "../middlewares/upload.js";
 import { validateBody, validateQuery } from "../middlewares/validate.js";
 import { authMiddleware, optionalAuth, requireRole } from "../middlewares/auth.middleware.js";
 import { ADMIN_ROLES } from "../lib/roles.js";
@@ -39,5 +44,11 @@ router.patch("/:id", onlyAdmin, validateBody(updateTitleSchema), updateTitle);
 // DELETE = baja lógica; DELETE ?permanente=true = baja física (misma query que películas). PATCH /:id/restaurar deshace la baja lógica.
 router.delete("/:id", onlyAdmin, validateQuery(deleteTitleQuerySchema), deleteTitle);
 router.patch("/:id/restaurar", onlyAdmin, restoreTitle);
+// Póster y backdrop de los títulos cargados a mano (F7, DF39). Orden: sesión (401) → rol (403) → R2 configurado (503)
+// → archivo (400) → título (400/404) → origen TMDB (409). Borrar no necesita R2: solo saca la URL.
+router.put("/:id/poster", onlyAdmin, requireR2, uploadTitleImageFile, uploadTitlePoster);
+router.put("/:id/backdrop", onlyAdmin, requireR2, uploadTitleImageFile, uploadTitleBackdrop);
+router.delete("/:id/poster", onlyAdmin, deleteTitlePoster);
+router.delete("/:id/backdrop", onlyAdmin, deleteTitleBackdrop);
 
 export default router;

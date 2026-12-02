@@ -171,8 +171,10 @@ Lo que la auditoría encontró y no estaba explícito en el plan. Lo ya cubierto
 - **Perfil estilo Glynbox** (DF32): encabezado con la foto grande, nombre, @usuario y datos del perfil, sobre el que F11 suma contadores, nivel y pestañas.
 - Backend (DF38): `POST` / `DELETE /api/perfil/avatar` (multer en memoria, JPG / PNG / WEBP hasta 2 MB verificados por bytes, clave `avatars/<userId>/<uuid>.<ext>`), borrado de la foto anterior si es nuestra y de todas al eliminar al usuario; `image` bloqueado en `update-user`.
 - ✅ Foto de perfil (DF38): PR #24 backend y PR de frontend mergeados.
-- ⏳ Póster/backdrop de títulos manuales y perfil estilo Glynbox.
-- **PRs:** `feat/f7-avatar-r2-backend` (foto de perfil en R2, DF38), `feat/f7-avatar-r2-frontend` (subir, cambiar y quitar la foto en el perfil, con recorte a 512×512 en el navegador). Póster/backdrop de títulos manuales y perfil estilo Glynbox: en un PR siguiente.
+- Backend de las imágenes de títulos manuales (DF39): `PUT` / `DELETE /api/titulos/:id/poster` y `/backdrop` (solo admin; campo `imagen`, JPG / PNG / WEBP hasta 5 MB), **sharp** a póster 500×750 (2:3) y backdrop 1280×720 (16:9) en WEBP, clave `titulos/<id>/<poster|backdrop>-<timestamp>.webp`, borrado de la imagen anterior solo si es nuestra, **409** para títulos de TMDB y borrado en R2 al dar de baja física el título.
+- ✅ Backend de póster/backdrop de títulos manuales (DF39).
+- ⏳ Frontend de póster/backdrop (subida en el formulario del admin) y perfil estilo Glynbox.
+- **PRs:** `feat/f7-avatar-r2-backend` (foto de perfil en R2, DF38), `feat/f7-avatar-r2-frontend` (subir, cambiar y quitar la foto en el perfil, con recorte a 512×512 en el navegador), `feat/f7-titulos-imagenes-backend` (imágenes de títulos manuales, DF39). Frontend de las imágenes de títulos y perfil estilo Glynbox: en PRs siguientes.
 
 ### F8 — Agente LLM ⏳ (+1)
 - Seguir el patrón del agente de las **clases 14–15** del repo del profe (`../mdw-2026-ref`), con LangChain. Modelo: **Groq (como la clase 14)**, `ChatGroq` con `openai/gpt-oss-20b` (API key gratis en console.groq.com; ver DF20).

@@ -27,7 +27,7 @@ Las mismas del repo de la materia a noviembre de 2026. No cambiar versiones mayo
 | Capa | Tecnología |
 |---|---|
 | Runtime | Node 22 (local y Render) |
-| Backend | Express 5 + TypeScript (ESM, `module: nodenext`), Mongoose 9, Zod 4, dotenv, swagger-ui-express 5 (F6), @aws-sdk/client-s3 3 y multer 2 (F7: imágenes en Cloudflare R2) |
+| Backend | Express 5 + TypeScript (ESM, `module: nodenext`), Mongoose 9, Zod 4, dotenv, swagger-ui-express 5 (F6), @aws-sdk/client-s3 3, multer 2 y sharp 0.35 (F7: imágenes en Cloudflare R2; sharp recorta el póster y el backdrop de los títulos, DF39) |
 | Auth | better-auth 1.7 + @better-auth/mongo-adapter 1.7 + mongodb 7.5, plugin `admin()` |
 | Frontend | React 19 + Vite 8 + TypeScript, React Router 7, React Hook Form 7 + @hookform/resolvers + Zod 4, Redux Toolkit 2 (RTK Query), axios, Tailwind CSS 4 |
 | Base | MongoDB Atlas (una base para dev y otra para prod en el mismo cluster) |
@@ -84,7 +84,7 @@ Reemplaza a `Movie`: películas y series. Código en `models/Title.ts`, `schemas
 | `genres` | [String] (enum) | `z.array(z.enum(TITLE_GENRES)).max(10)` | default `[]` |
 | `directors` | [String] | `max(20)` | default `[]` |
 | `cast` | [{ `name`, `character`, `profileUrl` }] | strict, `max(20)`; `profileUrl: z.url().nullable().optional()` | default `[]`; `profileUrl` default `null` |
-| `posterUrl` / `backdropUrl` | String | `z.url().optional()` | opcionales |
+| `posterUrl` / `backdropUrl` | String | `z.url().optional()` | opcionales. En un título de TMDB es la URL de TMDB; en uno manual puede ser una URL externa o la **URL pública de R2** que dejan `PUT /:id/poster` y `PUT /:id/backdrop` (F7, DF39) |
 | `tmdbId` | Number \| null | `int().positive().nullable().optional()` | default `null` (alta manual) |
 | `tmdbRating` | Number | `min(0).max(10).optional()` | informativo |
 | `seasons` | [{ `number`, `name`, `episodeCount`, `airDate` }] | strict, `max(100)` | default `[]`; **solo series** (400 "Las temporadas son solo para series") |
@@ -99,6 +99,8 @@ Reemplaza a `Movie`: películas y series. Código en `models/Title.ts`, `schemas
 | `createdAt` / `updatedAt` | Date | — | `timestamps: true` |
 
 `TITLE_GENRES = ["accion", "animacion", "aventura", "belico", "ciencia_ficcion", "comedia", "crimen", "documental", "drama", "familia", "fantasia", "historia", "infantil", "misterio", "musica", "reality", "romance", "suspenso", "terror", "western"]`: incluye los 11 de `GENRES`, así la migración copia el género tal cual.
+
+**Póster y backdrop de los títulos manuales (F7, DF39):** el admin los sube como archivo en vez de pegar una URL. `PUT /api/titulos/:id/poster` y `PUT /api/titulos/:id/backdrop` reciben `multipart/form-data` con el campo **`imagen`** (JPG, PNG o WEBP verificado por los primeros bytes, hasta **5 MB**); el server la re-codifica con **sharp** (orientación EXIF aplicada, recorte `cover` centrado y salida **WEBP**, así que la salida no lleva EXIF): **póster 500 × 750 (2:3)**, **backdrop 1280 × 720 (16:9)**. Se guarda en R2 con la clave `titulos/<id>/poster-<timestamp>.webp` o `titulos/<id>/backdrop-<timestamp>.webp` y en Mongo **solo la URL pública** (`posterUrl` / `backdropUrl`). `DELETE` de los mismos paths deja el campo sin valor. Al reemplazar o quitar, el objeto anterior se borra de R2 **solo si es nuestro** (empieza con `R2_PUBLIC_URL/titulos/<id>/`): una URL de TMDB o de otro sitio no se toca. Un título con **`source: "tmdb"`** responde **409** en los cuatro endpoints (su imagen la maneja TMDB y la resincronización la pisaría). La **baja lógica** no toca las imágenes (restaurar las devuelve); la **baja física** borra en R2 todo `titulos/<id>/` (mejor esfuerzo: si R2 falla se loguea y se sigue).
 
 **No existe `available`:** el "disponible" de `Movie` no se migra ni se expone (todo título es del catálogo para calificar). Mandarlo en el body da 400 "Campo no permitido".
 
@@ -218,8 +220,12 @@ Base: `/api`. Las rutas de la entidad cuelgan de `/api/peliculas` (como pide la 
 | PUT | `/api/titulos/:id` | admin o superadmin | 200 (reemplazo completo: lo opcional que no venga vuelve a su default; no toca `active`, `deletedAt` ni `createdBy`) | 400, 401, 403, 404 |
 | PATCH | `/api/titulos/:id` | admin o superadmin | 200 (parcial; `{ featured }` destaca o quita el destacado) | 400, 401, 403, 404 |
 | DELETE | `/api/titulos/:id` | admin o superadmin | **Baja lógica:** 200 con el título (`active: false`, `deletedAt`). Idempotente | 400, 401, 403, 404 |
-| DELETE | `/api/titulos/:id?permanente=true` | admin o superadmin | **Baja física:** 204 sin body | 400 (id o `permanente` distinto de `true`/`false`), 401, 403, 404 |
+| DELETE | `/api/titulos/:id?permanente=true` | admin o superadmin | **Baja física:** 204 sin body. Borra también las imágenes del título en R2 (DF39) | 400 (id o `permanente` distinto de `true`/`false`), 401, 403, 404 |
 | PATCH | `/api/titulos/:id/restaurar` | admin o superadmin | 200 con el título (`active: true`, `deletedAt: null`). Idempotente | 400, 401, 403, 404 |
+| PUT | `/api/titulos/:id/poster` | admin o superadmin | 200 con el título y la URL nueva en `posterUrl`. `multipart/form-data`, campo `imagen`: JPG, PNG o WEBP (por bytes), máx. 5 MB. sharp la recorta a 500 × 750 (2:3) en WEBP; R2 `titulos/<id>/poster-<timestamp>.webp`; borra la anterior si era nuestra (DF39) | 400 "Falta la imagen…", "La imagen tiene que ser JPG, PNG o WEBP", "La imagen no puede pesar más de 5 MB", 'La imagen va en el campo "imagen"', "No se pudo leer la imagen…" o id mal formado; 401; 403 (`user`); 404; **409** título de TMDB; 503 R2 sin configurar |
+| PUT | `/api/titulos/:id/backdrop` | admin o superadmin | Igual que el póster, en `backdropUrl`: 1280 × 720 (16:9), `titulos/<id>/backdrop-<timestamp>.webp` (DF39) | 400, 401, 403, 404, **409**, 503 (los mismos) |
+| DELETE | `/api/titulos/:id/poster` | admin o superadmin | 204: `posterUrl` sin valor y, si era nuestro, se borra de R2; una URL externa solo se desvincula. Sin póster, 204 igual. Anda aunque R2 no esté configurado (solo saca la URL) | 400, 401, 403, 404, **409** título de TMDB |
+| DELETE | `/api/titulos/:id/backdrop` | admin o superadmin | Igual que el póster, sobre `backdropUrl` | 400, 401, 403, 404, **409** |
 | GET | `/api/titulos/tmdb/:type/:tmdbId` | Público (`optionalAuth`) | 200 si ya está en el catálogo y activo (o es admin); 201 si se trajo de TMDB y se guardó ahora (operación del sistema, DF14) | 400 `type` distinto de `movie`/`series` o `tmdbId` no entero positivo; 404 no existe en TMDB, o está dado de baja y quien pide no es admin (no se reactiva solo) |
 | GET | `/api/tmdb/buscar` | Público | 200 `{ data, meta }`. Query: `q` (obligatorio, 1–100), `type` (`movie`, `series` o `all`; default `all`, que usa `/search/multi` y descarta personas), `page` (1–500, default 1). Cada ítem: `{ type, tmdbId, title, originalTitle, overview, releaseDate, posterUrl, tmdbRating, localId }`; `localId` es el `_id` local si ya está en el catálogo **y activo**, si no `null`. `meta.total` y `totalPages` son los de TMDB, `limit` 20 | 400 sin `q` o query inválida |
 | POST | `/api/tmdb/importar` | admin o superadmin | 200 con el resumen del import. Body estricto `{ movies, series }`: enteros de 0 a 200, al menos uno mayor que 0 | 400 Zod, 401, 403 (`user`) |

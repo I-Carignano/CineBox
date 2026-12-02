@@ -122,7 +122,7 @@ Los tres modelos tienen **baja lógica** (`active` + `deletedAt`: se oculta de l
 
 | Capa | Tecnología |
 |---|---|
-| Backend | Node 22, Express 5, TypeScript, Mongoose 9, Zod 4; Cloudflare R2 con `@aws-sdk/client-s3` y multer (fotos de perfil) |
+| Backend | Node 22, Express 5, TypeScript, Mongoose 9, Zod 4; Cloudflare R2 con `@aws-sdk/client-s3`, multer y sharp (fotos de perfil, póster y backdrop de títulos manuales) |
 | Autenticación | Better Auth 1.7: email y contraseña, GitHub y Google; plugins `admin` y `username` |
 | Base de datos | MongoDB Atlas |
 | Frontend | React 19, Vite 8, TypeScript, React Router 7, React Hook Form + Zod 4, Redux Toolkit (RTK Query) + axios, Tailwind CSS 4 |
@@ -272,6 +272,10 @@ Base: `/api`. Respuestas de error con el formato `{ success: false, error: { mes
 | DELETE | `/api/titulos/:id` | admin, superadmin | **Baja lógica:** 200 con el título inactivo; 400; 401; 403; 404 |
 | DELETE | `/api/titulos/:id?permanente=true` | admin, superadmin | **Baja física:** 204; 400; 401; 403; 404 |
 | PATCH | `/api/titulos/:id/restaurar` | admin, superadmin | 200 con el título activo de nuevo; 400; 401; 403; 404 |
+| PUT | `/api/titulos/:id/poster` | admin, superadmin | 200 con el título: sube el póster a Cloudflare R2 (`multipart/form-data`, campo `imagen`, JPG / PNG / WEBP de hasta 5 MB; se recorta a 500 × 750 en WEBP) y guarda solo su URL en `posterUrl`; 400; 401; 403; 404; **409** si el título viene de TMDB; 503 sin R2 |
+| PUT | `/api/titulos/:id/backdrop` | admin, superadmin | Igual, en `backdropUrl` y recortado a 1280 × 720; 400; 401; 403; 404; **409**; 503 |
+| DELETE | `/api/titulos/:id/poster` | admin, superadmin | 204: quita el póster y lo borra de R2 si era nuestro; 400; 401; 403; 404; **409** si el título viene de TMDB |
+| DELETE | `/api/titulos/:id/backdrop` | admin, superadmin | 204: quita el backdrop (igual que el póster); 400; 401; 403; 404; **409** |
 | GET | `/api/titulos/tmdb/:type/:tmdbId` | Público | Devuelve el título local o lo trae de TMDB y lo guarda: 201 la primera vez, 200 si ya estaba; 400 `type` (`movie`/`series`) o id inválidos; 404 no existe en TMDB o está dado de baja (el admin sí lo ve) |
 | GET | `/api/tmdb/buscar?q=&type=&page=` | Público | 200 `{ data, meta }` con películas y series de TMDB (`type`: `movie`, `series` o `all`); cada resultado trae `localId` si ya está en el catálogo; 400 sin `q` |
 | POST | `/api/tmdb/importar` | admin, superadmin | 200 con el resumen (creados, actualizados, salteados, fallidos). Body `{ movies, series }`, hasta 200 de cada uno; 400; 401; 403 `user` |

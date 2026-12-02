@@ -4,7 +4,17 @@ import { Request, Response } from "express";
 import { isValidObjectId } from "mongoose";
 import * as titlesService from "../services/titles.service.js";
 import { sendError } from "../lib/http-errors.js";
+import { detectImageType, IMAGE_TYPE_MESSAGE } from "../lib/image.js";
+import { r2Enabled } from "../lib/r2.js";
 import { isAdmin } from "../lib/roles.js";
+import {
+  deleteTitleImageObject,
+  ownTitleImageKey,
+  processTitleImage,
+  titleImageField,
+  TitleImageKind,
+  uploadTitleImage,
+} from "../services/title-images.service.js";
 import {
   CreateTitleInput,
   DeleteTitleQuery,
@@ -118,3 +128,101 @@ export async function restoreTitle(req: Request<{ id: string }>, res: Response):
 
   res.status(200).json(await titlesService.restoreTitle(title));
 }
+
+// ---- Póster y backdrop de los títulos cargados a mano (F7, DF39): R2 + sharp, solo admin ----
+
+// Borrar de R2 es "mejor esfuerzo": si falla, el título ya quedó bien en la base y el archivo viejo queda huérfano;
+// se loguea y se limpia cuando se elimine el título (borra todo su prefijo).
+async function deleteImageQuietly(key: string): Promise<void> {
+  try {
+    await deleteTitleImageObject(key);
+  } catch (error) {
+    console.error("[titulos] no se pudo borrar de R2 la imagen anterior:", error);
+  }
+}
+
+// La imagen de un título de TMDB la maneja TMDB (la resincronización la pisa): no se cambia ni se quita. 409 = el
+// título existe, pero su origen no permite la acción. Devuelve true si respondió el error.
+function replyIfFromTmdb(title: ITitleDocument, res: Response): boolean {
+  if (title.source !== "tmdb") return false;
+  sendError(res, 409, "Este título viene de TMDB: su póster y su backdrop los maneja TMDB y no se pueden cambiar");
+  return true;
+}
+
+// PUT /api/titulos/:id/poster|backdrop (multipart, campo "imagen"): requireR2 y uploadTitleImageFile ya validaron
+// R2, tamaño y tipo declarado. Acá: título, tipo real por los primeros bytes, recorte y WEBP con sharp, subida a R2,
+// URL nueva en el título y borrado de la anterior si era nuestra (una de TMDB u otro sitio no se toca).
+const putTitleImage =
+  (kind: TitleImageKind) =>
+  async (req: Request<{ id: string }>, res: Response): Promise<void> => {
+    const title = await findOrReply(req.params.id, res, true);
+    if (!title) return;
+    if (replyIfFromTmdb(title, res)) return;
+
+    const file = req.file;
+    if (!file) {
+      sendError(res, 400, 'Falta la imagen: mandala en el campo "imagen" (multipart/form-data)');
+      return;
+    }
+    if (!detectImageType(file.buffer)) {
+      sendError(res, 400, IMAGE_TYPE_MESSAGE);
+      return;
+    }
+
+    let webp: Buffer;
+    try {
+      webp = await processTitleImage(kind, file.buffer);
+    } catch (error) {
+      // Cabecera de imagen válida pero el contenido está roto (o es enorme en píxeles): error del archivo, no del server.
+      console.warn("[titulos] imagen que sharp no pudo procesar:", error instanceof Error ? error.message : error);
+      sendError(res, 400, "No se pudo leer la imagen: está dañada o es demasiado grande. Probá con otra");
+      return;
+    }
+
+    const field = titleImageField(kind);
+    const previousUrl = title[field];
+    const id = String(title._id);
+    const { key, url } = await uploadTitleImage(id, kind, webp);
+    let updated: ITitleDocument;
+    try {
+      updated = await titlesService.setTitleImage(title, field, url);
+    } catch (error) {
+      // Si no se pudo guardar la URL, el archivo recién subido no lo usa nadie: se borra.
+      await deleteImageQuietly(key);
+      throw error;
+    }
+
+    const previousKey = ownTitleImageKey(id, previousUrl);
+    if (previousKey && previousKey !== key) await deleteImageQuietly(previousKey);
+
+    res.status(200).json(updated);
+  };
+
+// DELETE /api/titulos/:id/poster|backdrop: deja el campo sin valor (el front vuelve al placeholder) y, si la imagen
+// era nuestra, la borra de R2. Sin imagen no hace nada (204 igual). Funciona aunque R2 no esté configurado: en ese
+// caso solo se saca la URL (no se puede saber si era nuestra ni borrarla).
+const removeTitleImage =
+  (kind: TitleImageKind) =>
+  async (req: Request<{ id: string }>, res: Response): Promise<void> => {
+    const title = await findOrReply(req.params.id, res, true);
+    if (!title) return;
+    if (replyIfFromTmdb(title, res)) return;
+
+    const field = titleImageField(kind);
+    const previousUrl = title[field];
+    if (!previousUrl) {
+      res.status(204).send();
+      return;
+    }
+
+    // Primero la base: así la URL nunca apunta a un archivo que ya no existe.
+    await titlesService.clearTitleImage(title, field);
+    const key = r2Enabled ? ownTitleImageKey(String(title._id), previousUrl) : null;
+    if (key) await deleteImageQuietly(key);
+    res.status(204).send();
+  };
+
+export const uploadTitlePoster = putTitleImage("poster");
+export const uploadTitleBackdrop = putTitleImage("backdrop");
+export const deleteTitlePoster = removeTitleImage("poster");
+export const deleteTitleBackdrop = removeTitleImage("backdrop");
