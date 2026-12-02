@@ -1,20 +1,17 @@
 // Schema del formulario de títulos del panel. Espeja las reglas de backend/src/schemas/title.schema.ts para
 // los campos que se editan a mano. Los inputs entregan strings: "" = no cargado. Los números vacíos llegan
 // como NaN (valueAsNumber) y también cuentan como no cargados.
-// Elenco, temporadas y plataformas no se editan acá (vienen de TMDB): el PUT los reenvía tal cual estaban.
+// Elenco, temporadas, plataformas, póster y fondo no se editan acá (vienen de TMDB o se suben por archivo, DF39):
+// el PUT los reenvía tal cual estaban.
 import { z } from "zod";
 import { GENRES, TITLE_TYPES } from "../lib/titles";
 import type { Title, TitlePayload } from "../types/title";
 
-const optionalUrl = (message: string) =>
-  z
-    .string()
-    .trim()
-    .refine((value) => value === "" || z.url().safeParse(value).success, message);
-
 // NaN (input vacío) o un número que cumpla la regla.
+// (z.custom y no z.number().refine: Zod 4 rechaza NaN en z.number() con "expected number, received NaN", y un
+// campo vacío tiene que poder guardarse.)
 const optionalNumber = (rule: z.ZodNumber, message: string) =>
-  z.number().refine((value) => Number.isNaN(value) || rule.safeParse(value).success, message);
+  z.custom<number>((value) => typeof value === "number" && (Number.isNaN(value) || rule.safeParse(value).success), message);
 
 // "Lana Wachowski, Lilly Wachowski" -> ["Lana Wachowski", "Lilly Wachowski"]
 const splitList = (value: string): string[] =>
@@ -49,8 +46,6 @@ export const titleSchema = z.object({
       "Cada nombre admite hasta 100 caracteres",
     ),
   overview: z.string().trim().max(5000, "La sinopsis admite hasta 5000 caracteres"),
-  posterUrl: optionalUrl("La URL del póster no es válida"),
-  backdropUrl: optionalUrl("La URL del fondo no es válida"),
   tmdbRating: optionalNumber(z.number().min(0).max(10), "El puntaje de TMDB va de 0 a 10"),
   featured: z.boolean(),
 });
@@ -66,8 +61,6 @@ export const emptyTitle: TitleFormValues = {
   genres: [],
   directors: "",
   overview: "",
-  posterUrl: "",
-  backdropUrl: "",
   tmdbRating: NaN,
   featured: false,
 };
@@ -82,8 +75,6 @@ export const toTitleFormValues = (title: Title): TitleFormValues => ({
   genres: title.genres,
   directors: title.directors.join(", "),
   overview: title.overview ?? "",
-  posterUrl: title.posterUrl ?? "",
-  backdropUrl: title.backdropUrl ?? "",
   tmdbRating: title.tmdbRating ?? NaN,
   featured: title.featured,
 });
@@ -110,8 +101,12 @@ export const toTitlePayload = (values: TitleFormValues, existing: Title | null):
     character,
     profileUrl,
   })),
-  posterUrl: orUndefined(values.posterUrl),
-  backdropUrl: orUndefined(values.backdropUrl),
+  // El póster y el fondo ya no se editan en el formulario (F7, DF39): se suben por archivo con sus propios
+  // endpoints. Como el PUT es reemplazo completo y borraría lo que no venga, se reenvían las URLs TAL CUAL
+  // están guardadas (de R2, de TMDB o externas). `existing` tiene que ser el título FRESCO (TitleManager lo
+  // vuelve a pedir justo antes): si no, una imagen recién subida se pisaría con la URL vieja.
+  posterUrl: existing?.posterUrl,
+  backdropUrl: existing?.backdropUrl,
   tmdbRating: numberOrUndefined(values.tmdbRating),
   seasons:
     values.type === "series"
