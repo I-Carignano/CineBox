@@ -49,3 +49,42 @@
     outline-offset: 2px;
   }
 }
+
+/* Calendario del DateInput (react-day-picker): sus variables --rdp-* con la paleta del proyecto (negro y dorado).
+   Los días miden 36 px: 7 columnas + el padding entran en un celular de 320 px. */
+.cinebox-calendar {
+  --rdp-accent-color: var(--color-gold);
+  --rdp-accent-background-color: var(--color-gold-soft);
+  --rdp-day-height: 2.25rem;
+  --rdp-day-width: 2.25rem;
+  --rdp-day_button-height: 2.1rem;
+  --rdp-day_button-width: 2.1rem;
+  --rdp-nav_button-height: 2rem;
+  --rdp-nav_button-width: 2rem;
+  --rdp-nav-height: 2.25rem;
+  --rdp-today-color: var(--color-gold);
+  color: var(--color-text);
+  font-size: 0.875rem;
+}
+.cinebox-calendar .rdp-day_button:hover:not(:disabled) {
+  background: var(--color-surface);
+}
+.cinebox-calendar .rdp-selected .rdp-day_button {
+  background: var(--color-gold);
+  border-color: var(--color-gold);
+  color: var(--color-on-gold);
+  font-weight: 600;
+}
+.cinebox-calendar .rdp-today:not(.rdp-selected) .rdp-day_button {
+  border-color: var(--color-gold);
+}
+.cinebox-calendar .rdp-dropdown {
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+.cinebox-calendar .rdp-chevron {
+  fill: var(--color-text);
+}
+.cinebox-calendar .rdp-weekday {
+  color: var(--color-muted);
+}
