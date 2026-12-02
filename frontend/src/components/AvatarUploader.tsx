@@ -18,15 +18,17 @@ interface AvatarUploaderProps {
   name: string;
   email: string;
   image: string | null | undefined;
-  // Lo que va al lado del avatar (el título del perfil); "Quitar foto" queda debajo.
+  // Lo que va con el avatar (en el perfil, nombre y @usuario); "Quitar foto" queda debajo.
   children?: ReactNode;
+  // true = todo centrado en columna (encabezado del perfil, F7 DF41): avatar, "Quitar foto" y después children.
+  stacked?: boolean;
 }
 
 // Mensaje claro para cada error del back (lib/image-upload.ts). El 400 ya viene en castellano y dice qué pasó.
 const errorMessage = (err: unknown, fallback: string): string =>
   uploadErrorMessage(err, { maxMb: 2, fallback, noun: "fotos" });
 
-export const AvatarUploader = ({ name, email, image, children }: AvatarUploaderProps) => {
+export const AvatarUploader = ({ name, email, image, children, stacked = false }: AvatarUploaderProps) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const { refetch } = useSession();
   const { showToast } = useToast();
@@ -93,10 +95,27 @@ export const AvatarUploader = ({ name, email, image, children }: AvatarUploaderP
     }
   };
 
+  const removeButton = image && (
+    <button
+      type="button"
+      onClick={() => setConfirmingRemove(true)}
+      disabled={busy}
+      className="rounded text-sm text-muted underline hover:text-text disabled:opacity-50"
+    >
+      Quitar foto
+    </button>
+  );
+
   return (
-    <div className="flex items-center gap-4">
+    <div className={stacked ? "flex flex-col items-center gap-2" : "flex items-center gap-4"}>
       <div className="relative shrink-0" aria-busy={uploading || undefined}>
-        <Avatar name={name} email={email} image={preview ?? image} size="xl" />
+        <Avatar
+          name={name}
+          email={email}
+          image={preview ?? image}
+          size="xl"
+          className={stacked ? "ring-2 ring-gold/60 ring-offset-2 ring-offset-bg" : ""}
+        />
         {uploading && (
           <span
             role="status"
@@ -131,19 +150,17 @@ export const AvatarUploader = ({ name, email, image, children }: AvatarUploaderP
         />
       </div>
 
-      <div className="min-w-0">
-        {children}
-        {image && (
-          <button
-            type="button"
-            onClick={() => setConfirmingRemove(true)}
-            disabled={busy}
-            className="mt-1 rounded text-sm text-muted underline hover:text-text disabled:opacity-50"
-          >
-            Quitar foto
-          </button>
-        )}
-      </div>
+      {stacked ? (
+        <>
+          {removeButton}
+          <div className="flex min-w-0 flex-col items-center gap-1">{children}</div>
+        </>
+      ) : (
+        <div className="min-w-0">
+          {children}
+          {image && <div className="mt-1">{removeButton}</div>}
+        </div>
+      )}
 
       {confirmingRemove && (
         <ConfirmDialog

@@ -24,6 +24,23 @@ export const formatScore = (score: number): string =>
 export const seasonLabel = (season: number | null): string =>
   season === null ? "Serie completa" : `Temporada ${season}`;
 
+// Qué hizo el usuario con un título, para la "Actividad reciente" del perfil: lo más fuerte que tiene su calificación
+// (reseña > puntaje > vista > para ver > me gusta). Neutro en género: el título puede ser una película o una serie.
+export const activityLabel = (rating: {
+  review?: string;
+  score?: number;
+  watched: boolean;
+  watchlist: boolean;
+  liked: boolean;
+}): string => {
+  if (rating.review) return "Reseñó";
+  if (rating.score !== undefined) return "Calificó";
+  if (rating.watched) return "Marcó como vista";
+  if (rating.watchlist) return "Guardó para ver";
+  if (rating.liked) return "Le dio me gusta";
+  return "Actualizó";
+};
+
 // Hoy en AAAA-MM-DD según la hora local (el máximo del input de fecha "la vi el...").
 export const todayISO = (): string => {
   const now = new Date();

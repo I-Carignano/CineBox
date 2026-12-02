@@ -164,7 +164,7 @@ Lo que la auditoría encontró y no estaba explícito en el plan. Lo ya cubierto
 - Sesiones por `/api/sesiones`, sin tokens (DF37): cada usuario ve y cierra las suyas; el admin, las de otro usuario en `/api/sesiones/usuario/:userId` (DF17). Usuario eliminado: DF36.
 - **PRs:** `feat/f6-swagger-sesiones-backend` (Swagger, `/api/sesiones` propias y de otros usuarios, DF36), `feat/f6-sesiones-frontend` (Mis sesiones en el perfil, panel "Sesiones" en `/admin/usuarios` y link "Documentación de la API" en el footer).
 
-### F7 — Imágenes en Cloudflare R2 🔄 (+1)
+### F7 — Imágenes en Cloudflare R2 y perfil ✅ (+1)
 - Bucket R2, subida desde el backend o con URL prefirmada; en Mongo **solo la URL**.
 - Usos: **foto de perfil** y **póster/backdrop** de títulos cargados por el admin. Validar tipo y tamaño.
 - **Foto de perfil subible** (DF32): subir, cambiar y quitar la foto desde el perfil; la URL va al `image` del usuario de Better Auth. El `Avatar` (DF33) ya muestra la foto si existe y cae a la inicial si no carga.
@@ -175,8 +175,8 @@ Lo que la auditoría encontró y no estaba explícito en el plan. Lo ya cubierto
 - ✅ Backend de póster/backdrop de títulos manuales (DF39).
 - ✅ Frontend de póster/backdrop (DF39): `TitleImageUploader` en el formulario del admin (solo títulos manuales ya guardados; los de TMDB muestran una nota), validación de tipo y 5 MB en el navegador, "Quitar" con confirmación roja y el guardado con PUT que reenvía las URLs actuales para no vaciarlas.
 - ✅ Backend del perfil (DF41): `GET /api/perfil/resumen` (`memberSince`, contadores de títulos distintos y nivel por títulos vistos: Espectador 0, Aficionado 10, Cinéfilo 30, Erudito 100, Leyenda 250) y filtro `type=movie|series` en `GET /api/calificaciones/mias`.
-- ⏳ Frontend del perfil estilo Glynbox: cabecera con foto, nombre, @usuario, rol de admin y "Miembro desde"; nivel con barra; contadores; pestañas Ya vi / Para ver / Me gusta en grilla de pósters con filtro película o serie; actividad reciente; menú (Editar perfil, Mis sesiones, Mis listas, Cerrar sesión). Sin redes sociales ni favoritas fijadas; con skeleton, vacío y error.
-- **PRs:** `feat/f7-avatar-r2-backend` (foto de perfil en R2, DF38), `feat/f7-avatar-r2-frontend` (subir, cambiar y quitar la foto en el perfil, con recorte a 512×512 en el navegador), `feat/f7-titulos-imagenes-backend` (imágenes de títulos manuales, DF39, PR #26), `feat/f7-titulos-imagenes-frontend` (uploaders de póster y fondo en el panel de admin). `feat/f7-perfil-backend` (resumen y nivel, DF41), y después `feat/f7-perfil-frontend` (el perfil estilo Glynbox).
+- ✅ Frontend del perfil estilo Glynbox (DF42): cabecera con foto, nombre, @usuario, rol de admin y "Miembro desde"; nivel con barra; contadores; pestañas Ya vi / Para ver / Me gusta en grilla de pósters con filtro película o serie; actividad reciente; menú (Editar perfil, Mis sesiones, Mis listas, Cerrar sesión). Sin redes sociales ni favoritas fijadas; con skeleton, vacío y error.
+- **PRs:** `feat/f7-avatar-r2-backend` (foto de perfil en R2, DF38), `feat/f7-avatar-r2-frontend` (subir, cambiar y quitar la foto en el perfil, con recorte a 512×512 en el navegador), `feat/f7-titulos-imagenes-backend` (imágenes de títulos manuales, DF39, PR #26), `feat/f7-titulos-imagenes-frontend` (uploaders de póster y fondo en el panel de admin). `feat/f7-perfil-backend` (resumen y nivel, DF41, PR #29) y `feat/f7-perfil-frontend` (el perfil estilo Glynbox, DF42).
 
 ### F8 — Agente LLM ⏳ (+1)
 - Seguir el patrón del agente de las **clases 14–15** del repo del profe (`../mdw-2026-ref`), con LangChain. Modelo: **Groq (como la clase 14)**, `ChatGroq` con `openai/gpt-oss-20b` (API key gratis en console.groq.com; ver DF20).
@@ -204,6 +204,7 @@ Lo que la auditoría encontró y no estaba explícito en el plan. Lo ya cubierto
 - Perfil público `/u/:username`: avatar (foto de F7 o inicial, DF33), nivel con barra de puntos, contadores (vistas, reseñas, seguidores, siguiendo), redes (Instagram, LinkedIn, Letterboxd).
 - Pestañas: Perfil (actividad reciente), Ya vi, Para ver, Me gusta, Listas, Reseñas, Estadísticas; vista en grilla o carrusel. **Sin favoritas fijadas.**
 - **Estadísticas** (aggregation pipelines): películas y series vistas, horas, vistas por mes, género, década, director y actor más vistos, mejor y peor calificada.
+- **Nota (F7, DF41):** el `/perfil` propio ya tiene nivel con barra y contadores, con una regla más simple (títulos vistos: Espectador 0, Aficionado 10, Cinéfilo 30, Erudito 100, Leyenda 250). Al hacer F11 se decide si se reemplaza por los puntos de abajo o se deja.
 - **Puntos y niveles:** calificar +1, reseña de 50+ caracteres +3, lista pública con 5+ títulos +2. Niveles: Espectador 0 · Aficionado 50 · Cinéfilo 150 · Crítico 350 · Experto 700 · Leyenda 1.500.
 - **PRs:** `feat/f11-perfil-publico`, `feat/f11-estadisticas`, `feat/f11-niveles`.
 

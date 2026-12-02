@@ -1,6 +1,6 @@
 // Sección "Cuentas vinculadas" del perfil: lista las cuentas (email y contraseña, GitHub, Google) y ofrece
 // agregar las que faltan:
-//   - GitHub / Google: authClient.linkSocial (vuelve a /perfil después de autorizar en el proveedor).
+//   - GitHub / Google: authClient.linkSocial (vuelve a /perfil?editar=1, con "Editar perfil" abierto, después de autorizar en el proveedor).
 //     Google solo aparece si el backend lo tiene habilitado (GET /api/config -> googleEnabled).
 //   - Email y contraseña ("credential"): modal que llama a POST /api/perfil/contrasena. Sirve para quien se
 //     registró con GitHub o Google y quiere poder entrar también con email y contraseña.
@@ -52,7 +52,7 @@ export const LinkedAccounts = () => {
     setLinkError(null);
     const { error } = await authClient.linkSocial({
       provider,
-      callbackURL: "/perfil",
+      callbackURL: "/perfil?editar=1",
       errorCallbackURL: "/perfil",
     });
     if (error) setLinkError(authErrorMessage(error, "No se pudo vincular la cuenta"));
