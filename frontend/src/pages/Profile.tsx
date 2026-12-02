@@ -1,41 +1,98 @@
-// Ruta privada "/perfil": cualquier usuario logueado (ProtectedRoute garantiza que hay sesión).
-// Arriba, la foto (F7, DF38): botón de cámara para subirla o cambiarla y "Quitar foto" (AvatarUploader).
-// Datos en modo lectura: el lápiz de "Usuario" y el de "Nombre" abren un modal para editarlos. Email y rol
-// son solo lectura. Abajo, las cuentas vinculadas. También muestra el aviso "sin permisos" (si lo mandaron
-// desde /admin) y los errores de vinculación (Better Auth vuelve acá con ?error=<código>).
-// Después, "Mis sesiones" (F6): los dispositivos con sesión abierta, para cerrar los que no reconoce.
-// Abajo de todo, "Mi actividad" (F4): lo que vio, le gustó, quiere ver y sus reseñas.
-import { useState } from "react";
-import { useLocation } from "react-router";
+// Ruta privada "/perfil": cualquier usuario logueado (ProtectedRoute garantiza que hay sesión). Perfil estilo
+// Glynbox (F7, DF32 y DF41), pensado primero para el celular (375 px) y centrado en pantallas grandes.
+//   - Encabezado: foto (F7, DF38, AvatarUploader), nombre, @usuario, rol si es admin y "Miembro desde"; arriba a la
+//     derecha el botón del menú.
+//   - Nivel con barra de progreso y contadores (ProfileSummaryBlock), de GET /perfil/resumen.
+//   - Pestañas (MyActivity): Perfil (actividad reciente) · Ya vi · Para ver · Me gusta · Listas · Reseñas.
+//   - Menú (hoja desde abajo): Editar perfil (datos y cuentas vinculadas), Mis sesiones, Mis listas y Cerrar sesión.
+// Sin redes sociales ni favoritas fijadas. También muestra el aviso "sin permisos" (si lo mandaron desde /admin) y los
+// errores de vinculación (Better Auth vuelve acá con ?error=<código>; con ?editar=1 vuelve con "Editar perfil" abierto).
+import { useEffect, useState } from "react";
+import { useLocation, useSearchParams } from "react-router";
 import { AvatarUploader } from "../components/AvatarUploader";
-import { LinkedAccounts } from "../components/LinkedAccounts";
+import { EditProfileModal } from "../components/EditProfileModal";
 import { MyActivity } from "../components/MyActivity";
-import { PencilButton } from "../components/PencilButton";
-import { ProfileEditModal } from "../components/ProfileEditModal";
-import { SessionManager } from "../components/SessionManager";
-import { useSession } from "../lib/auth-client";
+import { ProfileMenu } from "../components/ProfileMenu";
+import { ProfileSummaryBlock } from "../components/ProfileSummaryBlock";
+import { SessionsModal } from "../components/SessionsModal";
+import { MenuIcon } from "../components/ui/icons";
+import { useToast } from "../hooks/useToast";
+import { signOut, useSession } from "../lib/auth-client";
+import { formatMonthYear } from "../lib/format";
 import { getFirstAndLastName } from "../lib/names";
-import { roleLabel } from "../lib/roles";
+import { isAdminRole, roleLabel } from "../lib/roles";
+import { useGetProfileSummaryQuery } from "../store/api";
 
 // Códigos que Better Auth manda en /perfil?error=<código> cuando falla la vinculación de una cuenta.
 const LINK_ERRORS: Record<string, string> = {
   account_already_linked_to_different_user: "Esa cuenta ya está vinculada a otro usuario.",
 };
 
+type Panel = "menu" | "edit" | "sessions" | null;
+
 export const Profile = () => {
   const { data: session } = useSession();
   const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { showToast } = useToast();
   const forbidden = (location.state as { forbidden?: boolean } | null)?.forbidden;
-  const linkError = new URLSearchParams(location.search).get("error");
-  // Qué modal de edición está abierto (null = ninguno).
-  const [editing, setEditing] = useState<"username" | "name" | null>(null);
+  const linkError = searchParams.get("error");
+  // Qué panel está abierto (null = ninguno). Al volver de vincular una cuenta (?editar=1) arranca en "Editar perfil".
+  const [panel, setPanel] = useState<Panel>(() => (searchParams.get("editar") === "1" ? "edit" : null));
+
+  // El ?editar=1 se usa una sola vez: se saca de la URL para que un F5 no reabra el panel.
+  useEffect(() => {
+    if (!searchParams.has("editar")) return;
+    setSearchParams(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+        next.delete("editar");
+        return next;
+      },
+      { replace: true },
+    );
+  }, [searchParams, setSearchParams]);
+
+  // Los contadores los usan el encabezado y las pestañas: una sola consulta.
+  // refetchOnMountOrArgChange: son datos de quien está logueado (si cambia la cuenta, no se muestra la caché).
+  const summary = useGetProfileSummaryQuery(undefined, { refetchOnMountOrArgChange: true });
 
   if (!session) return null;
   const { user } = session;
   const { firstName, lastName } = getFirstAndLastName(user);
+  const displayName = `${firstName} ${lastName}`.trim() || user.name;
+  // Mientras llega el resumen se usa la fecha de la sesión, así el encabezado no salta.
+  const memberSince = summary.data?.memberSince ?? new Date(user.createdAt).toISOString();
+
+  // Igual que el menú del header: cierra la sesión en la base y recarga en el inicio (consigna 4.4).
+  const handleLogout = async () => {
+    const { error } = await signOut();
+    if (error) {
+      showToast(error.message ?? "No se pudo cerrar la sesión", "error");
+      return;
+    }
+    window.location.replace("/");
+  };
+
+  // "Mis listas" del menú: abre la pestaña Listas y baja hasta las pestañas.
+  const goToLists = () => {
+    setPanel(null);
+    setSearchParams((previous) => {
+      const next = new URLSearchParams(previous);
+      next.set("actividad", "listas");
+      next.delete("pagina");
+      return next;
+    });
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    requestAnimationFrame(() =>
+      document
+        .getElementById("mi-actividad")
+        ?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" }),
+    );
+  };
 
   return (
-    <section className="flex flex-col gap-4">
+    <section className="mx-auto flex w-full max-w-4xl flex-col gap-6">
       {forbidden && (
         <p role="alert" className="rounded border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-300">
           No tenés permisos para entrar a esa sección.
@@ -47,63 +104,52 @@ export const Profile = () => {
         </p>
       )}
 
-      <div className="flex flex-col gap-6 rounded-xl border border-border bg-surface p-6 shadow-sm">
-        <div>
-          <AvatarUploader name={user.name} email={user.email} image={user.image}>
-            <h2 className="text-xl font-semibold">Mi perfil</h2>
-          </AvatarUploader>
-          <dl className="mt-3 grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2 text-sm">
-            <dt className="text-muted">Usuario</dt>
-            <dd className="flex items-center gap-1">
-              {user.username ? `@${user.username}` : "—"}
-              <PencilButton
-                label="Editar nombre de usuario"
-                onClick={() => setEditing("username")}
-              />
-            </dd>
-            <dt className="text-muted">Nombre</dt>
-            <dd className="flex items-center gap-1">
-              {`${firstName} ${lastName}`.trim() || user.name}
-              <PencilButton label="Editar nombre" onClick={() => setEditing("name")} />
-            </dd>
-            <dt className="text-muted">Email</dt>
-            <dd>{user.email}</dd>
-            <dt className="text-muted">Rol</dt>
-            <dd>
-              <span className="inline-block rounded bg-gold-soft px-2 py-0.5 text-xs font-medium text-gold">
-                {roleLabel(user.role)}
-              </span>
-            </dd>
-          </dl>
-        </div>
+      <header className="relative flex flex-col items-center gap-5 pt-2">
+        <button
+          type="button"
+          onClick={() => setPanel("menu")}
+          aria-label="Abrir el menú del perfil"
+          aria-haspopup="dialog"
+          className="absolute top-0 right-0 flex size-11 items-center justify-center rounded-full border border-border bg-surface text-text transition hover:border-gold hover:text-gold"
+        >
+          <MenuIcon className="size-5" />
+        </button>
 
-        <LinkedAccounts />
-      </div>
+        <AvatarUploader stacked name={user.name} email={user.email} image={user.image}>
+          <h1 className="text-2xl font-semibold">{displayName}</h1>
+          {user.username && <p className="text-muted">@{user.username}</p>}
+          {isAdminRole(user.role) && (
+            <span className="mt-1 inline-block rounded bg-gold-soft px-2 py-0.5 text-xs font-medium text-gold">
+              {roleLabel(user.role)}
+            </span>
+          )}
+          <p className="text-sm text-muted">Miembro desde {formatMonthYear(memberSince)}</p>
+        </AvatarUploader>
 
-      <section
-        aria-labelledby="mis-sesiones"
-        className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-4 shadow-sm sm:p-6"
-      >
-        <div>
-          <h2 id="mis-sesiones" className="text-xl font-semibold">
-            Mis sesiones
-          </h2>
-          <p className="mt-1 text-sm text-muted">
-            Los dispositivos donde tenés CineBox abierto. Si no reconocés alguno, cerralo.
-          </p>
-        </div>
-        <SessionManager />
-      </section>
+        <ProfileSummaryBlock
+          data={summary.data}
+          isLoading={summary.isLoading}
+          isFetching={summary.isFetching}
+          error={summary.error}
+          onRetry={summary.refetch}
+        />
+      </header>
 
-      <MyActivity userId={user.id} />
+      <MyActivity userId={user.id} counts={summary.data?.counts} />
 
-      {editing && (
-        <ProfileEditModal
-          field={editing}
-          initial={{ username: user.username ?? "", firstName, lastName }}
-          onClose={() => setEditing(null)}
+      {panel === "menu" && (
+        <ProfileMenu
+          onClose={() => setPanel(null)}
+          onEdit={() => setPanel("edit")}
+          onSessions={() => setPanel("sessions")}
+          onLists={goToLists}
+          onLogout={handleLogout}
         />
       )}
+      {panel === "edit" && (
+        <EditProfileModal user={user} firstName={firstName} lastName={lastName} onClose={() => setPanel(null)} />
+      )}
+      {panel === "sessions" && <SessionsModal onClose={() => setPanel(null)} />}
     </section>
   );
 };
