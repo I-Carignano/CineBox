@@ -83,7 +83,8 @@ async function paginate(
   filter: QueryFilter<IRatingDocument>,
   { page, limit }: { page: number; limit: number },
   sort: Record<string, 1 | -1>,
-  onlyActiveTitles: boolean
+  onlyActiveTitles: boolean,
+  titleType?: string
 ): Promise<Paginated<RatingView>> {
   const pipeline: PipelineStage[] = [{ $match: filter }];
   if (onlyActiveTitles) {
@@ -94,10 +95,17 @@ async function paginate(
           localField: "titleId",
           foreignField: "_id",
           as: "titleState",
-          pipeline: [{ $project: { active: 1 } }],
+          pipeline: [{ $project: { active: 1, type: 1 } }],
         },
       },
-      { $match: { "titleState.active": { $ne: false }, "titleState.0": { $exists: true } } },
+      {
+        $match: {
+          "titleState.active": { $ne: false },
+          "titleState.0": { $exists: true },
+          // Película o serie (solo /mias lo usa): se compara con el título de la calificación.
+          ...(titleType ? { "titleState.type": titleType } : {}),
+        },
+      },
       { $project: { titleState: 0 } }
     );
   }
@@ -139,7 +147,7 @@ export function listMyRatings(userId: string, input: MyRatingsInput): Promise<Pa
   if (input.watched !== undefined) filter.watched = input.watched;
   if (input.liked !== undefined) filter.liked = input.liked;
   if (input.watchlist !== undefined) filter.watchlist = input.watchlist;
-  return paginate(filter, input, { updatedAt: -1 }, true);
+  return paginate(filter, input, { updatedAt: -1 }, true, input.type);
 }
 
 // ---- Resumen de la comunidad de un título (o de una temporada) ----

@@ -348,7 +348,9 @@ const ratingsPaths = {
     get: op({
       tag: "Calificaciones",
       summary: "Mis calificaciones",
-      description: "Todas las propias (también las ocultas por moderación), de títulos activos.",
+      description:
+        "Todas las propias (también las ocultas por moderación), de títulos activos. " +
+        "`type` (`movie` o `series`) filtra por el tipo del título: es el filtro del perfil (F7, DF41).",
       auth: "required",
       parameters: zodToQueryParams(myRatingsQuerySchema),
       responses: { 200: ok("Página de calificaciones", page("Rating")), ...ratingErrors(400, 401) },
@@ -671,6 +673,18 @@ const miscPaths = {
         204: ok("Contraseña agregada"),
         ...otherErrors([400, "Zod (8 a 128 caracteres), o la cuenta ya tiene contraseña (\"Tu cuenta ya tiene email y contraseña\")"], 401),
       },
+    }),
+  },
+  "/api/perfil/resumen": {
+    get: op({
+      tag: "Perfil",
+      summary: "Resumen de mi perfil: contadores y nivel",
+      description:
+        "F7, DF41. Lo que arma el encabezado de `/perfil` en una sola llamada: desde cuándo es miembro, los contadores y el nivel. " +
+        "Todo se calcula con calificaciones y listas que ya existen, solo de títulos activos. " +
+        "El nivel sale de los **títulos vistos**: espectador (0), aficionado (10), cinéfilo (30), erudito (100) y leyenda (250).",
+      auth: "required",
+      responses: { 200: ok("Resumen del perfil", ref("ProfileSummary")), ...otherErrors(401, 404) },
     }),
   },
   "/api/perfil/avatar": {

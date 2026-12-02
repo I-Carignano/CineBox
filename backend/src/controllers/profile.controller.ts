@@ -10,6 +10,7 @@ import { r2Enabled } from "../lib/r2.js";
 import { detectImageType, IMAGE_TYPE_MESSAGE } from "../lib/image.js";
 import { SetPasswordInput } from "../schemas/profile.schema.js";
 import { deleteAvatarObject, ownAvatarKey, uploadAvatar } from "../services/avatar.service.js";
+import { getProfileCounts, levelFor } from "../services/profile.service.js";
 
 // POST /api/perfil/contrasena: authMiddleware ya garantiza la sesión y validateBody el formato.
 export async function setPassword(req: Request<{}, {}, SetPasswordInput>, res: Response): Promise<void> {
@@ -132,4 +133,23 @@ export async function deleteMyAvatar(req: Request, res: Response): Promise<void>
   await setUserImage(userId, null);
   if (key) await deleteQuietly(key);
   res.status(204).send();
+}
+
+// ---- Resumen del perfil (F7, DF41) ----
+
+// GET /api/perfil/resumen: lo que arma el encabezado de /perfil en una sola llamada: desde cuándo es miembro, los
+// contadores (títulos vistos, para ver, con me gusta, reseñas y listas) y el nivel, que sale de los títulos vistos.
+export async function getMySummary(req: Request, res: Response): Promise<void> {
+  const userId = req.user!.id;
+  const [counts, user] = await Promise.all([getProfileCounts(userId), findUser(userId)]);
+  if (!user) {
+    sendError(res, 404, "Usuario no encontrado");
+    return;
+  }
+  const createdAt = user.createdAt;
+  res.json({
+    memberSince: createdAt instanceof Date ? createdAt.toISOString() : createdAt ?? null,
+    counts,
+    level: levelFor(counts.watched),
+  });
 }

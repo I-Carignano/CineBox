@@ -280,7 +280,7 @@ Base: `/api`. Respuestas de error con el formato `{ success: false, error: { mes
 | GET | `/api/tmdb/buscar?q=&type=&page=` | Público | 200 `{ data, meta }` con películas y series de TMDB (`type`: `movie`, `series` o `all`); cada resultado trae `localId` si ya está en el catálogo; 400 sin `q` |
 | POST | `/api/tmdb/importar` | admin, superadmin | 200 con el resumen (creados, actualizados, salteados, fallidos). Body `{ movies, series }`, hasta 200 de cada uno; 400; 401; 403 `user` |
 | GET | `/api/calificaciones` | Público | 200 `{ data, meta }` con las **reseñas** activas (más recientes primero), con datos públicos del autor y del título; filtros `titleId`, `userId`, `season`; 400 query inválida |
-| GET | `/api/calificaciones/mias` | Logueado | 200 `{ data, meta }` con las propias; filtros `watched`, `liked`, `watchlist`, `titleId`; 401 sin sesión |
+| GET | `/api/calificaciones/mias` | Logueado | 200 `{ data, meta }` con las propias; filtros `watched`, `liked`, `watchlist`, `titleId` y `type` (`movie` o `series`); 401 sin sesión |
 | GET | `/api/calificaciones/titulo/:titleId/resumen` | Público | 200 con promedio de la comunidad, cantidad de calificaciones, de "la vi", de "me gusta", de reseñas y distribución por estrellas; con sesión suma `mia`; `?season=N` para una temporada; 400; 404 título inexistente o dado de baja |
 | PUT | `/api/calificaciones/titulo/:titleId` | Logueado | Crea (201) o actualiza (200) la propia; 400 validación (puntaje fuera de los pasos de 0,5, temporada en una película); 401; 404 título inexistente o dado de baja |
 | GET | `/api/calificaciones/:id` | Público | 200; 400 id mal formado; 404 no existe u oculta (el dueño y el admin sí la ven) |
@@ -313,6 +313,7 @@ Base: `/api`. Respuestas de error con el formato `{ success: false, error: { mes
 | DELETE | `/api/sesiones/usuario/:userId` | admin, superadmin | 200 `{ revoked }`: cierra todas las de ese usuario; 401; 403; 404 |
 | GET | `/api/docs` | Público | Swagger UI (la especificación en `/api/docs/swagger.json`) |
 | POST | `/api/perfil/contrasena` | Logueado | 204: agrega email y contraseña a una cuenta de GitHub o Google |
+| GET | `/api/perfil/resumen` | Logueado | 200 `{ memberSince, counts, level }`: desde cuándo es miembro, contadores (vistos, para ver, me gusta, reseñas y listas) y nivel por títulos vistos (Espectador, Aficionado, Cinéfilo, Erudito, Leyenda) con el avance al próximo; 401 |
 | POST | `/api/perfil/avatar` | Logueado | 200 con el usuario: sube la foto de perfil a Cloudflare R2 (`multipart/form-data`, campo `avatar`, JPG / PNG / WEBP de hasta 2 MB) y guarda solo su URL; borra la anterior si era nuestra; 400 si el archivo no sirve; 401; 503 si R2 no está configurado |
 | DELETE | `/api/perfil/avatar` | Logueado | 204: quita la foto (vuelve la inicial) y la borra de R2 si era nuestra; una de Google o GitHub solo se desvincula; 401 |
 | GET | `/api/config` | Público | `{ googleEnabled }` |

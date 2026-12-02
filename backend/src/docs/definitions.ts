@@ -139,6 +139,38 @@ export const definitions: Record<string, SwaggerSchema> = {
     "Resumen de la comunidad de un título o una temporada (solo calificaciones activas)"
   ),
 
+  ProfileSummary: object(
+    {
+      memberSince: dateTime("Cuándo se creó la cuenta (\"Miembro desde\")"),
+      counts: object(
+        {
+          watched: int("Títulos vistos (distintos: una serie con varias temporadas vistas cuenta una vez)"),
+          watchlist: int("Títulos en \"Para ver\""),
+          liked: int("Títulos con \"Me gusta\""),
+          reviews: int("Reseñas públicas (una por título o temporada con texto, sin las ocultas por moderación)"),
+          lists: int("Listas propias, públicas y privadas"),
+        },
+        "Solo de títulos activos; coinciden con las pestañas del perfil"
+      ),
+      level: object(
+        {
+          key: str("espectador, aficionado, cinefilo, erudito o leyenda", { enum: ["espectador", "aficionado", "cinefilo", "erudito", "leyenda"] }),
+          name: str("Nombre para mostrar", { example: "Aficionado" }),
+          points: int("Títulos vistos (los puntos del nivel)"),
+          from: int("Títulos vistos con los que se llegó al nivel actual"),
+          next: {
+            ...object({ key: str(), name: str(), at: int("Títulos vistos que piden") }),
+            "x-nullable": true,
+            description: "El próximo nivel; null en el último",
+          },
+          percent: int("0 a 100: avance dentro del nivel actual hacia el siguiente (100 en el último)"),
+        },
+        "Nivel por títulos vistos (DF41): espectador 0, aficionado 10, cinéfilo 30, erudito 100, leyenda 250"
+      ),
+    },
+    "Encabezado del perfil: miembro desde, contadores y nivel (F7, DF41)"
+  ),
+
   ListSummary: object(
     {
       _id: objectId(),
