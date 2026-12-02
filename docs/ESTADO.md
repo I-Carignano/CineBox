@@ -16,7 +16,7 @@ _Actualizado: 02/12/2026_
 | F4 · Calificaciones | ✅ PRs #13 y #14 mergeados (backend `/api/calificaciones` y frontend: acciones en el detalle, reseñas, Mi actividad y moderación), más datos extra de TMDB (#15, #16) |
 | F5 · Listas | ✅ PRs #17 y #18 mergeados (backend `/api/listas` y frontend: listas de la comunidad, detalle, agregar desde el título y moderación), más navegación y "Mis listas" (#19, DF34) y ajustes de listas públicas (#20, #21, DF35) |
 | F6 · Swagger y sesiones | ✅ PR #22 (backend: Swagger 2.0 en `/api/docs`, `/api/sesiones` propias y de otros usuarios sin tokens, DF36/DF37) y PR `feat/f6-sesiones-frontend` (Mis sesiones en el perfil, panel "Sesiones" en `/admin/usuarios` según DF17, link "Documentación de la API" en el footer) |
-| F7 · Imágenes en Cloudflare R2 | 🔄 Foto de perfil completa (DF38): PR #24 (backend: `POST`/`DELETE /api/perfil/avatar`, R2, borrado al eliminar al usuario) y PR `feat/f7-avatar-r2-frontend` (cámara en el perfil, recorte a 512×512 en el navegador que borra EXIF/GPS, "Quitar foto"). **Imágenes de títulos manuales completas (DF39)**: PR #26 (backend: `PUT`/`DELETE /api/titulos/:id/poster` y `/backdrop`, solo admin, sharp a 500×750 y 1280×720 WEBP, 409 para títulos de TMDB, borrado en R2 al reemplazar, quitar y dar de baja física) y PR `feat/f7-titulos-imagenes-frontend` (uploaders de póster y fondo en el formulario del admin, "Quitar" con confirmación, el guardado con PUT ya no vacía las imágenes). Falta: el perfil estilo Glynbox |
+| F7 · Imágenes en Cloudflare R2 | 🔄 Foto de perfil completa (DF38): PR #24 (backend: `POST`/`DELETE /api/perfil/avatar`, R2, borrado al eliminar al usuario) y PR `feat/f7-avatar-r2-frontend` (cámara en el perfil, recorte a 512×512 en el navegador que borra EXIF/GPS, "Quitar foto"). **Imágenes de títulos manuales completas (DF39)**: PR #26 (backend: `PUT`/`DELETE /api/titulos/:id/poster` y `/backdrop`, solo admin, sharp a 500×750 y 1280×720 WEBP, 409 para títulos de TMDB, borrado en R2 al reemplazar, quitar y dar de baja física) y PR `feat/f7-titulos-imagenes-frontend` (uploaders de póster y fondo en el formulario del admin, "Quitar" con confirmación, el guardado con PUT ya no vacía las imágenes). **Perfil estilo Glynbox, backend listo (DF41)**: `GET /api/perfil/resumen` (contadores y nivel por títulos vistos) y filtro `type` en `/calificaciones/mias`. Falta: el frontend del perfil |
 | F8–F13 | ⏳ (F9 nueva: Home estilo Glynbox, DF31; las siguientes se corrieron un número) |
 
 ### Plan de F2 (orden de PRs) ✅
@@ -91,5 +91,5 @@ Agente de la clase (clase 14, la 15 todavía no salió): `langchain ^1.6.3`, `@l
 
 ## Próximo paso
 
-1. F7 · Resto: el perfil estilo Glynbox (DF32). Las imágenes de títulos manuales ya están completas (DF39).
+1. F7 · Resto: **frontend del perfil estilo Glynbox** (DF32, rama `feat/f7-perfil-frontend`), con el backend del resumen ya hecho (DF41). Las imágenes de títulos manuales ya están completas (DF39).
 2. Pendiente de F6 en producción: correr el seed y el resync de TMDB contra prod, y revisar si `ipAddress` de las sesiones llega o queda vacía detrás de Render.
