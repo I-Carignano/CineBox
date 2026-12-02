@@ -16,6 +16,7 @@ import { Paginated } from "../types/pagination.types.js";
 import { TmdbTitleData } from "./tmdb.mapper.js";
 import { deleteRatingsOfTitle } from "./ratings.service.js";
 import { removeTitleFromLists } from "./lists.service.js";
+import { deleteTitleImagesOf } from "./title-images.service.js";
 
 // Activo = active distinto de false (incluye documentos sin el campo, igual que en películas).
 const ACTIVE_ONLY: QueryFilter<ITitleDocument> = { active: { $ne: false } };
@@ -113,6 +114,18 @@ export function updateTitle(title: ITitleDocument, input: UpdateTitleInput): Pro
   return title.save();
 }
 
+// Póster / backdrop subido a R2 (F7, DF39): guarda la URL pública, o la saca con clearTitleImage.
+// No pasa por UpdateTitleInput: ese schema valida URLs que manda el admin, esta la genera el server.
+export function setTitleImage(title: ITitleDocument, field: "posterUrl" | "backdropUrl", url: string): Promise<ITitleDocument> {
+  title.set(field, url);
+  return title.save();
+}
+
+export function clearTitleImage(title: ITitleDocument, field: "posterUrl" | "backdropUrl"): Promise<ITitleDocument> {
+  title.set(field, undefined);
+  return title.save();
+}
+
 // Baja lógica: queda en la base, oculto en lo público y restaurable. Si ya estaba inactivo no cambia nada
 // (se conserva la fecha de la primera baja): repetir el DELETE da el mismo resultado.
 export async function deactivateTitle(title: ITitleDocument): Promise<ITitleDocument> {
@@ -130,11 +143,16 @@ export async function restoreTitle(title: ITitleDocument): Promise<ITitleDocumen
 
 // Baja física: eliminación definitiva, no se puede deshacer. Se lleva sus calificaciones (F4): sin el título
 // no se pueden mostrar ni editar, y quedarían sumando en los perfiles. Y se saca de todas las listas (F5). La baja
-// LÓGICA no toca ni unas ni otras: solo dejan de verse en lo público y vuelven si se restaura el título.
+// LÓGICA no toca ni unas ni otras (ni las imágenes en R2): solo dejan de verse en lo público y vuelven si se restaura
+// el título. La baja física también borra sus imágenes de R2 (DF39), sin romper si R2 falla.
 export async function deleteTitle(title: ITitleDocument): Promise<void> {
   // Primero el título: si lo demás fallara, lo huérfano ya no sale en ningún listado ni lista.
   await title.deleteOne();
-  await Promise.all([deleteRatingsOfTitle(title._id), removeTitleFromLists(title._id)]);
+  await Promise.all([
+    deleteRatingsOfTitle(title._id),
+    removeTitleFromLists(title._id),
+    deleteTitleImagesOf(String(title._id)),
+  ]);
 }
 
 // ---- Títulos de TMDB (F3, DF13/DF14): operación del sistema, no pasa por el CRUD del admin ----
