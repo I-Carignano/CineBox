@@ -2,16 +2,13 @@
 // El recorte vuelve a dibujar la imagen en un canvas y exporta una nueva: el archivo que llega a R2 ya no tiene
 // los metadatos EXIF del original (como la ubicación GPS de las fotos de celular). El backend igual vuelve a
 // validar tipo y tamaño (esto es para avisar rápido, no por seguridad).
-export const AVATAR_TYPES = ["image/jpeg", "image/png", "image/webp"];
+// La validación de tipo y tamaño es la de lib/image-upload.ts (la misma que usan las imágenes de los títulos).
+import { validateImageFile } from "./image-upload";
+
 export const AVATAR_MAX_BYTES = 2 * 1024 * 1024; // 2 MB, el mismo límite del backend
 export const AVATAR_SIZE = 512; // lado del cuadrado que se sube, en px
 
-// null = sirve; si no, el mensaje para mostrar.
-export const validateAvatarFile = (file: File): string | null => {
-  if (!AVATAR_TYPES.includes(file.type)) return "La imagen tiene que ser JPG, PNG o WEBP";
-  if (file.size > AVATAR_MAX_BYTES) return "La imagen no puede pesar más de 2 MB";
-  return null;
-};
+export const validateAvatarFile = (file: File): string | null => validateImageFile(file, AVATAR_MAX_BYTES);
 
 const toBlob = (canvas: HTMLCanvasElement, type: string, quality: number): Promise<Blob | null> =>
   new Promise((resolve) => canvas.toBlob(resolve, type, quality));

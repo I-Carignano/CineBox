@@ -6,8 +6,8 @@
 // actualizan porque la mutation invalida sus tags.
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { useToast } from "../hooks/useToast";
-import { getErrorMessage, getErrorStatus } from "../lib/api";
 import { cropAvatar, validateAvatarFile } from "../lib/avatar-image";
+import { uploadErrorMessage } from "../lib/image-upload";
 import { useSession } from "../lib/auth-client";
 import { useDeleteAvatarMutation, useUploadAvatarMutation } from "../store/api";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -22,16 +22,9 @@ interface AvatarUploaderProps {
   children?: ReactNode;
 }
 
-// Mensaje claro para cada error del back. El 400 ya viene en castellano y dice qué pasó.
-const errorMessage = (err: unknown, fallback: string): string => {
-  const status = getErrorStatus(err);
-  if (status === 413) return "La imagen es demasiado grande: el máximo es 2 MB";
-  if (status === 503)
-    return "La subida de fotos no está disponible en este momento. Probá más tarde.";
-  if (status === 401) return "Tu sesión venció: volvé a iniciar sesión";
-  if (status === 400 || status === undefined) return getErrorMessage(err); // 400 del back o sin conexión
-  return fallback;
-};
+// Mensaje claro para cada error del back (lib/image-upload.ts). El 400 ya viene en castellano y dice qué pasó.
+const errorMessage = (err: unknown, fallback: string): string =>
+  uploadErrorMessage(err, { maxMb: 2, fallback, noun: "fotos" });
 
 export const AvatarUploader = ({ name, email, image, children }: AvatarUploaderProps) => {
   const inputRef = useRef<HTMLInputElement>(null);
