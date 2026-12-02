@@ -2,6 +2,8 @@
 // Usa el <dialog> nativo con showModal(): el navegador ya se encarga de Escape, del foco dentro de la caja
 // y de bloquear lo de atrás. Se cierra con Escape, con click afuera o con el botón Cancelar que ponga el hijo.
 // Se monta SOLO mientras está abierto (el padre lo renderiza condicionalmente).
+// variant="sheet" (menú del perfil, F7): en celular sube desde abajo y ocupa todo el ancho (como un "bottom sheet");
+// desde 640 px es una caja centrada igual que las demás. El título queda solo para lectores de pantalla.
 import { useEffect, useId, useRef, type ReactNode } from "react";
 
 interface ModalProps {
@@ -11,6 +13,7 @@ interface ModalProps {
   // false mientras hay una operación en curso: Escape y click afuera no cierran.
   dismissible?: boolean;
   size?: "sm" | "lg";
+  variant?: "center" | "sheet";
 }
 
 export const Modal = ({
@@ -19,7 +22,9 @@ export const Modal = ({
   children,
   dismissible = true,
   size = "sm",
+  variant = "center",
 }: ModalProps) => {
+  const sheet = variant === "sheet";
   const dialogRef = useRef<HTMLDialogElement>(null);
   // id propio: puede haber dos modales a la vez (ej.: la confirmación arriba del panel de sesiones).
   const titleId = useId();
@@ -58,10 +63,15 @@ export const Modal = ({
       onClick={(event) => {
         if (event.target === event.currentTarget && dismissible) onClose();
       }}
-      className={`m-auto max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto rounded-xl border border-border bg-surface p-0 text-text shadow-xl backdrop:bg-black/70 ${size === "lg" ? "max-w-2xl" : "max-w-md"}`}
+      className={`max-h-[90vh] overflow-y-auto border border-border bg-surface p-0 text-text shadow-xl backdrop:bg-black/70 ${
+        sheet
+          ? "mt-auto mb-0 w-full max-w-lg rounded-t-2xl border-b-0 sm:m-auto sm:max-w-sm sm:rounded-2xl sm:border-b"
+          : `m-auto w-[calc(100%-2rem)] rounded-xl ${size === "lg" ? "max-w-2xl" : "max-w-md"}`
+      }`}
     >
-      <div className="p-4 sm:p-6">
-        <h2 id={titleId} className="mb-4 text-lg font-semibold">
+      <div className={sheet ? "p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] sm:p-2" : "p-4 sm:p-6"}>
+        {sheet && <div aria-hidden="true" className="mx-auto mt-1 mb-2 h-1 w-10 rounded-full bg-border sm:hidden" />}
+        <h2 id={titleId} className={sheet ? "sr-only" : "mb-4 text-lg font-semibold"}>
           {title}
         </h2>
         {children}
