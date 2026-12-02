@@ -1,8 +1,9 @@
 // Schema del formulario de la reseña propia ("Tu nota" en el detalle y en la temporada). Espeja las reglas de
 // backend/src/schemas/rating.schema.ts: reseña de hasta 2000 y fecha AAAA-MM-DD no futura. El puntaje y los
 // botones Me gusta / Ya la vi / Para ver no van acá: se guardan solos al tocarlos (RatingActions y RatingEditor).
-// El input de fecha entrega "" cuando está vacío: "" = sin fecha (el backend pone hoy si está marcada como vista).
+// El DateInput entrega "" cuando está vacío: "" = sin fecha (el backend pone hoy si está marcada como vista).
 import { z } from "zod";
+import { isoToDate } from "../lib/dates";
 import { REVIEW_MAX, todayISO } from "../lib/ratings";
 import type { Rating, RatingPayload } from "../types/rating";
 
@@ -11,7 +12,7 @@ export const reviewFormSchema = z.object({
   hasSpoilers: z.boolean(),
   watchedAt: z
     .string()
-    .refine((value) => value === "" || /^\d{4}-\d{2}-\d{2}$/.test(value), "Elegí una fecha válida")
+    .refine((value) => value === "" || isoToDate(value) !== null, "La fecha no es válida: escribila como dd/mm/aaaa (por ejemplo, 31/03/2026)")
     .refine(
       (value) => value === "" || value <= todayISO(),
       "La fecha en que la viste no puede ser futura",

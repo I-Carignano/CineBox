@@ -30,7 +30,7 @@ export const titleSchema = z.object({
   originalTitle: z.string().trim().max(200, "El título original admite hasta 200 caracteres"),
   releaseDate: z
     .string()
-    .refine((value) => value === "" || z.iso.date().safeParse(value).success, "La fecha no es válida"),
+    .refine((value) => value === "" || z.iso.date().safeParse(value).success, "La fecha no es válida: escribila como dd/mm/aaaa (por ejemplo, 31/03/1999)"),
   runtimeMinutes: optionalNumber(
     z.number().int().min(1).max(1000),
     "La duración va de 1 a 1000 minutos, sin decimales",

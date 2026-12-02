@@ -8,6 +8,7 @@ import { getErrorMessage } from "../lib/api";
 import { GENRES, GENRE_LABELS, TITLE_TYPES, TYPE_LABELS } from "../lib/titles";
 import { emptyTitle, titleSchema, toTitleFormValues, type TitleFormValues } from "../schemas/title.schema";
 import type { Title } from "../types/title";
+import { DateInput } from "./DateInput";
 import { FormField } from "./FormField";
 import { SelectField } from "./SelectField";
 import { TextAreaField } from "./TextAreaField";
@@ -75,11 +76,18 @@ export const TitleForm = ({ title, onSave, onCancel }: TitleFormProps) => {
             error={errors.originalTitle?.message}
             {...register("originalTitle")}
           />
-          <FormField
-            label={isSeries ? "Primer episodio (opcional)" : "Fecha de estreno (opcional)"}
-            type="date"
-            error={errors.releaseDate?.message}
-            {...register("releaseDate")}
+          <Controller
+            control={control}
+            name="releaseDate"
+            render={({ field }) => (
+              <DateInput
+                label={isSeries ? "Primer episodio (opcional)" : "Fecha de estreno (opcional)"}
+                value={field.value}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                error={errors.releaseDate?.message}
+              />
+            )}
           />
           <FormField
             label={isSeries ? "Duración por episodio, en minutos (opcional)" : "Duración en minutos (opcional)"}

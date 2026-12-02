@@ -8,7 +8,7 @@
 // un botón redondo), se actualiza lo que no se tocó y no se pierde lo que se está escribiendo.
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMemo, useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { useToast } from "../hooks/useToast";
 import { getErrorMessage } from "../lib/api";
 import { formatScore, REVIEW_MAX, seasonLabel, todayISO } from "../lib/ratings";
@@ -21,7 +21,7 @@ import {
 import { useDeleteRatingMutation, useUpsertRatingMutation } from "../store/api";
 import type { Rating } from "../types/rating";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { FormField } from "./FormField";
+import { DateInput } from "./DateInput";
 import { TextAreaField } from "./TextAreaField";
 import { Button } from "./ui/Button";
 import { FormError } from "./ui/FormError";
@@ -153,12 +153,19 @@ export const RatingEditor = ({ titleId, titleName, season, mine }: RatingEditorP
         {/* La fecha solo tiene sentido si está marcada como vista ("Ya la vi" o una nota). */}
         {mine?.watched && (
           <div className="max-w-xs">
-            <FormField
-              label="¿Cuándo la viste?"
-              type="date"
-              max={todayISO()}
-              error={errors.watchedAt?.message}
-              {...register("watchedAt")}
+            <Controller
+              control={control}
+              name="watchedAt"
+              render={({ field }) => (
+                <DateInput
+                  label="¿Cuándo la viste?"
+                  value={field.value}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  max={todayISO()}
+                  error={errors.watchedAt?.message}
+                />
+              )}
             />
           </div>
         )}

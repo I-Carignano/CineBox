@@ -1,17 +1,35 @@
-// Formatos de visualización. La fecha viene en UTC (medianoche): se formatea en UTC para que no se corra un día.
+// Formatos de visualización. TODAS las fechas de la app salen de acá, con Intl y la región es-AR (día/mes/año).
+// Las fechas "de calendario" (estreno, "la vi el...") vienen en UTC (medianoche): se formatean en UTC para que
+// no se corran un día. Los momentos reales (baja, alta, sesión) se formatean en la hora local de quien mira.
+export const LOCALE = "es-AR";
+
+// Para leer en una frase: "31 de marzo de 1999".
 export const formatDate = (iso: string): string =>
-  new Date(iso).toLocaleDateString("es-AR", {
+  new Date(iso).toLocaleDateString(LOCALE, {
     timeZone: "UTC",
     day: "numeric",
     month: "long",
     year: "numeric",
   });
 
+// Numérica y siempre con ceros: "31/03/1999". Es lo que muestra y acepta el DateInput. Acepta "1999-03-31" o un ISO
+// completo.
+export const formatDateShort = (iso: string): string =>
+  new Date(iso).toLocaleDateString(LOCALE, { timeZone: "UTC", day: "2-digit", month: "2-digit", year: "numeric" });
+
 export const formatYear = (iso: string): number => new Date(iso).getUTCFullYear();
 
-// Fecha y hora de un momento real (ej.: deletedAt), en la hora local de quien mira: "26/11/2026, 10:42".
+// Fecha y hora de un momento real (ej.: deletedAt), en la hora local de quien mira, de 24 horas y con ceros:
+// "02/12/2026, 10:42".
 export const formatDateTime = (iso: string): string =>
-  new Date(iso).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" });
+  new Date(iso).toLocaleString(LOCALE, {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
 
 // Autor de una película: "@usuario" si tiene username; si no (GitHub/Google) su name; si no hay nada, "—".
 export const formatAuthor = (
@@ -38,7 +56,7 @@ const RELATIVE_UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
   ["hour", 60 * 60],
   ["minute", 60],
 ];
-const relativeFormat = new Intl.RelativeTimeFormat("es", { numeric: "auto" });
+const relativeFormat = new Intl.RelativeTimeFormat(LOCALE, { numeric: "auto" });
 
 export const formatRelative = (iso: string, now: number = Date.now()): string => {
   const seconds = Math.round((new Date(iso).getTime() - now) / 1000);
