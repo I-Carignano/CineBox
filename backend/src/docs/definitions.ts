@@ -91,7 +91,30 @@ export const definitions: Record<string, SwaggerSchema> = {
     ...fromBody(zodToSwagger(createTitleSchema)),
     tmdbId: { type: "integer", "x-nullable": true, description: "null en las altas manuales" },
     createdBy: nullableStr("Id del admin que lo cargó; null si lo trajo el sistema desde TMDB"),
+    popularity: { type: "number", description: "Popularidad de TMDB (solo lectura; los manuales no la tienen)" },
     ...softDelete,
+  }),
+
+  HomeSection: object({ data: { type: "array", items: ref("Title") } }),
+
+  HomeRecommended: object({
+    data: { type: "array", items: ref("Title") },
+    basedOn: object(
+      {
+        titles: { type: "array", items: str(), description: "Hasta 5 títulos que calificaste alto" },
+        genres: { type: "array", items: str(), description: "Hasta 3 géneros, por peso" },
+      },
+      "Vacío si todavía no calificaste nada con 4 estrellas o más"
+    ),
+  }),
+
+  HomeTrending: object({
+    data: { type: "array", items: ref("Title") },
+    meta: object({
+      days: { type: "integer", description: "Período considerado" },
+      fromRatings: { type: "integer", description: "Cuántos salen de las calificaciones del período (los primeros)" },
+      filled: { type: "integer", description: "Cuántos son relleno con los mejor puntuados (los últimos)" },
+    }),
   }),
 
   Movie: object(
