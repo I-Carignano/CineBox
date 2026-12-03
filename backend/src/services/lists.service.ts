@@ -197,6 +197,12 @@ export function listMyLists(ownerId: string, input: MyListsInput): Promise<Pagin
   return paginate({ ownerId }, input, input.contiene);
 }
 
+// Las propias con sus títulos adentro, de la última tocada a la más vieja (la tool mis_listas del asistente, F8).
+export async function listMyListDetails(ownerId: string, limit: number): Promise<ListDetail[]> {
+  const lists = await List.find({ ownerId }).sort({ updatedAt: -1, _id: 1 }).limit(limit);
+  return Promise.all(lists.map(toDetail));
+}
+
 // ---- Una lista ----
 
 export function findListById(id: string): Promise<IListDocument | null> {

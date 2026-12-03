@@ -120,7 +120,7 @@ Lo que la auditoría encontró y no estaba explícito en el plan. Lo ya cubierto
 - **F1 — limpieza del modelo de dueño:** quitar `lib/ownership.ts` (`canModifyMovie`) y el `canWrite` con `"user"` de `movies.routes.ts`, el `mine` de los schemas (GET y QUERY), `MovieManager` con `scope="mine"`, la columna "Vos" y el link "Mis películas" del header.
 - **F1 — baja lógica en todas las lecturas:** el filtro `active: true` va en el listado, en `QUERY` **y** en `GET /:id` (un inactivo da 404 en lo público); el admin necesita ver inactivos con un filtro propio.
 - **F1 — login con email vacío:** hoy muestra "El email no tiene un formato válido"; la consigna pide errores claros para **campos vacíos** → mensaje "El email es obligatorio" antes de validar el formato (login y registro).
-- **F8 — agente:** el repo del profe solo publicó la clase 14 (agente **sin memoria**: cada pregunta es independiente); la memoria es "clase 15" y todavía no está. El "historial de la conversación" de F8 depende de eso (o se resuelve mandando los últimos mensajes desde el front). `docs/SPEC.md` §2 dice "no se usa LangChain": se actualiza en F8.
+- **F8 — agente:** el repo del profe solo publicó la clase 14 (agente **sin memoria**: cada pregunta es independiente); la memoria es "clase 15" y todavía no está. El "historial de la conversación" de F8 depende de eso (o se resuelve mandando los últimos mensajes desde el front). `docs/SPEC.md` §2 dice "no se usa LangChain": se actualiza en F8. **Resuelto (DF43):** el front manda los últimos mensajes y no se usa LangChain.
 - **F13 — `.env.example`:** tiene `NODE_ENV`, que hoy el código no lee; documentarla o sacarla en la tabla de variables.
 
 ### F1 — Obligatorios sobre lo existente ✅ (asegura el 4 con un modelo)
@@ -178,10 +178,10 @@ Lo que la auditoría encontró y no estaba explícito en el plan. Lo ya cubierto
 - ✅ Frontend del perfil estilo Glynbox (DF42): cabecera con foto, nombre, @usuario, rol de admin y "Miembro desde"; nivel con barra; contadores; pestañas Ya vi / Para ver / Me gusta en grilla de pósters con filtro película o serie; actividad reciente; menú (Editar perfil, Mis sesiones, Mis listas, Cerrar sesión). Sin redes sociales ni favoritas fijadas; con skeleton, vacío y error.
 - **PRs:** `feat/f7-avatar-r2-backend` (foto de perfil en R2, DF38), `feat/f7-avatar-r2-frontend` (subir, cambiar y quitar la foto en el perfil, con recorte a 512×512 en el navegador), `feat/f7-titulos-imagenes-backend` (imágenes de títulos manuales, DF39, PR #26), `feat/f7-titulos-imagenes-frontend` (uploaders de póster y fondo en el panel de admin). `feat/f7-perfil-backend` (resumen y nivel, DF41, PR #29) y `feat/f7-perfil-frontend` (el perfil estilo Glynbox, DF42).
 
-### F8 — Agente LLM ⏳ (+1)
-- Seguir el patrón del agente de las **clases 14–15** del repo del profe (`../mdw-2026-ref`), con LangChain. Modelo: **Groq (como la clase 14)**, `ChatGroq` con `openai/gpt-oss-20b` (API key gratis en console.groq.com; ver DF20).
-- Herramientas que consultan **nuestra base**: `buscar_titulos(filtros)`, `detalle_titulo(id)`, `mis_calificaciones()`, `recomendar(criterios)`, `que_veo_hoy(tipo, compania, ganas, tiempo)`.
-- Burbuja flotante en el front con historial de la conversación; requiere sesión para las herramientas personales. Límite simple de uso.
+### F8 — Agente LLM ⏳ (+1) · backend ✅, frontend pendiente
+- **Groq** con `openai/gpt-oss-20b` por su API compatible con OpenAI y `fetch`, **sin LangChain** (DF43, reemplaza a DF20; las clases 14–15 quedan como referencia de estructura).
+- ✅ Backend: `POST /api/agente/chat` (con sesión, 20 por minuto, sin streaming y sin guardar conversaciones) con herramientas sobre **nuestra base**: `buscar_titulos`, `detalle_titulo`, `mis_calificaciones`, `mis_listas`, `recomendar`. Responde texto y los títulos mencionados. Swagger, sección "Agente". `que_veo_hoy` pasa a F10.
+- ⏳ Frontend: burbuja flotante con el historial (lo guarda el navegador y lo manda en cada pedido), tarjetas de los títulos, requiere sesión, estados de carga y error, y aviso de Groq en `/privacidad`. El opcional recién cuenta con el front: la consigna pide la "interfaz conversacional".
 - **PRs:** `feat/f8-agente-backend`, `feat/f8-agente-frontend`.
 
 ### F9 — Home estilo Glynbox ⏳ (producto, DF31)
