@@ -33,6 +33,7 @@ import {
 } from "../schemas/movie.schema.js";
 import { setPasswordSchema } from "../schemas/profile.schema.js";
 import { chatSchema } from "../schemas/agent.schema.js";
+import { homeSectionQuerySchema } from "../schemas/home.schema.js";
 
 // ---- Piezas reutilizables ----
 
@@ -695,6 +696,81 @@ const agentPaths = {
   },
 };
 
+// ---- Inicio (F9, DF45) ----
+const HOME_PARAMS = zodToQueryParams(homeSectionQuerySchema, {
+  type: "Solo películas (movie) o solo series (series); sin el parámetro, las dos",
+  limit: "Cuántos títulos traer (1 a 20)",
+});
+const homeExample = (extra: SwaggerSchema = {}): SwaggerSchema => ({
+  "application/json": {
+    data: [
+      {
+        _id: "665f1c2ab1d4e8a9f0c12345",
+        type: "movie",
+        title: "El Padrino",
+        releaseDate: "1972-03-14T00:00:00.000Z",
+        genres: ["drama", "crimen"],
+        posterUrl: "https://image.tmdb.org/t/p/w500/ejemplo.jpg",
+        backdropUrl: "https://image.tmdb.org/t/p/w1280/ejemplo.jpg",
+        tmdbId: 238,
+        tmdbRating: 8.7,
+        popularity: 152.4,
+        source: "tmdb",
+        featured: false,
+        active: true,
+      },
+    ],
+    ...extra,
+  },
+});
+const homeOk = (description: string, definition: string, extra?: SwaggerSchema): SwaggerSchema => ({
+  ...ok(description, ref(definition)),
+  examples: homeExample(extra),
+});
+
+const homePaths = {
+  "/api/inicio/recomendados": {
+    get: op({
+      tag: "Inicio",
+      summary: "Recomendado para vos",
+      description:
+        "F9, DF45. Misma regla que el asistente: cada título que calificaste con 4 estrellas o más suma peso a sus géneros, y entre los 100 mejor puntuados de TMDB de esos géneros que no viste ni puntuaste van primero los de más afinidad. " +
+        "`basedOn` dice en qué se basó; sin nada calificado alto viene vacío y `data` son los mejor puntuados que no viste. El usuario sale de la sesión.",
+      auth: "required",
+      parameters: HOME_PARAMS,
+      responses: {
+        200: homeOk("Títulos recomendados", "HomeRecommended", { basedOn: { titles: ["Breaking Bad"], genres: ["drama", "crimen"] } }),
+        ...otherErrors(400, 401),
+      },
+    }),
+  },
+  "/api/inicio/tendencias": {
+    get: op({
+      tag: "Inicio",
+      summary: "Tendencias en CineBox (últimos 7 días)",
+      description:
+        "F9, DF45. Aggregation sobre las calificaciones **con puntaje**, visibles y creadas o cambiadas en los últimos 7 días: ordena los títulos activos por **cuántas personas** los puntuaron (varias temporadas cuentan una vez) y, a igualdad, por el promedio. " +
+        "Si no alcanza para `limit`, **completa detrás con los mejor puntuados de TMDB** sin repetir: `meta.fromRatings` dice cuántos salen de la semana y `meta.filled` cuántos son relleno.",
+      parameters: HOME_PARAMS,
+      responses: {
+        200: homeOk("Títulos en tendencia", "HomeTrending", { meta: { days: 7, fromRatings: 1, filled: 0 } }),
+        ...otherErrors(400),
+      },
+    }),
+  },
+  "/api/inicio/populares": {
+    get: op({
+      tag: "Inicio",
+      summary: "Populares",
+      description:
+        "F9, DF45. Títulos activos ordenados por la popularidad de TMDB **guardada en la base** (la escriben el import y `npm run resync:tmdb`): no llama a TMDB. Los que no la tienen (manuales) quedan al final, por puntaje. " +
+        "TMDB mide películas y series con escalas distintas, así que **sin `type` se intercalan** (película, serie, película…).",
+      parameters: HOME_PARAMS,
+      responses: { 200: homeOk("Títulos populares", "HomeSection"), ...otherErrors(400) },
+    }),
+  },
+};
+
 // ---- Perfil y sistema ----
 const miscPaths = {
   "/api/perfil/contrasena": {
@@ -1156,6 +1232,7 @@ export const swaggerSpec = {
     { name: "Títulos", description: "Modelo 1: películas y series (TMDB y altas manuales)" },
     { name: "Calificaciones", description: "Modelo 2: puntaje, La vi, Me gusta, Para ver y reseñas" },
     { name: "Listas", description: "Modelo 3: listas públicas y privadas de títulos" },
+    { name: "Inicio", description: "Secciones de la home (F9). Las destacadas son GET /api/titulos?featured=true" },
     { name: "TMDB", description: "Búsqueda e import desde The Movie Database" },
     { name: "Sesiones", description: "Las propias y, para el admin, las de otro usuario (F6). Sin tokens" },
     { name: "Perfil" },
@@ -1167,6 +1244,7 @@ export const swaggerSpec = {
   ],
   paths: {
     ...titlesPaths,
+    ...homePaths,
     ...ratingsPaths,
     ...listsPaths,
     ...tmdbPaths,

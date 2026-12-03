@@ -212,6 +212,7 @@ export function mapMovie(movie: TmdbMovieDetails, overviewFallback?: string | nu
     posterUrl: imageUrl(movie.poster_path, "w500"),
     backdropUrl: imageUrl(movie.backdrop_path, "w1280"),
     tmdbRating: rating(movie.vote_average, movie.vote_count),
+    popularity: movie.popularity,
     seasons: [],
     providersAR: providersAR(movie["watch/providers"]),
     originalLanguage: language(movie.original_language),
@@ -248,6 +249,7 @@ export function mapSeries(series: TmdbSeriesDetails, overviewFallback?: string |
     posterUrl: imageUrl(series.poster_path, "w500"),
     backdropUrl: imageUrl(series.backdrop_path, "w1280"),
     tmdbRating: rating(series.vote_average, series.vote_count),
+    popularity: series.popularity,
     // Sin la temporada 0 ("Especiales").
     seasons: (series.seasons ?? [])
       .filter((season) => season.season_number > 0)

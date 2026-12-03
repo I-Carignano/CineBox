@@ -9,6 +9,7 @@ import profileRouter from "./profile.routes.js";
 import sessionsRouter from "./sessions.routes.js";
 import docsRouter from "./docs.routes.js";
 import agentRouter from "./agent.routes.js";
+import homeRouter from "./home.routes.js";
 import { googleEnabled } from "../lib/auth.js";
 
 const router = Router();
@@ -21,6 +22,8 @@ router.use("/calificaciones", ratingsRouter);
 router.use("/listas", listsRouter);
 router.use("/perfil", profileRouter);
 router.use("/sesiones", sessionsRouter);
+// Secciones de la home (F9, DF45).
+router.use("/inicio", homeRouter);
 // Asistente conversacional (F8, DF43).
 router.use("/agente", agentRouter);
 // Swagger 2.0 (F6, DF18): la interfaz en /api/docs y la especificación en /api/docs/swagger.json.
