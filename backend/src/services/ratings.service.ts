@@ -14,6 +14,8 @@ import {
   UpdateRatingInput,
   UpsertRatingInput,
 } from "../schemas/rating.schema.js";
+import type { TitleType } from "../schemas/title.schema.js";
+import type { TitleLean } from "./titles.service.js"; // solo el tipo: titles.service ya importa este archivo
 import { Paginated } from "../types/pagination.types.js";
 import { emptyUser, findPublicUsers, PublicUser } from "../lib/public-users.js";
 
@@ -153,6 +155,36 @@ export function listMyRatings(userId: string, input: MyRatingsInput): Promise<Pa
 // Lo que las recomendaciones (F8) necesitan de TODAS las calificaciones del usuario, sin paginar.
 export function listRatingSignals(userId: string): Promise<Pick<IRating, "titleId" | "score" | "watched">[]> {
   return Rating.find({ userId }, { _id: 0, titleId: 1, score: 1, watched: 1 }).lean();
+}
+
+// ---- Tendencias de la home (F9, DF45) ----
+
+// Los títulos que más personas puntuaron desde `since`, entre calificaciones visibles. Cuenta personas y no
+// calificaciones: puntuar varias temporadas de una serie suma una sola vez. A igualdad, mejor promedio.
+export function findTrendingTitles(since: Date, type: TitleType | undefined, limit: number): Promise<TitleLean[]> {
+  return Rating.aggregate<TitleLean>([
+    // 1. Con puntaje, creadas o cambiadas en el período y no ocultas por moderación.
+    { $match: { updatedAt: { $gte: since }, score: { $type: "number" }, ...ACTIVE_ONLY } },
+    // 2. Una fila por (título, persona).
+    { $group: { _id: { titleId: "$titleId", userId: "$userId" }, score: { $avg: "$score" } } },
+    // 3. Una fila por título: cuántas personas y qué promedio le pusieron.
+    { $group: { _id: "$_id.titleId", people: { $sum: 1 }, average: { $avg: "$score" } } },
+    // 4. Se le pega el título, solo si está activo (y es del tipo pedido). $unwind descarta los que quedan sin él.
+    {
+      $lookup: {
+        from: Title.collection.name,
+        localField: "_id",
+        foreignField: "_id",
+        as: "title",
+        pipeline: [{ $match: { active: { $ne: false }, ...(type ? { type } : {}) } }],
+      },
+    },
+    { $unwind: "$title" },
+    { $sort: { people: -1, average: -1, _id: 1 } },
+    { $limit: limit },
+    // 5. Sale el título tal cual, con la misma forma que en el catálogo.
+    { $replaceRoot: { newRoot: "$title" } },
+  ]);
 }
 
 // ---- Resumen de la comunidad de un título (o de una temporada) ----

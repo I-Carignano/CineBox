@@ -107,6 +107,16 @@ export function findTopTitles({
   return Title.find(filter).sort({ tmdbRating: -1, _id: 1 }).limit(limit).lean<TitleLean[]>();
 }
 
+// "Populares" de la home (F9, DF45): por la popularidad de TMDB que quedó guardada (no se llama a TMDB). Los que
+// no la tienen (manuales, o importados antes de F9 y sin resync) quedan al final, ordenados por puntaje.
+// Siempre de un solo tipo: las popularidades de películas y series no son comparables.
+export function findPopularTitles(type: TitleType, limit: number): Promise<TitleLean[]> {
+  return Title.find({ ...ACTIVE_ONLY, type })
+    .sort({ popularity: -1, tmdbRating: -1, _id: 1 })
+    .limit(limit)
+    .lean<TitleLean[]>();
+}
+
 // ¿Ya hay otro título con ese (type, tmdbId)? Para responder 400 claro antes de chocar con el índice único.
 // exceptId: el título que se está editando (no cuenta como duplicado de sí mismo).
 export async function tmdbIdTaken(type: TitleType, tmdbId: number, exceptId?: string): Promise<boolean> {
@@ -120,7 +130,7 @@ export function createTitle(input: CreateTitleInput, createdBy: string): Promise
 }
 
 // PUT: reemplazo completo. Lo opcional que no venga se borra o vuelve a su default.
-// No toca active / deletedAt (eso es baja y restaurar) ni createdBy (quién lo cargó).
+// No toca active / deletedAt (eso es baja y restaurar), createdBy (quién lo cargó) ni popularity (dato de TMDB).
 export function replaceTitle(title: ITitleDocument, input: CreateTitleInput): Promise<ITitleDocument> {
   title.set({
     originalTitle: undefined,
