@@ -3,7 +3,6 @@
 // al errorHandler como 500 genérico, con el detalle solo en console.error (sin el token).
 import { Request, Response } from "express";
 import * as tmdbService from "../services/tmdb.service.js";
-import * as titlesService from "../services/titles.service.js";
 import { TmdbError } from "../services/tmdb.client.js";
 import { sendError, zodDetails } from "../lib/http-errors.js";
 import { isAdmin } from "../lib/roles.js";
@@ -24,15 +23,12 @@ export async function getOrImportTmdbTitle(req: Request, res: Response): Promise
   }
   const { type, tmdbId } = parsed.data;
 
-  const existing = await titlesService.findTitleByTmdbId(type, tmdbId);
-  if (existing) {
-    if (existing.active || isAdmin(req.user)) res.status(200).json(existing);
-    else sendError(res, 404, "Título no encontrado");
-    return;
-  }
-
   try {
-    const { title, status } = await tmdbService.syncTitle(type, tmdbId, null);
+    const { title, status } = await tmdbService.getOrImportTitle(type, tmdbId);
+    if (status === "existing" && !title.active && !isAdmin(req.user)) {
+      sendError(res, 404, "Título no encontrado");
+      return;
+    }
     res.status(status === "created" ? 201 : 200).json(title);
   } catch (error) {
     if (error instanceof TmdbError && error.status === 404) {

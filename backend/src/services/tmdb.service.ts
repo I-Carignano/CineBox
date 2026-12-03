@@ -42,6 +42,24 @@ export async function syncTitle(
   return { title, status: created ? "created" : "updated" };
 }
 
+// Carga bajo demanda (DF13): el título que ya está en el catálogo con ese (type, tmdbId) o, si no está, se trae de
+// TMDB y se guarda. "existing" puede estar dado de baja: qué hacer con eso lo decide el que llama.
+// La usan GET /api/titulos/tmdb/:type/:tmdbId y las tendencias de TMDB del inicio.
+export async function getOrImportTitle(
+  type: TitleType,
+  tmdbId: number
+): Promise<{ title: ITitleDocument; status: SyncStatus | "existing" }> {
+  const existing = await titlesService.findTitleByTmdbId(type, tmdbId);
+  if (existing) return { title: existing, status: "existing" };
+  return syncTitle(type, tmdbId, null);
+}
+
+// El tipo de un resultado de TMDB. Cuando se pidió "all" lo dice media_type; las personas dan null.
+export function itemType(item: TmdbListItem, requested: TitleType | "all"): TitleType | null {
+  if (requested !== "all") return requested;
+  return item.media_type === "movie" ? "movie" : item.media_type === "tv" ? "series" : null;
+}
+
 // ---- Vincular títulos manuales (las películas migradas del TP2) con TMDB ----
 
 // "Popularidad alta" = al menos estos votos en TMDB (más estable que el campo popularity, que cambia día a día).
@@ -169,9 +187,8 @@ export async function search({ q, type, page }: SearchInput): Promise<SearchResp
   const response = await tmdb.search(kind, q, page);
 
   const results = response.results.flatMap((item) => {
-    const itemType: TitleType | null =
-      type !== "all" ? type : item.media_type === "movie" ? "movie" : item.media_type === "tv" ? "series" : null;
-    return itemType ? [mapSearchResult(item, itemType)] : [];
+    const found = itemType(item, type);
+    return found ? [mapSearchResult(item, found)] : [];
   });
 
   const localIds = await titlesService.findActiveIdsByTmdb(results);
