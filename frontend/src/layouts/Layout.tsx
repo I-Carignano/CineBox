@@ -1,10 +1,10 @@
 // Layout general (DISENO §4, DF34). Se monta una sola vez; al navegar solo cambia lo que renderiza <Outlet />.
-// - Desktop (>= 768 px): barra superior fija con la marca, Inicio · Catálogo · Listas (y desde 1024 px también
-//   Descubrir · ¿Qué veo hoy? · Comunidad), buscador (input desde 1280 px; antes, ícono), "Mis listas" (con
+// - Desktop (>= 768 px): barra superior fija con la marca, Inicio · Catálogo · Listas · Asistente (y desde 1024 px
+//   también Descubrir · ¿Qué veo hoy? · Comunidad), buscador (input desde 1280 px; antes, ícono), "Mis listas" (con
 //   sesión) y avatar con menú (o "Ingresar").
 // - Mobile: header con la marca, botón de buscar, "Mis listas" (solo ícono) y avatar, más una barra inferior fija
-//   con 5 íconos: Inicio · Catálogo · Buscar · Listas · Perfil. Descubrir, ¿Qué veo hoy? y Comunidad quedan en el
-//   menú del avatar (lib/nav.ts).
+//   con 6 íconos (DF44): Inicio · Catálogo · Buscar · Listas · Asistente · Perfil. Descubrir, ¿Qué veo hoy? y
+//   Comunidad quedan en el menú del avatar (lib/nav.ts).
 // Las NavLink ponen aria-current="page" solas en la activa.
 import { useState, type FormEvent } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router";
@@ -12,22 +12,24 @@ import { Footer } from "../components/Footer";
 import { MyListsButton } from "../components/MyListsButton";
 import { UserMenu } from "../components/UserMenu";
 import { buttonClasses } from "../components/ui/button-classes";
-import { FilmIcon, HomeIcon, ListIcon, SearchIcon, UserIcon } from "../components/ui/icons";
+import { ChatIcon, FilmIcon, HomeIcon, ListIcon, SearchIcon, UserIcon } from "../components/ui/icons";
 import { signOut, useSession } from "../lib/auth-client";
 import { PRIMARY_NAV, SECONDARY_NAV, type NavItem } from "../lib/nav";
 
-// Prioridad en 375 px (no entran más de 5 con texto). Perfil sin sesión cae en ProtectedRoute: va a /login y
-// después vuelve a /perfil.
+// Los 6 entran con texto en 375 px (también en 320). Asistente y Perfil sin sesión caen en ProtectedRoute: van a
+// /login y después vuelven.
 const BOTTOM_ITEMS: NavItem[] = [
   { to: "/", label: "Inicio", icon: HomeIcon },
   { to: "/titulos", label: "Catálogo", icon: FilmIcon },
   { to: "/buscar", label: "Buscar", icon: SearchIcon },
   { to: "/listas", label: "Listas", icon: ListIcon },
+  { to: "/asistente", label: "Asistente", icon: ChatIcon },
   { to: "/perfil", label: "Perfil", icon: UserIcon },
 ];
 
+// Padding chico y sin cortar renglones: con 7 links (desde 1024 px) entran justos.
 const topLinkClass = ({ isActive }: { isActive: boolean }) =>
-  `rounded-lg px-3 py-2 text-sm font-medium transition ${
+  `rounded-lg px-2 py-2 text-sm font-medium whitespace-nowrap transition xl:px-2.5 ${
     isActive ? "bg-gold-soft text-gold" : "text-muted hover:bg-surface-2 hover:text-text"
   }`;
 
@@ -158,7 +160,7 @@ export const Layout = () => {
         aria-label="Principal"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
       >
-        <ul className="grid grid-cols-5">
+        <ul className="grid grid-cols-6">
           {BOTTOM_ITEMS.map(({ to, label, icon: Icon }) => (
             <li key={to}>
               <NavLink to={to} end={to === "/"} className={bottomLinkClass}>
