@@ -52,6 +52,7 @@ Modelo **`Title`** (F3): películas y series del catálogo, cargadas a mano por 
 | `posterUrl` / `backdropUrl` | texto (URL) | opcionales |
 | `tmdbId` | número o vacío | id de TMDB; vacío (`null`) en las altas manuales. Único por `type` cuando existe |
 | `tmdbRating` | número | opcional, de 0 a 10 (informativo) |
+| `popularity` | número | popularidad de TMDB, para "Populares"; la pone el import y no se edita |
 | `seasons` | lista de `{ number, name, episodeCount, airDate }` | solo para series |
 | `providersAR` | lista de `{ name, logoUrl }` | dónde verlo en Argentina |
 | `originalLanguage` | texto | opcional, código ISO del idioma original (ej.: `en`) |
@@ -185,7 +186,7 @@ Abrir <http://localhost:5173>. Otros comandos: `npm run build` (backend y fronte
 
 **Import de TMDB (F3):** `npm run import:tmdb` (en `backend/`, necesita `TMDB_TOKEN`) trae las películas y series más populares de TMDB (por defecto 2000 y 500), con los datos en español latino (`es-MX`; TMDB casi no tiene traducciones `es-AR` y cae a las de España): `npm run import:tmdb -- --movies=40 --series=20` para una prueba chica (unos 5 segundos). Se puede repetir: actualiza los datos de TMDB sin tocar destacado, baja ni quién lo cargó, y no toca los títulos cargados a mano. Un título que falla se loguea y no corta el resto. Para producción: `MONGODB_URI="<uri de prod>" npm run import:tmdb`.
 
-**Resincronizar con TMDB:** `npm run resync:tmdb` vuelve a traer de TMDB todos los títulos que vinieron de ahí y los actualiza con el mismo upsert del import (respeta destacado, baja y quién lo cargó; no toca los cargados a mano). Sirve para completar campos nuevos (fotos del reparto, idioma, países, cadenas) y refrescar puntajes, temporadas y plataformas. `-- --limit=20` para probar con pocos y `-- --type=series` (o `movie`) para uno solo de los tipos. De a 4 títulos a la vez, con progreso cada 25 y resumen al final; si TMDB ya no tiene un título, lo informa y lo deja como estaba. Medido contra `peliculas-dev`: unos 0,1 s por título (20 películas en 2,2 s), así que los ~2.500 de producción llevan unos 5 minutos. Para producción: `MONGODB_URI="<uri de prod>" npm run resync:tmdb`.
+**Resincronizar con TMDB:** `npm run resync:tmdb` vuelve a traer de TMDB todos los títulos que vinieron de ahí y los actualiza con el mismo upsert del import (respeta destacado, baja y quién lo cargó; no toca los cargados a mano). Sirve para completar campos nuevos (fotos del reparto, idioma, países, cadenas, popularidad: sin ella, "Populares" del inicio ordena por puntaje) y refrescar puntajes, temporadas y plataformas. `-- --limit=20` para probar con pocos y `-- --type=series` (o `movie`) para uno solo de los tipos. De a 4 títulos a la vez, con progreso cada 25 y resumen al final; si TMDB ya no tiene un título, lo informa y lo deja como estaba. Medido contra `peliculas-dev`: unos 0,1 s por título (20 películas en 2,2 s), así que los ~2.500 de producción llevan unos 5 minutos. Para producción: `MONGODB_URI="<uri de prod>" npm run resync:tmdb`.
 
 **Vincular las películas migradas con TMDB (F3):** `npm run link:tmdb -- --dry-run` muestra qué haría y `npm run link:tmdb` lo aplica. Busca en TMDB cada título cargado a mano sin `tmdbId` (las películas del TP2) por título y año; si hay un match claro, le pone el `tmdbId` y lo completa con los datos de TMDB, conservando su id, destacado, baja y quién lo cargó. Si ese título de TMDB ya está en el catálogo, no toca nada y lo informa como conflicto (se resuelve a mano). Termina con `vinculados / sin match / conflictos` y se puede repetir. Orden en una base nueva: `seed` → `migrate:titulos` → `link:tmdb` → `import:tmdb`, así las películas migradas se vinculan antes de que el import las traiga de nuevo.
 
@@ -268,6 +269,9 @@ Base: `/api`. Respuestas de error con el formato `{ success: false, error: { mes
 |---|---|---|---|
 | GET | `/api/titulos` | Público | 200 `{ data, meta }` con los títulos **activos**, paginación y filtros; 400 si la query es inválida |
 | GET | `/api/titulos/:id` | Público | 200; 400 id mal formado; 404 no existe o está dado de baja (el admin sí lo ve) |
+| GET | `/api/inicio/recomendados` | Logueado | 200 `{ data, basedOn }`: títulos de los géneros que calificaste alto y todavía no viste. `type` y `limit` (1–20) opcionales; 400; 401 |
+| GET | `/api/inicio/tendencias` | Público | 200 `{ data, meta }`: lo más puntuado en CineBox en los últimos 7 días; si no alcanza, se completa con los mejor puntuados. 400 |
+| GET | `/api/inicio/populares` | Público | 200 `{ data }`: por popularidad de TMDB guardada en la base (películas y series intercaladas). 400 |
 | POST | `/api/titulos` | admin, superadmin | 201 (`createdBy` = el admin); 400 validación o `tmdbId` repetido; 401 sin sesión; 403 `user` |
 | PUT | `/api/titulos/:id` | admin, superadmin | 200 (reemplazo completo); 400; 401; 403; 404 |
 | PATCH | `/api/titulos/:id` | admin, superadmin | 200 (parcial; `{ "featured": true }` destaca); 400; 401; 403; 404 |
@@ -331,7 +335,7 @@ Las rutas de `/api/peliculas` (deprecadas) siguen en el backend, pero el front y
 
 ### Documentación de la API (Swagger)
 
-Especificación **Swagger 2.0** de todos los endpoints (títulos, calificaciones, listas, TMDB, sesiones, perfil, agente, sistema, películas deprecadas y los de Better Auth que usa la app), servida por el backend:
+Especificación **Swagger 2.0** de todos los endpoints (títulos, inicio, calificaciones, listas, TMDB, sesiones, perfil, agente, sistema, películas deprecadas y los de Better Auth que usa la app), servida por el backend:
 
 | Entorno | Swagger UI | JSON |
 |---|---|---|

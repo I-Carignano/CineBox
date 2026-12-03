@@ -184,13 +184,13 @@ Lo que la auditoría encontró y no estaba explícito en el plan. Lo ya cubierto
 - ✅ Frontend (DF44): página `/asistente` (en lugar de la burbuja flotante) con el historial solo en memoria, que se manda en cada pedido, tarjetas de los títulos, requiere sesión, estados de carga y error, y aviso de Groq en el chat y en `/privacidad`.
 - **PRs:** `feat/f8-agente-backend`, `feat/f8-agente-frontend`.
 
-### F9 — Home estilo Glynbox ⏳ (producto, DF31)
+### F9 — Home estilo Glynbox ⏳ (producto, DF31 y DF45) · backend del inicio ✅
 - **Sin sesión:** hero con el logo de CineBox grande y una descripción, "Cómo funciona" (calificá, armá listas, descubrí), **carrusel infinito de pósters en movimiento** (respeta `prefers-reduced-motion`), últimas reseñas de la comunidad (F4) y CTA a registrarse.
-- **Con sesión:** carrusel de **destacados** con backdrop grande (`featured`), **Para vos** (títulos de los géneros que el usuario calificó alto, ≥ 4), **Continuá donde lo dejaste** (su lista Para ver, F4), **Últimos estrenos** (TMDB `now_playing` para películas y `on_the_air` para series, región AR), **Tendencias** (TMDB `trending` semanal), **¿No sabés qué ver?** (link al agente, F8) y **Reseñas destacadas**.
-- Backend: endpoints auxiliares para estrenos y tendencias de TMDB (con caché del lado del servidor) y para "Para vos" y las últimas reseñas.
+- **Inicio (DF45):** carrusel de **destacadas** (`featured`), accesos a **Modo deslizar** y **¿Qué veo hoy?** ("Próximamente" hasta sus PRs), **Recomendado para vos** (con sesión), **Tendencias en CineBox** y **Populares**; **¿No sabés qué ver?** lleva al asistente (F8).
+- ✅ Backend del inicio: `GET /api/inicio/recomendados`, `/tendencias` y `/populares` (un endpoint por sección) y `popularity` en `Title`. Las destacadas y las últimas reseñas usan endpoints que ya existían. Quedaron fuera los estrenos y las tendencias de TMDB (DF45).
 - **Footer completo:** columnas Qué ver, Comunidad, Sobre CineBox, Plataformas (links), Géneros y Legal (Privacidad, **Términos**: página nueva), más la atribución de TMDB.
 - **Fuera de alcance:** guías / top 100, cumpleaños y actividad de amigos.
-- **PRs:** `feat/f9-home-backend`, `feat/f9-home-frontend`, `feat/f9-footer`.
+- **PRs:** `feat/f9-inicio-backend`, `feat/f9-inicio-frontend`, `feat/f9-footer`.
 
 ### F10 — Descubrir ⏳ (producto)
 - Los accesos a Modo deslizar y ¿Qué veo hoy? van en la home (F9).
