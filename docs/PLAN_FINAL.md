@@ -184,13 +184,14 @@ Lo que la auditoría encontró y no estaba explícito en el plan. Lo ya cubierto
 - ✅ Frontend (DF44): página `/asistente` (en lugar de la burbuja flotante) con el historial solo en memoria, que se manda en cada pedido, tarjetas de los títulos, requiere sesión, estados de carga y error, y aviso de Groq en el chat y en `/privacidad`.
 - **PRs:** `feat/f8-agente-backend`, `feat/f8-agente-frontend`.
 
-### F9 — Home estilo Glynbox ⏳ (producto, DF31 y DF45) · backend del inicio ✅
+### F9 — Home estilo Glynbox ⏳ (producto, DF31, DF45 y DF46) · backend del inicio ✅
 - **Sin sesión:** hero con el logo de CineBox grande y una descripción, "Cómo funciona" (calificá, armá listas, descubrí), **carrusel infinito de pósters en movimiento** (respeta `prefers-reduced-motion`), últimas reseñas de la comunidad (F4) y CTA a registrarse.
-- **Inicio (DF45):** carrusel de **destacadas** (`featured`), accesos a **Modo deslizar** y **¿Qué veo hoy?** ("Próximamente" hasta sus PRs), **Recomendado para vos** (con sesión), **Tendencias en CineBox** y **Populares**; **¿No sabés qué ver?** lleva al asistente (F8).
-- ✅ Backend del inicio: `GET /api/inicio/recomendados`, `/tendencias` y `/populares` (un endpoint por sección) y `popularity` en `Title`. Las destacadas y las últimas reseñas usan endpoints que ya existían. Quedaron fuera los estrenos y las tendencias de TMDB (DF45).
+- **Inicio (DF45 y DF46):** carrusel grande con las **tendencias de TMDB** y selector "Hoy" / "Esta semana" (de respaldo, las destacadas), accesos a **Modo deslizar** y **¿Qué veo hoy?** ("Próximamente" hasta sus PRs), **Recomendado para vos** (con sesión), **Tendencias en CineBox** y **Populares**; **¿No sabés qué ver?** lleva al asistente (F8).
+- ✅ Backend del inicio: `GET /api/inicio/recomendados`, `/tendencias` y `/populares` (un endpoint por sección) y `popularity` en `Title`. Las últimas reseñas usan un endpoint que ya existía. Quedaron fuera los estrenos (DF45).
+- ✅ Backend del carrusel grande: `GET /api/inicio/tmdb-tendencias` (DF46), con importación bajo demanda, caché de 1 hora y respaldo en las destacadas.
 - **Footer completo:** columnas Qué ver, Comunidad, Sobre CineBox, Plataformas (links), Géneros y Legal (Privacidad, **Términos**: página nueva), más la atribución de TMDB.
 - **Fuera de alcance:** guías / top 100, cumpleaños y actividad de amigos.
-- **PRs:** `feat/f9-inicio-backend`, `feat/f9-inicio-frontend`, `feat/f9-footer`.
+- **PRs:** `feat/f9-inicio-backend`, `feat/f9-tendencias-tmdb-backend`, `feat/f9-inicio-frontend`, `feat/f9-footer`.
 
 ### F10 — Descubrir ⏳ (producto)
 - Los accesos a Modo deslizar y ¿Qué veo hoy? van en la home (F9).

@@ -18,7 +18,7 @@ _Actualizado: 03/12/2026_
 | F6 · Swagger y sesiones | ✅ PR #22 (backend: Swagger 2.0 en `/api/docs`, `/api/sesiones` propias y de otros usuarios sin tokens, DF36/DF37) y PR `feat/f6-sesiones-frontend` (Mis sesiones en el perfil, panel "Sesiones" en `/admin/usuarios` según DF17, link "Documentación de la API" en el footer) |
 | F7 · Imágenes en Cloudflare R2 y perfil | ✅ Foto de perfil completa (DF38): PR #24 (backend: `POST`/`DELETE /api/perfil/avatar`, R2, borrado al eliminar al usuario) y PR `feat/f7-avatar-r2-frontend` (cámara en el perfil, recorte a 512×512 en el navegador que borra EXIF/GPS, "Quitar foto"). **Imágenes de títulos manuales completas (DF39)**: PR #26 (backend: `PUT`/`DELETE /api/titulos/:id/poster` y `/backdrop`, solo admin, sharp a 500×750 y 1280×720 WEBP, 409 para títulos de TMDB, borrado en R2 al reemplazar, quitar y dar de baja física) y PR `feat/f7-titulos-imagenes-frontend` (uploaders de póster y fondo en el formulario del admin, "Quitar" con confirmación, el guardado con PUT ya no vacía las imágenes). **Perfil estilo Glynbox completo (DF41 y DF42)**: PR #29 (backend: `GET /api/perfil/resumen` con contadores y nivel por títulos vistos, y filtro `type` en `/calificaciones/mias`) y PR `feat/f7-perfil-frontend` (encabezado con nivel y contadores, pestañas Perfil / Ya vi / Para ver / Me gusta / Listas / Reseñas con filtro por tipo, actividad reciente, menú con Editar perfil, Mis sesiones, Mis listas y Cerrar sesión, sin redes ni favoritas). **F7 cerrada** |
 | F8 · Agente LLM | ✅ **Completa** (opcional +1; DF43 y DF44): PR #31 (backend: `POST /api/agente/chat` con Groq y 5 herramientas sobre nuestra base) y PR #32 `feat/f8-agente-frontend` (página `/asistente` con chat, sugerencias, tarjetas de títulos, errores con "Reintentar" y aviso de Groq en `/privacidad`). Probado contra `peliculas-dev`. **F8 cerrada** |
-| F9 · Home estilo Glynbox | ⏳ **Backend del inicio hecho** (DF45, PR `feat/f9-inicio-backend`): `/api/inicio/recomendados`, `/tendencias` y `/populares`, y `popularity` en `Title`. Probado contra `peliculas-dev`. Faltan el front del inicio y el footer |
+| F9 · Home estilo Glynbox | ⏳ **Backend del inicio hecho**: recomendados, tendencias en CineBox y populares (DF45, PR #33 mergeado) y tendencias de TMDB para el carrusel grande, con respaldo en las destacadas (DF46, PR `feat/f9-tendencias-tmdb-backend`). Probado contra `peliculas-dev`. Faltan el front del inicio y el footer |
 | F10–F13 | ⏳ |
 
 ### Plan de F2 (orden de PRs) ✅
@@ -93,7 +93,7 @@ Agente de la clase (clase 14, la 15 todavía no salió): `langchain ^1.6.3`, `@l
 
 ## Próximo paso
 
-1. **F9 · frontend del inicio** (`feat/f9-inicio-frontend`): destacadas, accesos a Modo deslizar y ¿Qué veo hoy? ("Próximamente"), recomendados, tendencias y populares (DF45).
+1. **F9 · frontend del inicio** (`feat/f9-inicio-frontend`): carrusel grande con las tendencias de TMDB y el selector "Hoy" / "Esta semana" (DF46), accesos a Modo deslizar y ¿Qué veo hoy? ("Próximamente"), recomendados, tendencias en CineBox y populares (DF45).
 2. Después del merge del backend de F9: correr `npm run resync:tmdb` contra producción (completa `popularity`; unos 5 minutos).
 3. Después del merge de F8: revisar en el log de Render que no aparezca `[groq] desactivado` y hacer una pregunta en producción.
 4. Pendiente de F6 en producción: correr el seed y el resync de TMDB contra prod, y revisar si `ipAddress` de las sesiones llega o queda vacía detrás de Render.

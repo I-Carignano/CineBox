@@ -36,7 +36,7 @@ Los usuarios, sesiones y cuentas de Better Auth no cuentan como modelos propios.
 
 ### 1.1 Títulos (`/api/titulos`)
 
-Modelo **`Title`** (F3): películas y series del catálogo, cargadas a mano por el admin (`source: manual`) o traídas de TMDB (`source: tmdb`) por el import de populares o la búsqueda bajo demanda.
+Modelo **`Title`** (F3): películas y series del catálogo, cargadas a mano por el admin (`source: manual`) o traídas de TMDB (`source: tmdb`) por el import de populares, la búsqueda bajo demanda o las tendencias del inicio.
 
 | Campo | Tipo | Reglas |
 |---|---|---|
@@ -59,7 +59,7 @@ Modelo **`Title`** (F3): películas y series del catálogo, cargadas a mano por 
 | `originCountries` | lista de texto | países de origen en español (ej.: `Estados Unidos`), hasta 20 |
 | `networks` | lista de texto | series: cadenas o plataformas que la emiten (ej.: `HBO`); películas: vacía |
 | `source` | texto (enum) | `tmdb` o `manual`; por defecto `manual` |
-| `featured` | booleano | destacado en el inicio; por defecto `false` |
+| `featured` | booleano | destacado (catálogo y respaldo del carrusel del inicio); por defecto `false` |
 | `createdBy` | texto (id de usuario) | lo pone el servidor: quién lo cargó |
 | `active` / `deletedAt` | booleano / fecha o vacío | baja lógica, igual que en películas |
 | `createdAt` / `updatedAt` | fecha | automáticos |
@@ -269,6 +269,7 @@ Base: `/api`. Respuestas de error con el formato `{ success: false, error: { mes
 |---|---|---|---|
 | GET | `/api/titulos` | Público | 200 `{ data, meta }` con los títulos **activos**, paginación y filtros; 400 si la query es inválida |
 | GET | `/api/titulos/:id` | Público | 200; 400 id mal formado; 404 no existe o está dado de baja (el admin sí lo ve) |
+| GET | `/api/inicio/tmdb-tendencias` | Público | 200 `{ data, meta }`: tendencias de TMDB de hoy o de la semana (`window`: `day` o `week`; `type`: `all`, `movie` o `series`; `limit` 1–20), con caché de 1 hora; lo que no está en el catálogo se importa. Si TMDB falla, las destacadas con `meta.source: "featured"`. 400 |
 | GET | `/api/inicio/recomendados` | Logueado | 200 `{ data, basedOn }`: títulos de los géneros que calificaste alto y todavía no viste. `type` y `limit` (1–20) opcionales; 400; 401 |
 | GET | `/api/inicio/tendencias` | Público | 200 `{ data, meta }`: lo más puntuado en CineBox en los últimos 7 días; si no alcanza, se completa con los mejor puntuados. 400 |
 | GET | `/api/inicio/populares` | Público | 200 `{ data }`: por popularidad de TMDB guardada en la base (películas y series intercaladas). 400 |
