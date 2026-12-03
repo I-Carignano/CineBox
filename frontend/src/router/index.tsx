@@ -13,6 +13,7 @@ import { AdminLists } from "../pages/AdminLists";
 import { AdminReviews } from "../pages/AdminReviews";
 import { AdminTitles } from "../pages/AdminTitles";
 import { AdminUsers } from "../pages/AdminUsers";
+import { Assistant } from "../pages/Assistant";
 import { Auth } from "../pages/Auth";
 import { NotFound } from "../pages/NotFound";
 import { Privacy } from "../pages/Privacy";
@@ -92,7 +93,10 @@ export const router = createBrowserRouter([
           // Privada: cualquier usuario logueado. (/mis-peliculas ya no existe desde F1: cae en el 404.)
           {
             element: <ProtectedRoute />,
-            children: [{ path: "perfil", element: <Profile /> }],
+            children: [
+              { path: "perfil", element: <Profile /> },
+              { path: "asistente", element: <Assistant /> },
+            ],
           },
 
           // Solo admin y superadmin: un user común vuelve a /perfil con el aviso "No tenés permisos".
