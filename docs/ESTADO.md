@@ -1,6 +1,6 @@
 # ESTADO — CineBox (TP Final)
 
-_Actualizado: 02/12/2026_
+_Actualizado: 03/12/2026_
 
 > **CineBox** es el nombre nuevo de Cinema 24 (DF28). Las URLs de Render no cambian.
 
@@ -17,7 +17,8 @@ _Actualizado: 02/12/2026_
 | F5 · Listas | ✅ PRs #17 y #18 mergeados (backend `/api/listas` y frontend: listas de la comunidad, detalle, agregar desde el título y moderación), más navegación y "Mis listas" (#19, DF34) y ajustes de listas públicas (#20, #21, DF35) |
 | F6 · Swagger y sesiones | ✅ PR #22 (backend: Swagger 2.0 en `/api/docs`, `/api/sesiones` propias y de otros usuarios sin tokens, DF36/DF37) y PR `feat/f6-sesiones-frontend` (Mis sesiones en el perfil, panel "Sesiones" en `/admin/usuarios` según DF17, link "Documentación de la API" en el footer) |
 | F7 · Imágenes en Cloudflare R2 y perfil | ✅ Foto de perfil completa (DF38): PR #24 (backend: `POST`/`DELETE /api/perfil/avatar`, R2, borrado al eliminar al usuario) y PR `feat/f7-avatar-r2-frontend` (cámara en el perfil, recorte a 512×512 en el navegador que borra EXIF/GPS, "Quitar foto"). **Imágenes de títulos manuales completas (DF39)**: PR #26 (backend: `PUT`/`DELETE /api/titulos/:id/poster` y `/backdrop`, solo admin, sharp a 500×750 y 1280×720 WEBP, 409 para títulos de TMDB, borrado en R2 al reemplazar, quitar y dar de baja física) y PR `feat/f7-titulos-imagenes-frontend` (uploaders de póster y fondo en el formulario del admin, "Quitar" con confirmación, el guardado con PUT ya no vacía las imágenes). **Perfil estilo Glynbox completo (DF41 y DF42)**: PR #29 (backend: `GET /api/perfil/resumen` con contadores y nivel por títulos vistos, y filtro `type` en `/calificaciones/mias`) y PR `feat/f7-perfil-frontend` (encabezado con nivel y contadores, pestañas Perfil / Ya vi / Para ver / Me gusta / Listas / Reseñas con filtro por tipo, actividad reciente, menú con Editar perfil, Mis sesiones, Mis listas y Cerrar sesión, sin redes ni favoritas). **F7 cerrada** |
-| F8–F13 | ⏳ (F9 nueva: Home estilo Glynbox, DF31; las siguientes se corrieron un número) |
+| F8 · Agente LLM | 🟡 **Backend hecho** (`feat/f8-agente-backend`, DF43): `POST /api/agente/chat` con Groq y 5 herramientas sobre nuestra base, probado contra `peliculas-dev`. **Falta el frontend** (`feat/f8-agente-frontend`) |
+| F9–F13 | ⏳ (F9 nueva: Home estilo Glynbox, DF31; las siguientes se corrieron un número) |
 
 ### Plan de F2 (orden de PRs) ✅
 
@@ -55,7 +56,7 @@ Usuarios de prueba en producción: `superadmin@peliculas.com`, `admin@peliculas.
 
 **Repo del profe (referencia permanente, solo lectura):** https://github.com/T-Arias/mdw-2026, clonado en `../mdw-2026-ref`. Claude Code lo puede leer. Para actualizarlo: `cd ../mdw-2026-ref && git pull`.
 
-Agente de la clase (clase 14, la 15 todavía no salió): `langchain ^1.6.3`, `@langchain/core`, `@langchain/groq`, `zod 4`; `ChatGroq` con `openai/gpt-oss-20b` (`GROQ_MODEL`), temperature 0, streaming; `createAgent({ model, tools, systemPrompt, contextSchema })` con `recursionLimit 10`; herramientas con `tool(fn, { name, description, schema })` que llaman a los services; usuario por `runtime.context`; `POST /api/v1/agent/chat` con SSE (`token`, `tool`, `done`). Variables: `GROQ_API_KEY` (obligatoria) y `GROQ_MODEL`.
+Agente de la clase (clase 14, la 15 todavía no salió): `langchain ^1.6.3`, `@langchain/core`, `@langchain/groq`, `zod 4`; `ChatGroq` con `openai/gpt-oss-20b` (`GROQ_MODEL`), temperature 0, streaming; `createAgent({ model, tools, systemPrompt, contextSchema })` con `recursionLimit 10`; herramientas con `tool(fn, { name, description, schema })` que llaman a los services; usuario por `runtime.context`; `POST /api/v1/agent/chat` con SSE (`token`, `tool`, `done`). Variables: `GROQ_API_KEY` (obligatoria) y `GROQ_MODEL`. **Nuestro asistente no usa LangChain ni SSE** (DF43): sirve de referencia para la separación `agent/` + services y el usuario fuera de los argumentos del modelo.
 
 ## Cuentas y credenciales (los valores van solo al `.env` o a Render, nunca acá)
 
@@ -70,7 +71,7 @@ Agente de la clase (clase 14, la 15 todavía no salió): `langchain ^1.6.3`, `@l
 | cron-job.org | Ping a `/health` cada 10 min | ✅ `CineBox keep-alive` (verificar historial en 200) |
 | TMDB (API Read Access Token) | Catálogo | ✅ (token en `.env` local y en Render) |
 | Cloudflare R2 | Imágenes | ✅ bucket, token y las 5 `R2_*` en `.env` local y en Render |
-| **Groq** (API key, gratis) | Agente, como la clase 14 | ⏳ F8 |
+| **Groq** (API key, gratis) | Asistente (F8, DF43) | ✅ `GROQ_API_KEY` y `GROQ_MODEL` en `.env` local y en Render |
 
 ## Tareas fuera del código (pendientes, con la fase en que tocan)
 
@@ -81,7 +82,7 @@ Agente de la clase (clase 14, la 15 todavía no salió): `langchain ^1.6.3`, `@l
 | Cron job keep-alive | **Ya** | cron-job.org → Create cronjob (o editar el existente) → Title `CineBox keep-alive`, URL `https://tp2-peliculas-api.onrender.com/health`, cada 10 min → guardar y ver 200 en el historial |
 | Fecha de la mesa y formato de la defensa | **Apenas la tengas** | Completar abajo; la entrega es por mail una semana antes |
 | Cloudflare R2 (bucket + claves) | ✅ Hecho (F7) | Bucket, token y las 5 `R2_*` cargadas en `.env` local y en Render |
-| Groq (API key) | **F8** | console.groq.com → API Keys → `.env` y Render |
+| Groq (API key) | ✅ Hecho (F8) | `GROQ_API_KEY` y `GROQ_MODEL` cargadas en `.env` local y en Render |
 | Sacar contraseñas de prueba del README | **F13** | Que queden solo en el mail de entrega |
 
 ## Pendientes para completar
@@ -91,5 +92,5 @@ Agente de la clase (clase 14, la 15 todavía no salió): `langchain ^1.6.3`, `@l
 
 ## Próximo paso
 
-1. **F8 · Agente LLM** (rama `feat/f8-agente-backend`), con F7 cerrada.
+1. **F8 · frontend del asistente** (rama `feat/f8-agente-frontend`), después de mergear el backend: chat con historial, tarjetas de títulos, errores 429/502/503 y aviso en `/privacidad` de que los mensajes y datos consultados se procesan en Groq.
 2. Pendiente de F6 en producción: correr el seed y el resync de TMDB contra prod, y revisar si `ipAddress` de las sesiones llega o queda vacía detrás de Render.

@@ -135,7 +135,7 @@ Navegador ──▶ Frontend (Static Site) ──rewrite /api/*──▶ API Exp
               React + RTK Query                          Better Auth (usuarios y sesiones)
 ```
 
-El frontend llama siempre a `/api` en su mismo dominio: en local lo redirige el proxy de Vite y en producción, el rewrite de Render. Por eso no hace falta CORS y la cookie de sesión es del mismo origen. Más adelante se suman TMDB (catálogo, F3), Cloudflare R2 (imágenes, F7) y un agente LLM con Groq (F8), siempre desde el backend.
+El frontend llama siempre a `/api` en su mismo dominio: en local lo redirige el proxy de Vite y en producción, el rewrite de Render. Por eso no hace falta CORS y la cookie de sesión es del mismo origen. Más adelante se suman TMDB (catálogo, F3), Cloudflare R2 (imágenes, F7) y un asistente con Groq (F8), siempre desde el backend.
 
 **Capas del backend**, como en el repositorio de la materia:
 
@@ -210,6 +210,8 @@ Van en `backend/.env`, a partir de `backend/.env.example`. El archivo `.env` **n
 | `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` | Claves del token de R2 (solo backend, nunca se loguean) | Cloudflare → *R2* → *Manage R2 API Tokens* → *Create API token* (ver abajo) |
 | `R2_BUCKET` | Bucket donde se guardan las fotos | El nombre del bucket que creaste |
 | `R2_PUBLIC_URL` | URL pública del bucket, sin `/` al final: es la que se guarda en la base | Bucket → *Settings* → *Public access* → *R2.dev subdomain* (o un dominio propio) |
+| `GROQ_API_KEY` | Asistente (solo backend, nunca se loguea). Si falta, `/api/agente/chat` responde 503 y el resto anda | console.groq.com → *API Keys* |
+| `GROQ_MODEL` | Modelo del asistente. Vacío: `openai/gpt-oss-20b` | console.groq.com → *Models* (tiene que admitir *tool use*) |
 
 **Cómo configurar Cloudflare R2** (fotos de perfil, F7). Sin estas variables la app anda igual, pero subir una foto responde 503.
 
@@ -316,6 +318,7 @@ Base: `/api`. Respuestas de error con el formato `{ success: false, error: { mes
 | GET | `/api/perfil/resumen` | Logueado | 200 `{ memberSince, counts, level }`: desde cuándo es miembro, contadores (vistos, para ver, me gusta, reseñas y listas) y nivel por títulos vistos (Espectador, Aficionado, Cinéfilo, Erudito, Leyenda) con el avance al próximo; 401 |
 | POST | `/api/perfil/avatar` | Logueado | 200 con el usuario: sube la foto de perfil a Cloudflare R2 (`multipart/form-data`, campo `avatar`, JPG / PNG / WEBP de hasta 2 MB) y guarda solo su URL; borra la anterior si era nuestra; 400 si el archivo no sirve; 401; 503 si R2 no está configurado |
 | DELETE | `/api/perfil/avatar` | Logueado | 204: quita la foto (vuelve la inicial) y la borra de R2 si era nuestra; una de Google o GitHub solo se desvincula; 401 |
+| POST | `/api/agente/chat` | Logueado | 200 `{ reply, titles }`: el asistente contesta usando herramientas sobre nuestra base (buscar, detalle, mis calificaciones, mis listas y recomendar). Body `{ messages: [{ role, content }] }` (hasta 20 mensajes de 2.000 caracteres); no se guarda la conversación. 400; 401; 429 (20 por minuto); 502; 503 sin `GROQ_API_KEY` |
 | GET | `/api/config` | Público | `{ googleEnabled }` |
 | GET | `/health` | Público | Estado del servidor (fuera de `/api`) |
 | * | `/api/auth/*` | Better Auth | Registro, login, logout, sesión, OAuth y `admin/*` (usuarios y roles). Los de sesiones de Better Auth (`list-sessions`, `admin/list-user-sessions`, `admin/revoke-user-session(s)`) están bloqueados (403): las sesiones van por `/api/sesiones`, que nunca devuelve tokens |
@@ -328,7 +331,7 @@ Las rutas de `/api/peliculas` (deprecadas) siguen en el backend, pero el front y
 
 ### Documentación de la API (Swagger)
 
-Especificación **Swagger 2.0** de todos los endpoints (títulos, calificaciones, listas, TMDB, sesiones, perfil, sistema, películas deprecadas y los de Better Auth que usa la app), servida por el backend:
+Especificación **Swagger 2.0** de todos los endpoints (títulos, calificaciones, listas, TMDB, sesiones, perfil, agente, sistema, películas deprecadas y los de Better Auth que usa la app), servida por el backend:
 
 | Entorno | Swagger UI | JSON |
 |---|---|---|
@@ -355,6 +358,7 @@ Para probar con "Try it out" los endpoints con candado, abrí Swagger desde la U
 - **Usuarios y sesiones** (`/admin/usuarios`): además de roles, bajas y eliminación, el botón "Sesiones" abre un panel con las sesiones abiertas de ese usuario, para cerrar una o todas. El admin lo ve solo en usuarios con rol `user`; el superadmin, en todos.
 - **Moderación de listas** (`/admin/listas`): pestañas **Activas / Ocultas / Todas** y búsqueda por nombre. Solo se moderan las **públicas**: "Ocultar" (baja lógica, modal ámbar), "Restaurar" y "Eliminar definitivamente" (baja física, modal rojo). Las privadas ajenas aparecen con candado y "Privada · solo el dueño", sin acciones (lo privado es del usuario). El admin no edita listas ajenas.
 - **Moderación de reseñas** (`/admin/resenas`): pestañas **Activas / Ocultas / Todas**, filtro por título, "Ocultar" (baja lógica, modal ámbar), "Restaurar" y "Eliminar definitivamente" (baja física, modal rojo).
+- **Asistente** (API lista; la pantalla llega con el frontend de F8): `POST /api/agente/chat` busca en el catálogo, cuenta tus calificaciones y listas y recomienda según lo que puntuaste alto, nombrando solo títulos que están en CineBox ([DF43](docs/DECISIONES.md)). Los mensajes y esos datos se procesan en Groq.
 - Método `QUERY` además del GET para el listado, y página de privacidad (`/privacidad`).
 
 ## 8. Deploy

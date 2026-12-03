@@ -27,13 +27,13 @@ Las mismas del repo de la materia a noviembre de 2026. No cambiar versiones mayo
 | Capa | Tecnología |
 |---|---|
 | Runtime | Node 22 (local y Render) |
-| Backend | Express 5 + TypeScript (ESM, `module: nodenext`), Mongoose 9, Zod 4, dotenv, swagger-ui-express 5 (F6), @aws-sdk/client-s3 3, multer 2 y sharp 0.35 (F7: imágenes en Cloudflare R2; sharp recorta el póster y el backdrop de los títulos, DF39) |
+| Backend | Express 5 + TypeScript (ESM, `module: nodenext`), Mongoose 9, Zod 4, dotenv, swagger-ui-express 5 (F6), @aws-sdk/client-s3 3, multer 2 y sharp 0.35 (F7: imágenes en Cloudflare R2; sharp recorta el póster y el backdrop de los títulos, DF39); asistente con la API de Groq (compatible con OpenAI) usando el `fetch` nativo, sin SDK (F8, DF43) |
 | Auth | better-auth 1.7 + @better-auth/mongo-adapter 1.7 + mongodb 7.5, plugin `admin()` |
 | Frontend | React 19 + Vite 8 + TypeScript, React Router 7, React Hook Form 7 + @hookform/resolvers + Zod 4, Redux Toolkit 2 (RTK Query), axios, Tailwind CSS 4 |
 | Base | MongoDB Atlas (una base para dev y otra para prod en el mismo cluster) |
 | Deploy | Render: backend como Web Service, frontend como Static Site |
 
-**No se usan:** `cors`, `cookie-parser`, `jsonwebtoken`, `bcrypt` (auth hecha a mano), ni nada de LangChain/agente de las clases 14–15.
+**No se usan:** `cors`, `cookie-parser`, `jsonwebtoken`, `bcrypt` (auth hecha a mano), ni LangChain: el asistente de F8 llama a la API de Groq directamente (DF43), no como las clases 14–15.
 
 ## 3. Entidad `Movie`, expuesta como recurso `/api/peliculas`
 
@@ -260,6 +260,7 @@ Base: `/api`. Las rutas de la entidad cuelgan de `/api/peliculas` (como pide la 
 | GET | `/api/perfil/resumen` | Logueado (cualquier rol), el propio | 200 `{ memberSince, counts: { watched, watchlist, liked, reviews, lists }, level: { key, name, points, from, next, percent } }` (definición `ProfileSummary`, F7 DF41). Los contadores son de **títulos activos distintos** (una serie con varias temporadas vistas cuenta una vez); `reviews` = calificaciones activas con texto; `lists` = listas propias, públicas y privadas. **Nivel por títulos vistos:** Espectador 0, Aficionado 10, Cinéfilo 30, Erudito 100, Leyenda 250; `percent` = avance hacia el próximo nivel (100 en Leyenda, `next: null`). No guarda nada: se calcula en cada pedido | 401, 404 "Usuario no encontrado" |
 | POST | `/api/perfil/avatar` | Logueado (cualquier rol) | 200 con el usuario (definición `User`) y la URL nueva en `image`. `multipart/form-data`, campo `avatar`: JPG, PNG o WEBP (verificado por los primeros bytes), máx. 2 MB. Sube a R2 (`avatars/<userId>/<uuid>.<ext>`), guarda solo la URL y borra la foto anterior si era nuestra (DF38) | 400 "Falta la imagen…", "La imagen tiene que ser JPG, PNG o WEBP", "La imagen no puede pesar más de 2 MB", "Mandá una sola imagen", 'La imagen va en el campo "avatar"' o "El archivo enviado no es válido"; 401; 503 "La subida de imágenes no está disponible en este momento" (R2 sin configurar) |
 | DELETE | `/api/perfil/avatar` | Logueado (cualquier rol) | 204: `image` en null (vuelve la inicial) y, si era nuestra, se borra de R2; una foto de Google o GitHub solo se desvincula. Sin foto, 204 igual. Anda aunque R2 no esté configurado (solo saca la URL) | 401 |
+| POST | `/api/agente/chat` | Logueado (cualquier rol) | 200 `{ reply, titles: [{ id, title, year, type, posterUrl }] }` (definición `AgentReply`, F8 DF43; ver 4.5). Body `{ messages: [{ role: "user" \| "assistant", content }] }`: 1 a 20 mensajes de 1 a 2.000 caracteres, el último del usuario; campos extra dan 400. Sin streaming y sin guardar nada | 400 Zod o conversación demasiado larga; 401; 429 más de 20 por minuto (`Retry-After`); 502 Groq falló o tardó; 503 sin `GROQ_API_KEY` o Groq limitando |
 | GET | `/api/config` | Público | 200 `{ googleEnabled }` (el front lo usa para mostrar u ocultar el botón de Google, porque no tiene `.env`) | — |
 | GET | `/health` | — | 200 `{ status, uptimeSeconds, timestamp }` | — |
 | * | `/api/auth/*` | Better Auth | sign-up/email, sign-in/email, sign-in/social, sign-out, get-session, update-user, list-accounts, link-social, callback/github, callback/google, admin/* (list-users, set-role, ban-user, unban-user, remove-user: **403** si el rol no tiene el permiso, ver §5). **Bloqueados para todos** (403 `USE_SESSIONS_API`, DF37): list-sessions, admin/list-user-sessions, admin/revoke-user-session, admin/revoke-user-sessions. Sus errores son `{ code, message }` | — |
@@ -343,6 +344,22 @@ router.patch("/:id/restaurar", onlyAdmin, restoreMovie);
 | Cambiar roles | ❌ | Solo `user` → `admin` (cualquier otro caso, 403) | Todos menos él mismo |
 | Ver y cerrar **sus propias** sesiones (`/api/sesiones`) | ✅ | ✅ | ✅ |
 | Ver y cerrar sesiones de otros (`/api/sesiones/usuario/:userId`) | ❌ 403 | Solo de usuarios con rol `user` (o las propias); si no, 403 | Todas |
+
+### 4.5 Asistente (`/api/agente/chat`, F8, DF43)
+
+**Orden:** sesión (401) → Groq configurado (503) → límite por usuario (429) → body (400).
+
+**Archivos:** `lib/groq.ts` (cliente y errores), `agent/agent.ts` (loop, máximo 5 vueltas de herramientas), `agent/tools.ts`, `agent/prompt.ts`, `agent/mentions.ts` (tarjetas), `controllers/agent.controller.ts`, `routes/agent.routes.ts`, `middlewares/rate-limit.ts`, `services/recommendations.service.ts`.
+
+| Herramienta | Argumentos | Devuelve | Service |
+|---|---|---|---|
+| `buscar_titulos` | `query?`, `genero?`, `tipo?`, `anioDesde?`, `anioHasta?`, `limite?` (máx. 10) | Títulos activos por puntaje de TMDB y el total | `titles.listTitles` |
+| `detalle_titulo` | `id` | Sinopsis, duración, dirección, elenco, temporadas, plataformas y puntaje de la comunidad | `titles.findTitleById`, `ratings.getSummary` |
+| `mis_calificaciones` | `tipo?`, `limite?` (máx. 10) | Las calificaciones propias, de la más reciente a la más vieja | `ratings.listMyRatings` |
+| `mis_listas` | — | Hasta 10 listas propias con hasta 10 títulos cada una | `lists.listMyListDetails` |
+| `recomendar` | `tipo?`, `limite?` (máx. 10) | Títulos no vistos de los géneros calificados con 4 o más | `recommendations.recommendFor` |
+
+El usuario de las herramientas personales sale de la sesión; ninguna acepta un id de usuario. Los argumentos se validan con Zod. `buscar_titulos` suma al filtro de títulos un rango de años de estreno que no es query param público.
 
 ## 5. Better Auth (backend)
 
@@ -478,6 +495,9 @@ R2_SECRET_ACCESS_KEY=
 R2_BUCKET=
 # URL publica del bucket (r2.dev o dominio propio), sin "/" al final
 R2_PUBLIC_URL=
+# Asistente (F8, DF43). Sin GROQ_API_KEY responde 503. GROQ_MODEL vacío = openai/gpt-oss-20b
+GROQ_API_KEY=
+GROQ_MODEL=
 ```
 
 El frontend **no tiene `.env`**: no le hace falta ninguna variable.
@@ -506,7 +526,7 @@ MONGODB_URI="<uri de prod>" npm run seed   # la URI se pega en la terminal, nunc
 
 | Servicio | Config |
 |---|---|
-| Backend (Web Service) | Root `backend` · Build `npm install --include=dev && npm run build` · Start `npm start` · Env: `NODE_ENV=production`, `NODE_VERSION=22`, `MONGODB_URI`, `BETTER_AUTH_SECRET` (**nuevo**, distinto al de local), `BETTER_AUTH_URL=https://<front>.onrender.com`, `GITHUB_*` de la OAuth App **de producción**, `GOOGLE_*` |
+| Backend (Web Service) | Root `backend` · Build `npm install --include=dev && npm run build` · Start `npm start` · Env: `NODE_ENV=production`, `NODE_VERSION=22`, `MONGODB_URI`, `BETTER_AUTH_SECRET` (**nuevo**, distinto al de local), `BETTER_AUTH_URL=https://<front>.onrender.com`, `GITHUB_*` de la OAuth App **de producción**, `GOOGLE_*`, `GROQ_API_KEY` y `GROQ_MODEL` (F8) |
 | Frontend (Static Site) | Root `frontend` · Build `npm install && npm run build` · Publish `dist` · Env: `NODE_VERSION=22` · Rewrites **en este orden**: `/api/*` → `https://<back>.onrender.com/api/*` (Rewrite) y `/*` → `/index.html` (Rewrite) |
 | Atlas | Network Access `0.0.0.0/0` |
 | GitHub OAuth | 2 apps. Callback local `http://localhost:5173/api/auth/callback/github`, prod `https://<front>.onrender.com/api/auth/callback/github` |
