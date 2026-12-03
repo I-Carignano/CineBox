@@ -1,0 +1,38 @@
+// Reglas del chat del asistente del lado del front (F8, DF43 y DF44).
+import type { ChatEntry, ChatMessage } from "../types/agent";
+import { getErrorMessage, getErrorStatus } from "./api";
+
+// Los mismos límites que backend/src/schemas/agent.schema.ts.
+export const CHAT_MESSAGE_MAX = 2000;
+export const CHAT_HISTORY_MAX = 20;
+
+// Preguntas del chat vacío: al tocarlas se envían.
+export const CHAT_SUGGESTIONS = [
+  "Recomendame algo según lo que califiqué",
+  "Buscá películas de crimen antes del 2000",
+  "¿Qué tengo en mis listas?",
+  "¿Qué series de ciencia ficción hay?",
+];
+
+// Lo que viaja: solo rol y texto (el backend rechaza campos de más) de los últimos 20. El último siempre es del
+// usuario, porque solo se envía después de escribir o al reintentar una pregunta sin respuesta.
+export const toRequestMessages = (entries: ChatEntry[]): ChatMessage[] =>
+  entries.slice(-CHAT_HISTORY_MAX).map(({ role, content }) => ({ role, content }));
+
+export interface ChatFailure {
+  message: string;
+  retry: boolean; // tiene sentido mandar lo mismo otra vez
+  login?: boolean; // venció la sesión
+}
+
+export const toChatFailure = (error: unknown): ChatFailure => {
+  const status = getErrorStatus(error);
+  if (status === 429)
+    return { message: "Esperá un momento antes de volver a preguntar.", retry: true };
+  if (status === 502 || status === 503 || status === 504) {
+    return { message: "El asistente no está disponible ahora.", retry: true };
+  }
+  if (status === 401) return { message: "Tu sesión venció.", retry: false, login: true };
+  // 400 (ej.: conversación demasiado larga) trae su explicación y repetirlo daría lo mismo.
+  return { message: getErrorMessage(error), retry: status !== 400 };
+};

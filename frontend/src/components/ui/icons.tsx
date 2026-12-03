@@ -237,6 +237,20 @@ export const HelpCircleIcon = (props: IconProps) => (
   </Icon>
 );
 
+// Asistente (F8): globo de chat de la navegación y avión de "Enviar".
+export const ChatIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.6L3 21l1.9-5.6A8.5 8.5 0 1 1 21 11.5Z" />
+  </Icon>
+);
+
+export const SendIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M21 3 10 14" />
+    <path d="m21 3-7 18-4-7-7-4Z" />
+  </Icon>
+);
+
 // Cámara del botón para subir o cambiar la foto de perfil.
 export const CameraIcon = (props: IconProps) => (
   <Icon {...props}>

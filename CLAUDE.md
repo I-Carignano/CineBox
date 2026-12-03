@@ -8,7 +8,7 @@ Sos el desarrollador de este proyecto. Nacho (el alumno, trabajo **individual**)
 2. `docs/SPEC.md`: decisiones técnicas vigentes (modelos, endpoints, formato de errores, rutas del front). Se actualiza en cada fase.
 3. `docs/PLAN_FINAL.md`: fases, tareas, ramas y PRs.
 4. `docs/DISENO.md`: paleta, componentes y pantallas.
-5. `docs/REFERENCIA_PROFE.md` y el repo del profe en `../mdw-2026-ref`, **de solo lectura**: estilo y patrones. Para el agente LLM, seguir las clases 14–15 de ese repo.
+5. `docs/REFERENCIA_PROFE.md` y el repo del profe en `../mdw-2026-ref`, **de solo lectura**: estilo y patrones. El asistente (F8) **no** usa LangChain ni sigue las clases 14–15: el backend llama a la API de Groq directamente con `fetch` y *tool calling* sobre nuestros services (DF43).
 
 `docs/tp2/` es historia del TP2: no es fuente de verdad.
 

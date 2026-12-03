@@ -29,14 +29,33 @@ export const Privacy = () => {
 
       <h2 className="mt-6 text-lg font-semibold">Para qué los usamos</h2>
       <p className="mt-2 text-text">
-        Solo para que puedas iniciar sesión e identificarte en la app con tu @usuario. No usamos tus
-        datos para publicidad ni para nada más.
+        Para que puedas iniciar sesión, identificarte en la app con tu @usuario y, si lo usás, para
+        que el asistente te responda. No usamos tus datos para publicidad.
       </p>
 
       <h2 className="mt-6 text-lg font-semibold">Con quién los compartimos</h2>
       <p className="mt-2 text-text">
-        Con nadie. Tus datos no se venden ni se comparten con terceros. Lo único visible para otras
-        personas es tu @usuario (o tu nombre).
+        Tus datos no se venden. La única excepción a no compartirlos con terceros es el asistente
+        (ver abajo). Lo único visible para otras personas es tu @usuario (o tu nombre).
+      </p>
+
+      <h2 className="mt-6 text-lg font-semibold">El asistente</h2>
+      <p className="mt-2 text-text">
+        Si usás el Asistente, para responderte se envían a Groq, un proveedor externo de modelos de
+        inteligencia artificial:
+      </p>
+      <ul className="mt-2 list-disc space-y-1 pl-5 text-text">
+        <li>Lo que escribís y los mensajes anteriores de esa conversación.</li>
+        <li>
+          Cuando la pregunta lo necesita, tus datos de CineBox: calificaciones, reseñas, películas y
+          series para ver y tus listas, también las privadas.
+        </li>
+      </ul>
+      <p className="mt-2 text-text">
+        No le enviamos tu email ni tu contraseña. CineBox no guarda las conversaciones: quedan en la
+        memoria de la página y se borran al recargarla, al cerrar sesión o con "Nueva conversación".
+        El tratamiento que haga Groq se rige por sus propias políticas, así que no escribas datos
+        personales en el chat. Si no querés que se procesen, no uses el asistente.
       </p>
 
       <h2 className="mt-6 text-lg font-semibold">Cómo pedir la baja</h2>

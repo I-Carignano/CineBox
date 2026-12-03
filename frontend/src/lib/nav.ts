@@ -3,6 +3,7 @@
 // - SECONDARY_NAV: en el header recién desde 1024 px; más chico (celular y tablet) van al menú del avatar.
 import type { ComponentType } from "react";
 import {
+  ChatIcon,
   CompassIcon,
   FilmIcon,
   HomeIcon,
@@ -22,6 +23,8 @@ export const PRIMARY_NAV: NavItem[] = [
   { to: "/", label: "Inicio", icon: HomeIcon },
   { to: "/titulos", label: "Catálogo", icon: FilmIcon },
   { to: "/listas", label: "Listas", icon: ListIcon },
+  // F8: pide sesión (sin ella, la ruta manda a /login y después vuelve).
+  { to: "/asistente", label: "Asistente", icon: ChatIcon },
 ];
 
 export const SECONDARY_NAV: NavItem[] = [

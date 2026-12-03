@@ -178,10 +178,10 @@ Lo que la auditoría encontró y no estaba explícito en el plan. Lo ya cubierto
 - ✅ Frontend del perfil estilo Glynbox (DF42): cabecera con foto, nombre, @usuario, rol de admin y "Miembro desde"; nivel con barra; contadores; pestañas Ya vi / Para ver / Me gusta en grilla de pósters con filtro película o serie; actividad reciente; menú (Editar perfil, Mis sesiones, Mis listas, Cerrar sesión). Sin redes sociales ni favoritas fijadas; con skeleton, vacío y error.
 - **PRs:** `feat/f7-avatar-r2-backend` (foto de perfil en R2, DF38), `feat/f7-avatar-r2-frontend` (subir, cambiar y quitar la foto en el perfil, con recorte a 512×512 en el navegador), `feat/f7-titulos-imagenes-backend` (imágenes de títulos manuales, DF39, PR #26), `feat/f7-titulos-imagenes-frontend` (uploaders de póster y fondo en el panel de admin). `feat/f7-perfil-backend` (resumen y nivel, DF41, PR #29) y `feat/f7-perfil-frontend` (el perfil estilo Glynbox, DF42).
 
-### F8 — Agente LLM ⏳ (+1) · backend ✅, frontend pendiente
+### F8 — Agente LLM ✅ (+1)
 - **Groq** con `openai/gpt-oss-20b` por su API compatible con OpenAI y `fetch`, **sin LangChain** (DF43, reemplaza a DF20; las clases 14–15 quedan como referencia de estructura).
 - ✅ Backend: `POST /api/agente/chat` (con sesión, 20 por minuto, sin streaming y sin guardar conversaciones) con herramientas sobre **nuestra base**: `buscar_titulos`, `detalle_titulo`, `mis_calificaciones`, `mis_listas`, `recomendar`. Responde texto y los títulos mencionados. Swagger, sección "Agente". `que_veo_hoy` pasa a F10.
-- ⏳ Frontend: burbuja flotante con el historial (lo guarda el navegador y lo manda en cada pedido), tarjetas de los títulos, requiere sesión, estados de carga y error, y aviso de Groq en `/privacidad`. El opcional recién cuenta con el front: la consigna pide la "interfaz conversacional".
+- ✅ Frontend (DF44): página `/asistente` (en lugar de la burbuja flotante) con el historial solo en memoria, que se manda en cada pedido, tarjetas de los títulos, requiere sesión, estados de carga y error, y aviso de Groq en el chat y en `/privacidad`.
 - **PRs:** `feat/f8-agente-backend`, `feat/f8-agente-frontend`.
 
 ### F9 — Home estilo Glynbox ⏳ (producto, DF31)
