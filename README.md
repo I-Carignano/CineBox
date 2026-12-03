@@ -342,13 +342,13 @@ Para probar con "Try it out" los endpoints con candado, abrí Swagger desde la U
 
 ## 7. Funcionalidades
 
-- **Opcionales de la consigna ya implementados:** login con Google (y GitHub), paginación en backend y frontend, panel de usuarios con cambio de roles (`/admin/usuarios`) **imágenes en almacenamiento externo** (Cloudflare R2, guardando en la base solo la URL: la foto de perfil se sube, cambia y quita desde `/perfil`, y el admin sube el póster y el fondo de los títulos cargados a mano desde el formulario de `/admin`), **API documentada con Swagger 2.0** (`/api/docs`, también desde el link "Documentación de la API" del footer) y **gestión de sesiones**: cada usuario ve y cierra las suyas en el perfil, y el admin las de otros desde `/admin/usuarios`.
+- **Opcionales de la consigna ya implementados:** login con Google (y GitHub), paginación en backend y frontend, panel de usuarios con cambio de roles (`/admin/usuarios`) **imágenes en almacenamiento externo** (Cloudflare R2, guardando en la base solo la URL: la foto de perfil se sube, cambia y quita desde `/perfil`, y el admin sube el póster y el fondo de los títulos cargados a mano desde el formulario de `/admin`), **API documentada con Swagger 2.0** (`/api/docs`, también desde el link "Documentación de la API" del footer) y **gestión de sesiones**: cada usuario ve y cierra las suyas en el perfil, y el admin las de otros desde `/admin/usuarios`. Además, **agente LLM integrado**: el [asistente](#asistente) conversacional de `/asistente`, que consulta los datos de la app mediante herramientas.
 - **Autenticación:** registro y login con validaciones y mensajes de error visibles; logout con vuelta al inicio; las rutas privadas sin sesión redirigen al login y, después de entrar, vuelven a donde se iba.
 - **Perfil:** **foto de perfil** con el botón de la cámara: se recorta en el navegador a un cuadrado de 512 × 512 (eso borra los datos de ubicación de las fotos de celular), se sube a Cloudflare R2 y aparece al instante en el header, las reseñas y las listas; "Quitar foto" vuelve a la inicial. Además, nombre de usuario único, nombre y apellido editables, cuentas de GitHub y Google vinculables, y contraseña agregable a una cuenta social.
 - **Catálogo** (`/titulos`): películas y series para calificar, con carrusel de destacados, pestañas Todo / Películas / Series, filtro por género, orden y paginación.
 - **Detalle** (`/titulos/:id`): fondo con degradado, póster, datos, sinopsis, dirección o creadores, elenco, temporadas (series) y dónde verla en Argentina (plataformas con suscripción, según TMDB).
 - **Calificaciones y reseñas** (en el detalle de cada título): resumen de la comunidad (promedio, cantidad, "la vieron", "les gusta" y distribución por estrellas). Con sesión: botones "Me gusta", "Ya la vi" y "Para ver" que se guardan al tocarlos, "Compartir", tu nota con estrellas de a media, fecha en que la viste, reseña de hasta 2.000 caracteres con aviso de spoilers, y borrar tu calificación. En series, el detalle califica la serie completa y cada temporada tiene su página (`/titulos/:id/temporada/:n`) con su nota, su resumen y sus reseñas. Las reseñas públicas se ven paginadas, con los spoilers tapados hasta que los mostrás. Sin sesión, "Iniciá sesión para calificar" lleva al login y vuelve al mismo título.
-- **Navegación:** Inicio, **Catálogo** y Listas siempre en el menú (y en la barra inferior del celular, junto con Buscar y Perfil); Descubrir, ¿Qué veo hoy? y Comunidad en el header desde 1024 px y, más chico, en el menú del avatar.
+- **Navegación:** Inicio, **Catálogo**, Listas y Asistente siempre en el menú (y en la barra inferior del celular, junto con Buscar y Perfil); Descubrir, ¿Qué veo hoy? y Comunidad en el header desde 1024 px y, más chico, en el menú del avatar.
 - **Mis sesiones** (`/perfil`): los dispositivos con sesión abierta (ícono de computadora, celular o tablet, "Chrome en Windows", IP si se conoce, cuándo inició y la última actividad), con "Esta sesión" en la actual, "Cerrar" en las demás y "Cerrar todas las demás" con confirmación.
 - **Mi actividad** (`/perfil`): pestañas Vistas, Me gusta, Para ver, Reseñas y **Mis listas** (con candado en las privadas y "Nueva lista").
 - **Mis listas** (con sesión, botón junto al avatar): panel lateral con tus listas (portada, nombre, candado si es privada y cantidad), link a cada una y "+ Nueva lista".
@@ -358,8 +358,24 @@ Para probar con "Try it out" los endpoints con candado, abrí Swagger desde la U
 - **Usuarios y sesiones** (`/admin/usuarios`): además de roles, bajas y eliminación, el botón "Sesiones" abre un panel con las sesiones abiertas de ese usuario, para cerrar una o todas. El admin lo ve solo en usuarios con rol `user`; el superadmin, en todos.
 - **Moderación de listas** (`/admin/listas`): pestañas **Activas / Ocultas / Todas** y búsqueda por nombre. Solo se moderan las **públicas**: "Ocultar" (baja lógica, modal ámbar), "Restaurar" y "Eliminar definitivamente" (baja física, modal rojo). Las privadas ajenas aparecen con candado y "Privada · solo el dueño", sin acciones (lo privado es del usuario). El admin no edita listas ajenas.
 - **Moderación de reseñas** (`/admin/resenas`): pestañas **Activas / Ocultas / Todas**, filtro por título, "Ocultar" (baja lógica, modal ámbar), "Restaurar" y "Eliminar definitivamente" (baja física, modal rojo).
-- **Asistente** (API lista; la pantalla llega con el frontend de F8): `POST /api/agente/chat` busca en el catálogo, cuenta tus calificaciones y listas y recomienda según lo que puntuaste alto, nombrando solo títulos que están en CineBox ([DF43](docs/DECISIONES.md)). Los mensajes y esos datos se procesan en Groq.
 - Método `QUERY` además del GET para el listado, y página de privacidad (`/privacidad`).
+
+### Asistente
+
+Un chat para preguntar por el catálogo en lenguaje natural (`/asistente`, link **Asistente** en el menú y en la barra inferior; pide sesión). Un modelo de Groq contesta usando herramientas de solo lectura sobre la base de CineBox ([DF43 y DF44](docs/DECISIONES.md)):
+
+- **Qué hace:** busca películas y series por nombre, género, tipo y años; cuenta de qué trata un título, quién lo dirige y dónde verlo; muestra tus calificaciones y tus listas; y recomienda según lo que calificaste alto, sin repetir lo que ya viste. Debajo de cada respuesta aparecen las tarjetas de los títulos nombrados.
+- **Qué no hace:** no crea ni cambia nada, no habla de otros temas y no nombra títulos que no estén en CineBox. Como es un modelo de lenguaje, las respuestas pueden variar.
+- **Conversación:** queda solo en la memoria de la página (Redux): podés abrir una tarjeta o ir a otra sección y volver. Se borra con "Nueva conversación", al cerrar sesión o al recargar; no se guarda en la base ni en el navegador. Los mensajes y los datos consultados se procesan en Groq (ver `/privacidad`).
+
+**Cómo probarlo** (en local hace falta `GROQ_API_KEY` en `backend/.env`):
+
+1. Ingresá con el usuario de prueba y abrí `/asistente`.
+2. Tocá "Recomendame algo según lo que califiqué": responde con tarjetas; al tocar una, se abre el detalle, y con "Volver" la conversación sigue ahí.
+3. Escribí "Buscá películas de crimen antes del 2000" y después "¿Quién dirige la primera?".
+4. Preguntá algo ajeno ("¿Cuál es la capital de Francia?"): aclara que solo habla de películas y series.
+
+El plan gratis de Groq tiene un tope por minuto: conviene dejar unos segundos entre preguntas. La API está documentada en Swagger, sección "Agente".
 
 ## 8. Deploy
 
