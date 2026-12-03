@@ -85,10 +85,12 @@ export interface TmdbSeriesDetails extends TmdbDetailsBase {
   next_episode_to_air?: { runtime?: number | null } | null;
 }
 
-// Ítem de /movie/popular, /tv/popular y /search/*. En /search/multi trae media_type (movie, tv o person).
+// Ítem de /movie/popular, /tv/popular, /search/* y /trending/*. En /search/multi y /trending/all trae media_type
+// (movie, tv o person).
 export interface TmdbListItem {
   id: number;
   media_type?: string;
+  adult?: boolean;
   title?: string;
   name?: string;
   original_title?: string;

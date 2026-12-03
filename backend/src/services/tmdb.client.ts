@@ -118,6 +118,12 @@ export function getPopular(kind: "movie" | "tv", page: number): Promise<TmdbPage
   return tmdbGet(`/${kind}/popular`, { page });
 }
 
+// /trending/{all|movie|tv}/{day|week}: lo que es tendencia hoy o en la semana, 20 por página. En "all" vienen
+// también personas.
+export function getTrending(kind: "all" | "movie" | "tv", window: "day" | "week", page: number): Promise<TmdbPage<TmdbListItem>> {
+  return tmdbGet(`/trending/${kind}/${window}`, { page });
+}
+
 // /search/multi (películas, series y personas), /search/movie o /search/tv.
 // year filtra por año de estreno (en series, el del primer episodio); language cambia el idioma (default TMDB_LANGUAGE).
 export function search(

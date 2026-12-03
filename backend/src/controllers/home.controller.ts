@@ -1,8 +1,13 @@
-// Controller de la home (F9, DF45) = capa HTTP. La query ya viene validada en res.locals.query.
+// Controller de la home (F9, DF45 y DF46) = capa HTTP. La query ya viene validada en res.locals.query.
 // Sin try/catch: Express 5 manda los errores de los handlers async al errorHandler central (500 genérico).
 import { Request, Response } from "express";
 import * as homeService from "../services/home.service.js";
-import type { HomeSectionQuery } from "../schemas/home.schema.js";
+import type { HomeSectionQuery, TmdbTrendingQuery } from "../schemas/home.schema.js";
+
+export async function getTmdbTrending(_req: Request, res: Response): Promise<void> {
+  const { window, type, limit } = res.locals.query as TmdbTrendingQuery;
+  res.status(200).json(await homeService.getTmdbTrending(window, type, limit));
+}
 
 // El usuario sale SIEMPRE de la sesión (authMiddleware), nunca de la query.
 export async function getRecommended(req: Request, res: Response): Promise<void> {

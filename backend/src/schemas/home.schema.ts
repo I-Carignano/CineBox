@@ -1,4 +1,4 @@
-// Schema de Zod de la home (F9, DF45): los query params, iguales para las tres secciones de /api/inicio.
+// Schemas de Zod de la home (F9, DF45 y DF46): los query params de /api/inicio.
 import { z } from "zod";
 import { TITLE_TYPES } from "./title.schema.js";
 
@@ -16,3 +16,11 @@ export const homeSectionQuerySchema = z.object({
 });
 
 export type HomeSectionQuery = z.infer<typeof homeSectionQuerySchema>;
+
+// Tendencias de TMDB (DF46): el selector "Hoy" / "Esta semana" y "all" explícito, como en TMDB.
+export const tmdbTrendingQuerySchema = homeSectionQuerySchema.extend({
+  window: z.enum(["day", "week"], { error: 'window tiene que ser "day" o "week"' }).default("day"),
+  type: z.enum(["all", ...TITLE_TYPES], { error: 'type tiene que ser "all", "movie" o "series"' }).default("all"),
+});
+
+export type TmdbTrendingQuery = z.infer<typeof tmdbTrendingQuerySchema>;
