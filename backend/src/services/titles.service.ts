@@ -2,12 +2,13 @@
 // No sabe nada de HTTP (req/res). Los ids llegan ya validados (isValidObjectId) por el controller.
 // replace/update/delete reciben el documento ya buscado: así el controller puede responder 400/404 antes.
 // Baja lógica (DF27): lo público solo ve activos; el admin puede pedir inactivos o todos (?estado, como películas).
-import { QueryFilter } from "mongoose";
-import Title, { ITitleDocument } from "../models/Title.js";
+import { QueryFilter, Types } from "mongoose";
+import Title, { ITitle, ITitleDocument } from "../models/Title.js";
 import { escapeRegex } from "../lib/escape-regex.js";
 import {
   CreateTitleInput,
   ListTitlesInput,
+  TitleGenre,
   TitleStatus,
   TitleType,
   UpdateTitleInput,
@@ -27,16 +28,26 @@ function statusFilter(status: TitleStatus): QueryFilter<ITitleDocument> {
   return { ...ACTIVE_ONLY };
 }
 
+// Los filtros de la API más el rango de años, que por ahora solo pide el asistente (no es un query param público).
+export type TitleSearchInput = ListTitlesInput & { yearFrom?: number; yearTo?: number };
+
 // El filtro se arma campo por campo desde input ya validado por Zod: nunca se pasa el input crudo a Mongo.
 // `estado` solo cuenta si quien pide puede ver inactivos (admin); si no, siempre "activas".
 function buildFilter(
-  { search, type, genre, featured, estado }: ListTitlesInput,
+  { search, type, genre, featured, estado, yearFrom, yearTo }: TitleSearchInput,
   canSeeInactive: boolean
 ): QueryFilter<ITitleDocument> {
   const filter = statusFilter(canSeeInactive ? (estado ?? "activas") : "activas");
   if (type) filter.type = type;
   if (genre) filter.genres = genre; // en un array, igualdad = "contiene"
   if (featured !== undefined) filter.featured = featured;
+  // Año de estreno (lo usa el asistente, F8). Las fechas se guardan en UTC.
+  if (yearFrom !== undefined || yearTo !== undefined) {
+    filter.releaseDate = {
+      ...(yearFrom !== undefined ? { $gte: new Date(Date.UTC(yearFrom, 0, 1)) } : {}),
+      ...(yearTo !== undefined ? { $lt: new Date(Date.UTC(yearTo + 1, 0, 1)) } : {}),
+    };
+  }
   if (search) {
     // Regex escapada (no $text): encuentra palabras a medias mientras se escribe ("padri" → "El padrino").
     const safe = escapeRegex(search);
@@ -48,7 +59,7 @@ function buildFilter(
   return filter;
 }
 
-export async function listTitles(input: ListTitlesInput, canSeeInactive = false): Promise<Paginated<ITitleDocument>> {
+export async function listTitles(input: TitleSearchInput, canSeeInactive = false): Promise<Paginated<ITitleDocument>> {
   const { page, limit, sortBy, sortOrder } = input;
   const filter = buildFilter(input, canSeeInactive);
 
@@ -67,6 +78,33 @@ export async function listTitles(input: ListTitlesInput, canSeeInactive = false)
 // Sin includeInactive (público y user), un título dado de baja es como si no existiera (el controller responde 404).
 export function findTitleById(id: string, includeInactive = false): Promise<ITitleDocument | null> {
   return Title.findOne(includeInactive ? { _id: id } : { _id: id, ...ACTIVE_ONLY });
+}
+
+// ---- Lecturas del asistente (F8): solo activos ----
+
+export type TitleLean = ITitle & { _id: Types.ObjectId };
+
+// Los títulos activos de esos ids (los dados de baja o inexistentes no vienen).
+export function findActiveTitlesByIds(ids: string[]): Promise<TitleLean[]> {
+  return Title.find({ _id: { $in: ids }, ...ACTIVE_ONLY }).lean<TitleLean[]>();
+}
+
+// Los mejor puntuados de TMDB, opcionalmente de ciertos géneros o tipo y sin los ids que se excluyan.
+export function findTopTitles({
+  genres,
+  excludeIds,
+  type,
+  limit,
+}: {
+  genres?: TitleGenre[];
+  excludeIds: string[];
+  type?: TitleType;
+  limit: number;
+}): Promise<TitleLean[]> {
+  const filter: QueryFilter<ITitleDocument> = { ...ACTIVE_ONLY, _id: { $nin: excludeIds } };
+  if (genres) filter.genres = { $in: genres };
+  if (type) filter.type = type;
+  return Title.find(filter).sort({ tmdbRating: -1, _id: 1 }).limit(limit).lean<TitleLean[]>();
 }
 
 // ¿Ya hay otro título con ese (type, tmdbId)? Para responder 400 claro antes de chocar con el índice único.

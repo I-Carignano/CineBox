@@ -150,6 +150,11 @@ export function listMyRatings(userId: string, input: MyRatingsInput): Promise<Pa
   return paginate(filter, input, { updatedAt: -1 }, true, input.type);
 }
 
+// Lo que las recomendaciones (F8) necesitan de TODAS las calificaciones del usuario, sin paginar.
+export function listRatingSignals(userId: string): Promise<Pick<IRating, "titleId" | "score" | "watched">[]> {
+  return Rating.find({ userId }, { _id: 0, titleId: 1, score: 1, watched: 1 }).lean();
+}
+
 // ---- Resumen de la comunidad de un título (o de una temporada) ----
 
 export interface RatingSummary {
