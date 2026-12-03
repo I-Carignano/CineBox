@@ -3,10 +3,12 @@
 import { configureStore } from "@reduxjs/toolkit";
 import { useDispatch, useSelector } from "react-redux";
 import { cineboxApi } from "./api";
+import { chatReducer } from "./chat";
 
 export const store = configureStore({
   reducer: {
     [cineboxApi.reducerPath]: cineboxApi.reducer, // state.cineboxApi -> caché de RTK Query
+    chat: chatReducer, // conversación con el asistente (solo en memoria)
   },
   // El middleware de RTK Query maneja la caché, el refetch y la invalidación por tags.
   middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(cineboxApi.middleware),

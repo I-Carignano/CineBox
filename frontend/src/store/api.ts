@@ -1,10 +1,11 @@
 // RTK Query: estado del SERVIDOR. Cada endpoint genera un hook con caché incluida.
-// Una sola API para todo /api (así lo recomienda RTK Query): títulos, TMDB, calificaciones, listas, configuración y
-// perfil.
+// Una sola API para todo /api (así lo recomienda RTK Query): títulos, TMDB, calificaciones, listas, configuración,
+// perfil y asistente.
 import { createApi, type BaseQueryFn } from "@reduxjs/toolkit/query/react";
 import type { AxiosRequestConfig } from "axios";
 import { api as http, toApiError, type ApiError } from "../lib/api";
 import type { TitleType } from "../lib/titles";
+import type { ChatMessage, ChatReply } from "../types/agent";
 import type { AuthProviders, AvatarUser } from "../types/auth";
 import type {
   ListDetail,
@@ -252,6 +253,12 @@ export const cineboxApi = createApi({
         data: { titleIds },
       }),
       invalidatesTags: ["Lists"],
+    }),
+
+    // ---- Asistente (F8, DF43) ----
+    // El historial lo manda quien pregunta: el backend no guarda conversaciones. No invalida nada (solo lee).
+    sendChat: build.mutation<ChatReply, { messages: ChatMessage[] }>({
+      query: (data) => ({ url: "/agente/chat", method: "POST", data }),
     }),
 
     // ---- TMDB ----
