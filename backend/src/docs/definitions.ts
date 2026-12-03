@@ -139,6 +139,26 @@ export const definitions: Record<string, SwaggerSchema> = {
     "Resumen de la comunidad de un título o una temporada (solo calificaciones activas)"
   ),
 
+  AgentTitle: object({
+    id: objectId("Id del título (para ir a /titulos/:id)"),
+    title: str(),
+    year: { type: "integer", "x-nullable": true, description: "Año de estreno; null si no se sabe" },
+    type: str(undefined, { enum: [...TITLE_TYPES] }),
+    posterUrl: nullableStr(),
+  }),
+
+  AgentReply: object(
+    {
+      reply: str("Respuesta en texto, hasta 2000 caracteres"),
+      titles: {
+        type: "array",
+        items: ref("AgentTitle"),
+        description: "Los títulos que nombra la respuesta, en orden. Solo salen títulos que devolvieron las herramientas",
+      },
+    },
+    "Respuesta del asistente (F8, DF43)"
+  ),
+
   ProfileSummary: object(
     {
       memberSince: dateTime("Cuándo se creó la cuenta (\"Miembro desde\")"),

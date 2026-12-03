@@ -32,6 +32,7 @@ import {
   updateMovieSchema,
 } from "../schemas/movie.schema.js";
 import { setPasswordSchema } from "../schemas/profile.schema.js";
+import { chatSchema } from "../schemas/agent.schema.js";
 
 // ---- Piezas reutilizables ----
 
@@ -105,6 +106,8 @@ const ERROR_DEFAULTS: Record<number, [string, string]> = {
   403: ["Sin permisos para esta acción (rol)", "No tenés permisos para realizar esta acción"],
   404: ["No existe, o quien pide no lo puede ver", "No encontrado"],
   409: ["El estado del recurso no permite la acción", "Conflicto"],
+  429: ["Demasiados pedidos (header `Retry-After`)", "Mandaste demasiados mensajes. Esperá 30 segundos y probá de nuevo."],
+  502: ["El servicio externo falló o tardó demasiado", "El servicio del asistente no está disponible. Probá de nuevo en un rato."],
   503: ["R2 no está configurado (faltan sus variables de entorno)", "La subida de imágenes no está disponible en este momento"],
 };
 
@@ -660,6 +663,38 @@ const sessionsPaths = {
   },
 };
 
+// ---- Asistente (F8, DF43) ----
+const agentPaths = {
+  "/api/agente/chat": {
+    post: op({
+      tag: "Agente",
+      summary: "Conversar con el asistente",
+      description:
+        "F8, DF43. El modelo (Groq) responde usando **herramientas** de solo lectura sobre nuestra base: `buscar_titulos`, `detalle_titulo`, `mis_calificaciones`, `mis_listas` y `recomendar` (hasta 5 vueltas por pedido). " +
+        "Las herramientas personales usan **siempre el usuario de la sesión**. " +
+        "La conversación **no se guarda**: el front manda el historial (hasta 20 mensajes de 2000 caracteres; el último, del usuario). Sin streaming. " +
+        "Límite: **20 mensajes por minuto por usuario**.",
+      auth: "required",
+      parameters: [
+        body({
+          ...zodToSwagger(chatSchema),
+          example: { messages: [{ role: "user", content: "Buscá películas de crimen estrenadas antes del 2000" }] },
+        }),
+      ],
+      responses: {
+        200: ok("Respuesta y tarjetas de los títulos nombrados", ref("AgentReply")),
+        ...otherErrors(
+          [400, "Zod (`details`), o la conversación es demasiado larga para el modelo"],
+          401,
+          429,
+          [502, "Groq falló o tardó demasiado"],
+          [503, "Falta `GROQ_API_KEY`, o Groq está limitando los pedidos", "El asistente no está configurado en este momento."]
+        ),
+      },
+    }),
+  },
+};
+
 // ---- Perfil y sistema ----
 const miscPaths = {
   "/api/perfil/contrasena": {
@@ -1124,6 +1159,7 @@ export const swaggerSpec = {
     { name: "TMDB", description: "Búsqueda e import desde The Movie Database" },
     { name: "Sesiones", description: "Las propias y, para el admin, las de otro usuario (F6). Sin tokens" },
     { name: "Perfil" },
+    { name: "Agente", description: "Asistente conversacional con Groq y herramientas sobre nuestra base (F8)" },
     { name: "Autenticación", description: "Better Auth (/api/auth/*)" },
     { name: "Administración de usuarios", description: "Plugin admin de Better Auth: usuarios y roles" },
     { name: "Sistema" },
@@ -1135,6 +1171,7 @@ export const swaggerSpec = {
     ...listsPaths,
     ...tmdbPaths,
     ...sessionsPaths,
+    ...agentPaths,
     ...miscPaths,
     ...authPaths,
     ...moviesPaths,
