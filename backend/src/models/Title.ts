@@ -36,6 +36,7 @@ export interface ITitle {
   backdropUrl?: string;
   tmdbId: number | null; // null en las altas manuales
   tmdbRating?: number; // 0–10, informativo
+  popularity?: number; // popularidad de TMDB; la guardan el import y resync:tmdb (los manuales no tienen)
   seasons: ISeason[]; // solo series
   providersAR: IProvider[]; // dónde verla en Argentina
   originalLanguage?: string; // ISO 639-1 del idioma original, ej.: "en"
@@ -96,6 +97,7 @@ const titleSchema = new Schema<ITitleDocument>(
     backdropUrl: { type: String, trim: true },
     tmdbId: { type: Number, default: null },
     tmdbRating: { type: Number, min: 0, max: 10 },
+    popularity: { type: Number, min: 0 }, // no se manda por la API: es un dato de TMDB
     seasons: { type: [seasonSchema], default: [] },
     providersAR: { type: [providerSchema], default: [] },
     originalLanguage: { type: String, trim: true, lowercase: true, maxlength: 10 },

@@ -40,6 +40,7 @@ interface TmdbDetailsBase {
   backdrop_path?: string | null;
   vote_average?: number;
   vote_count?: number;
+  popularity?: number;
   credits?: TmdbCredits;
   "watch/providers"?: TmdbWatchProviders;
   original_language?: string | null; // ISO 639-1, ej.: "en"
