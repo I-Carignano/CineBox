@@ -95,6 +95,24 @@ export const definitions: Record<string, SwaggerSchema> = {
     ...softDelete,
   }),
 
+  HomeCard: object({
+    id: objectId("Id del título (para ir a /titulos/:id)"),
+    title: str(),
+    year: { type: "integer", "x-nullable": true, description: "Año de estreno; null si no se sabe" },
+    type: str(undefined, { enum: [...TITLE_TYPES] }),
+    posterUrl: nullableStr(),
+    backdropUrl: nullableStr(),
+    overview: nullableStr("Sinopsis recortada a unos 200 caracteres"),
+    tmdbRating: { type: "number", "x-nullable": true },
+  }),
+
+  HomeTmdbTrending: object({
+    data: { type: "array", items: ref("HomeCard") },
+    meta: object({
+      source: str("tmdb = tendencias de TMDB; featured = respaldo con las destacadas", { enum: ["tmdb", "featured"] }),
+    }),
+  }),
+
   HomeSection: object({ data: { type: "array", items: ref("Title") } }),
 
   HomeRecommended: object({

@@ -33,7 +33,7 @@ import {
 } from "../schemas/movie.schema.js";
 import { setPasswordSchema } from "../schemas/profile.schema.js";
 import { chatSchema } from "../schemas/agent.schema.js";
-import { homeSectionQuerySchema } from "../schemas/home.schema.js";
+import { homeSectionQuerySchema, tmdbTrendingQuerySchema } from "../schemas/home.schema.js";
 
 // ---- Piezas reutilizables ----
 
@@ -729,6 +729,44 @@ const homeOk = (description: string, definition: string, extra?: SwaggerSchema):
 });
 
 const homePaths = {
+  "/api/inicio/tmdb-tendencias": {
+    get: op({
+      tag: "Inicio",
+      summary: "Tendencias de TMDB (carrusel grande)",
+      description:
+        "F9, DF46. Lo que es tendencia en TMDB hoy (`window=day`) o en la semana (`week`), en es-MX y en el orden de TMDB. Lo que no está en el catálogo **se importa** (carga bajo demanda); los títulos dados de baja no salen. " +
+        "La lista se guarda **en memoria 1 hora** por `window` y `type`. " +
+        "**Respaldo:** si TMDB falla o tarda más de 8 s, responde igual 200 con las **destacadas** (`featured`, por puntaje) y `meta.source = \"featured\"` (se reintenta al minuto); con TMDB, `\"tmdb\"`. `data` puede venir vacío si no hay destacadas.",
+      parameters: zodToQueryParams(tmdbTrendingQuerySchema, {
+        window: "day = hoy; week = esta semana",
+        type: "all, solo películas (movie) o solo series (series)",
+        limit: "Cuántos títulos traer (1 a 20)",
+      }),
+      responses: {
+        200: {
+          ...ok("Tarjetas del carrusel, de TMDB o de respaldo", ref("HomeTmdbTrending")),
+          examples: {
+            "application/json": {
+              data: [
+                {
+                  id: "665f1c2ab1d4e8a9f0c12345",
+                  title: "El Padrino",
+                  year: 1972,
+                  type: "movie",
+                  posterUrl: "https://image.tmdb.org/t/p/w500/ejemplo.jpg",
+                  backdropUrl: "https://image.tmdb.org/t/p/w1280/ejemplo.jpg",
+                  overview: "Don Vito Corleone es el patriarca de una de las familias más poderosas de Nueva York…",
+                  tmdbRating: 8.7,
+                },
+              ],
+              meta: { source: "tmdb" },
+            },
+          },
+        },
+        ...otherErrors(400),
+      },
+    }),
+  },
   "/api/inicio/recomendados": {
     get: op({
       tag: "Inicio",
@@ -1232,7 +1270,7 @@ export const swaggerSpec = {
     { name: "Títulos", description: "Modelo 1: películas y series (TMDB y altas manuales)" },
     { name: "Calificaciones", description: "Modelo 2: puntaje, La vi, Me gusta, Para ver y reseñas" },
     { name: "Listas", description: "Modelo 3: listas públicas y privadas de títulos" },
-    { name: "Inicio", description: "Secciones de la home (F9). Las destacadas son GET /api/titulos?featured=true" },
+    { name: "Inicio", description: "Secciones de la home (F9). Las destacadas (featured) son el respaldo de las tendencias de TMDB" },
     { name: "TMDB", description: "Búsqueda e import desde The Movie Database" },
     { name: "Sesiones", description: "Las propias y, para el admin, las de otro usuario (F6). Sin tokens" },
     { name: "Perfil" },
