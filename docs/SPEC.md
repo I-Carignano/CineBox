@@ -229,7 +229,8 @@ Base: `/api`. Las rutas de la entidad cuelgan de `/api/peliculas` (como pide la 
 | DELETE | `/api/titulos/:id/poster` | admin o superadmin | 204: `posterUrl` sin valor y, si era nuestro, se borra de R2; una URL externa solo se desvincula. Sin póster, 204 igual. Anda aunque R2 no esté configurado (solo saca la URL) | 400, 401, 403, 404, **409** título de TMDB |
 | DELETE | `/api/titulos/:id/backdrop` | admin o superadmin | Igual que el póster, sobre `backdropUrl` | 400, 401, 403, 404, **409** |
 | GET | `/api/titulos/tmdb/:type/:tmdbId` | Público (`optionalAuth`) | 200 si ya está en el catálogo y activo (o es admin); 201 si se trajo de TMDB y se guardó ahora (operación del sistema, DF14) | 400 `type` distinto de `movie`/`series` o `tmdbId` no entero positivo; 404 no existe en TMDB, o está dado de baja y quien pide no es admin (no se reactiva solo) |
-| GET | `/api/inicio/tmdb-tendencias` | Público | 200 `{ data, meta: { source } }`: tendencias de TMDB del día o de la semana, con respaldo en las destacadas (§4.6, DF46). Query `window`, `type`, `limit` (1–20) | 400 |
+| GET | `/api/inicio/estrenos` | Público | 200 `{ data, meta: { source } }`: estrenos populares para el carrusel, con respaldo en las destacadas (§4.6, DF47). Query `type` (`all`, `movie`, `series`), `limit` (1–10, default 6) | 400 |
+| GET | `/api/inicio/tmdb-tendencias` | Público | (reemplazada por `/estrenos`, DF47) 200 `{ data, meta: { source } }`: tendencias de TMDB del día o de la semana, con respaldo en las destacadas (§4.6, DF46). Query `window`, `type`, `limit` (1–20) | 400 |
 | GET | `/api/inicio/recomendados` | Logueado | 200 `{ data, basedOn }`: recomendados para el usuario de la sesión (§4.6). Query `type`, `limit` (1–20) | 400, 401 |
 | GET | `/api/inicio/tendencias` | Público | 200 `{ data, meta }`: lo más puntuado en CineBox en 7 días, completado con los mejor puntuados (§4.6) | 400 |
 | GET | `/api/inicio/populares` | Público | 200 `{ data }`: por popularidad de TMDB guardada (§4.6) | 400 |
@@ -367,7 +368,7 @@ router.patch("/:id/restaurar", onlyAdmin, restoreMovie);
 
 El usuario de las herramientas personales sale de la sesión; ninguna acepta un id de usuario. Los argumentos se validan con Zod. `buscar_titulos` suma al filtro de títulos un rango de años de estreno que no es query param público.
 
-### 4.6 Inicio (`/api/inicio`, F9, DF45 y DF46)
+### 4.6 Inicio (`/api/inicio`, F9, DF45 a DF47)
 
 Secciones de la home. Query de recomendados, tendencias y populares (`schemas/home.schema.ts`): `type` (`movie` o `series`, opcional) y `limit` (1–20, default 20); un parámetro desconocido se ignora; fuera de rango, 400 con `details`. Solo títulos activos, con la misma forma que en el catálogo.
 
@@ -377,12 +378,20 @@ Secciones de la home. Query de recomendados, tendencias y populares (`schemas/ho
 | `GET /api/inicio/tendencias` | Público | `{ data, meta: { days: 7, fromRatings, filled } }` | `ratings.findTrendingTitles`: `$match` (con puntaje, visibles, `updatedAt` en 7 días) → `$group` por (título, persona) → `$group` por título → `$lookup` a títulos activos → orden por personas y promedio → `$limit`. Si faltan, `titles.findTopTitles` completa detrás (por `tmdbRating`, sin repetir) |
 | `GET /api/inicio/populares` | Público | `{ data }` | `titles.findPopularTitles`: por `popularity` (y `tmdbRating`). Sin `type`, intercala película y serie (las escalas de TMDB no son comparables) |
 
-**Carrusel grande: tendencias de TMDB (DF46).** `GET /api/inicio/tmdb-tendencias`, público.
+**Carrusel grande: estrenos populares (DF47).** `GET /api/inicio/estrenos`, público.
+
+- **Query** (`releasesQuerySchema`): `type` (`all` por defecto, `movie` o `series`) y `limit` (1–10, default 6). Otro valor, 400 con `details`; un parámetro desconocido se ignora.
+- **Respuesta 200:** `{ data: [{ id, type, title, year, tmdbRating, genre, overview, backdropUrl, posterUrl }], meta: { source: "tmdb" | "featured" } }`. `id` es el de **nuestro** título; `genre` es el primero del título (`null` si no tiene); `overview` recortada a unos 200 caracteres. Con `all`, **intercala** película, serie, película…, cada tipo en su orden de popularidad.
+- **Origen** (`services/tmdb-releases.service.ts`): `/discover/movie` (`primary_release_date`) y `/discover/tv` (`first_air_date`) entre hoy y 90 días atrás, `sort_by=popularity.desc`, `include_adult=false`, `es-MX`. Se descartan los que no tienen imagen de fondo o sinopsis (también al leerlos de la base). Hasta 10 candidatos por tipo; si entre los dos no se llega a 6, se amplía a 180 y a 365 días. Lo que no está en el catálogo se importa (§3c); los dados de baja no salen ni se reactivan. Los datos de la tarjeta salen de **nuestro** título (el puntaje se actualiza con `resync:tmdb`).
+- **Caché, timeout y reintento** (`services/tmdb-id-cache.ts`, comunes con las tendencias): 1 hora en memoria por `type`, solo los ids; pedidos simultáneos comparten la carga; si TMDB tarda más de 8 s se responde el respaldo y la carga sigue; si algo falló, se reintenta al minuto.
+- **Respaldo:** sin estrenos para mostrar, 200 con las **destacadas** activas (`featured`, por puntaje, respetando `type` y `limit`) y `meta.source: "featured"`. A las destacadas no se les exige fondo ni sinopsis (pueden venir en `null`). Sin destacadas, `data` vacío.
+
+**Tendencias de TMDB (DF46, reemplazada).** `GET /api/inicio/tmdb-tendencias`, público. El front la usa hasta el PR que pase el carrusel a `/estrenos`; después se borra.
 
 - **Query:** `window` (`day`, por defecto, o `week`; el front pide siempre `week`), `type` (`all` por defecto, `movie` o `series`) y `limit` (1–20, default 20). Otro valor, 400 con `details`.
-- **Respuesta 200:** `{ data: [{ id, title, year, type, posterUrl, backdropUrl, overview, tmdbRating }], meta: { source: "tmdb" | "featured" } }`. `id` es el de **nuestro** título; `overview` viene recortada a unos 200 caracteres; los datos que falten van en `null`. Orden de TMDB.
+- **Respuesta 200:** `{ data: [{ id, title, year, type, genre, posterUrl, backdropUrl, overview, tmdbRating }], meta: { source: "tmdb" | "featured" } }`. `id` es el de **nuestro** título; `overview` viene recortada a unos 200 caracteres; los datos que falten van en `null`. Orden de TMDB.
 - **Origen** (`services/tmdb-trending.service.ts`): `/trending/{all|movie|tv}/{day|week}` en `es-MX` (sin personas ni adultos; si en `all` faltan para llegar a 20 se pide la página 2). Cada uno pasa por la carga bajo demanda (§3c): lo que no está se importa. Los dados de baja no salen ni se reactivan (por eso pueden venir menos que `limit`). Un título que no se puede cargar se saltea.
-- **Caché en memoria** por `window` + `type`: 1 hora, solo los ids (los datos se leen de la base en cada pedido). Pedidos simultáneos comparten la misma carga. Si algo falló, se reintenta al minuto.
+- **Caché en memoria** por `window` + `type` (`services/tmdb-id-cache.ts`, igual que en los estrenos).
 - **Respaldo:** si TMDB falla, tarda más de 8 s o no queda ningún título activo, 200 con las **destacadas** activas (`featured`, por puntaje, respetando `type` y `limit`) y `meta.source: "featured"`. Sin destacadas, `data` vacío: el front tiene que ocultar el carrusel.
 
 **Archivos:** `routes/home.routes.ts`, `controllers/home.controller.ts`, `services/home.service.ts`. Después de desplegar hay que correr `npm run resync:tmdb` una vez para completar `popularity` (hasta entonces "Populares" ordena por puntaje).

@@ -44,7 +44,7 @@ export async function syncTitle(
 
 // Carga bajo demanda (DF13): el título que ya está en el catálogo con ese (type, tmdbId) o, si no está, se trae de
 // TMDB y se guarda. "existing" puede estar dado de baja: qué hacer con eso lo decide el que llama.
-// La usan GET /api/titulos/tmdb/:type/:tmdbId y las tendencias de TMDB del inicio.
+// La usan GET /api/titulos/tmdb/:type/:tmdbId y las listas de TMDB del inicio (estrenos y tendencias).
 export async function getOrImportTitle(
   type: TitleType,
   tmdbId: number

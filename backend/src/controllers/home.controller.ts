@@ -1,8 +1,13 @@
-// Controller de la home (F9, DF45 y DF46) = capa HTTP. La query ya viene validada en res.locals.query.
+// Controller de la home (F9, DF45 a DF47) = capa HTTP. La query ya viene validada en res.locals.query.
 // Sin try/catch: Express 5 manda los errores de los handlers async al errorHandler central (500 genérico).
 import { Request, Response } from "express";
 import * as homeService from "../services/home.service.js";
-import type { HomeSectionQuery, TmdbTrendingQuery } from "../schemas/home.schema.js";
+import type { HomeSectionQuery, ReleasesQuery, TmdbTrendingQuery } from "../schemas/home.schema.js";
+
+export async function getReleases(_req: Request, res: Response): Promise<void> {
+  const { type, limit } = res.locals.query as ReleasesQuery;
+  res.status(200).json(await homeService.getReleases(type, limit));
+}
 
 export async function getTmdbTrending(_req: Request, res: Response): Promise<void> {
   const { window, type, limit } = res.locals.query as TmdbTrendingQuery;

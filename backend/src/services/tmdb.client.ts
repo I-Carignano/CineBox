@@ -124,6 +124,19 @@ export function getTrending(kind: "all" | "movie" | "tv", window: "day" | "week"
   return tmdbGet(`/trending/${kind}/${window}`, { page });
 }
 
+// /discover/{movie|tv} por popularidad, acotado a lo estrenado entre dos fechas (AAAA-MM-DD): películas por fecha de
+// estreno y series por primera emisión. 20 por página.
+export function discoverReleases(kind: "movie" | "tv", from: string, to: string, page: number): Promise<TmdbPage<TmdbListItem>> {
+  const dateField = kind === "movie" ? "primary_release_date" : "first_air_date";
+  return tmdbGet(`/discover/${kind}`, {
+    sort_by: "popularity.desc",
+    include_adult: "false",
+    [`${dateField}.gte`]: from,
+    [`${dateField}.lte`]: to,
+    page,
+  });
+}
+
 // /search/multi (películas, series y personas), /search/movie o /search/tv.
 // year filtra por año de estreno (en series, el del primer episodio); language cambia el idioma (default TMDB_LANGUAGE).
 export function search(

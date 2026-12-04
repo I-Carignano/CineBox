@@ -1,6 +1,6 @@
 # ESTADO — CineBox (TP Final)
 
-_Actualizado: 03/12/2026_
+_Actualizado: 04/12/2026_
 
 > **CineBox** es el nombre nuevo de Cinema 24 (DF28). Las URLs de Render no cambian.
 
@@ -18,7 +18,7 @@ _Actualizado: 03/12/2026_
 | F6 · Swagger y sesiones | ✅ PR #22 (backend: Swagger 2.0 en `/api/docs`, `/api/sesiones` propias y de otros usuarios sin tokens, DF36/DF37) y PR `feat/f6-sesiones-frontend` (Mis sesiones en el perfil, panel "Sesiones" en `/admin/usuarios` según DF17, link "Documentación de la API" en el footer) |
 | F7 · Imágenes en Cloudflare R2 y perfil | ✅ Foto de perfil completa (DF38): PR #24 (backend: `POST`/`DELETE /api/perfil/avatar`, R2, borrado al eliminar al usuario) y PR `feat/f7-avatar-r2-frontend` (cámara en el perfil, recorte a 512×512 en el navegador que borra EXIF/GPS, "Quitar foto"). **Imágenes de títulos manuales completas (DF39)**: PR #26 (backend: `PUT`/`DELETE /api/titulos/:id/poster` y `/backdrop`, solo admin, sharp a 500×750 y 1280×720 WEBP, 409 para títulos de TMDB, borrado en R2 al reemplazar, quitar y dar de baja física) y PR `feat/f7-titulos-imagenes-frontend` (uploaders de póster y fondo en el formulario del admin, "Quitar" con confirmación, el guardado con PUT ya no vacía las imágenes). **Perfil estilo Glynbox completo (DF41 y DF42)**: PR #29 (backend: `GET /api/perfil/resumen` con contadores y nivel por títulos vistos, y filtro `type` en `/calificaciones/mias`) y PR `feat/f7-perfil-frontend` (encabezado con nivel y contadores, pestañas Perfil / Ya vi / Para ver / Me gusta / Listas / Reseñas con filtro por tipo, actividad reciente, menú con Editar perfil, Mis sesiones, Mis listas y Cerrar sesión, sin redes ni favoritas). **F7 cerrada** |
 | F8 · Agente LLM | ✅ **Completa** (opcional +1; DF43 y DF44): PR #31 (backend: `POST /api/agente/chat` con Groq y 5 herramientas sobre nuestra base) y PR #32 `feat/f8-agente-frontend` (página `/asistente` con chat, sugerencias, tarjetas de títulos, errores con "Reintentar" y aviso de Groq en `/privacidad`). Probado contra `peliculas-dev`. **F8 cerrada** |
-| F9 · Home estilo Glynbox | ⏳ **Inicio hecho**: backend (DF45, PR #33; DF46, PR #34) y front (PR `feat/f9-inicio-frontend`): home en `/` con el carrusel de tendencias de TMDB, recomendados, tendencias en CineBox, populares y footer nuevo. Probado contra `peliculas-dev` a 375 px y en escritorio, con y sin sesión. Faltan Modo deslizar y ¿Qué veo hoy? (hoy "Próximamente") |
+| F9 · Home estilo Glynbox | ⏳ **Inicio hecho**: backend (DF45, PR #33; DF46, PR #34) y front (PR `feat/f9-inicio-frontend`): home en `/` con el carrusel de tendencias de TMDB, recomendados, tendencias en CineBox, populares y footer nuevo. Probado contra `peliculas-dev` a 375 px y en escritorio, con y sin sesión. Después: PR #36 (textos de la interfaz sin nombrar TMDB) y PR `feat/f9-carrusel-estrenos-backend` (DF47: `GET /api/inicio/estrenos`; el front todavía usa las tendencias). Faltan pasar el carrusel a los estrenos, Modo deslizar y ¿Qué veo hoy? (hoy "Próximamente") |
 | F10–F13 | ⏳ |
 
 ### Plan de F2 (orden de PRs) ✅
@@ -93,7 +93,7 @@ Agente de la clase (clase 14, la 15 todavía no salió): `langchain ^1.6.3`, `@l
 
 ## Próximo paso
 
-1. **F9 · lo que sigue:** Modo deslizar y ¿Qué veo hoy? (PRs aparte). A decidir si se hacen la portada sin sesión ("Cómo funciona", pósters en movimiento, reseñas), el acceso al asistente desde el inicio y la página de Términos (PLAN_FINAL F9).
-2. Correr `npm run resync:tmdb` contra producción si todavía no se hizo (completa `popularity`; unos 5 minutos) y marcar al menos 5 destacadas (respaldo del carrusel).
+1. **F9 · lo que sigue:** el front del carrusel de estrenos (DF47) y después borrar `/api/inicio/tmdb-tendencias`; luego Modo deslizar y ¿Qué veo hoy? (PRs aparte). A decidir si se hacen la portada sin sesión ("Cómo funciona", pósters en movimiento, reseñas), el acceso al asistente desde el inicio y la página de Términos (PLAN_FINAL F9).
+2. Correr `npm run resync:tmdb` contra producción si todavía no se hizo (completa `popularity`; unos 5 minutos) y marcar al menos 6 destacadas con imagen de fondo (respaldo del carrusel).
 3. Después del merge de F8: revisar en el log de Render que no aparezca `[groq] desactivado` y hacer una pregunta en producción.
 4. Pendiente de F6 en producción: correr el seed y el resync de TMDB contra prod, y revisar si `ipAddress` de las sesiones llega o queda vacía detrás de Render.

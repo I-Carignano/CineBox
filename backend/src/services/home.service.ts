@@ -1,9 +1,10 @@
-// Secciones de la home (F9, DF45 y DF46). No sabe de HTTP ni consulta Mongo: junta lo que ya saben hacer los services
-// de títulos, calificaciones, recomendaciones y tendencias de TMDB. Todas devuelven { data: títulos activos }.
-import type { TitleType } from "../schemas/title.schema.js";
+// Secciones de la home (F9, DF45 a DF47). No sabe de HTTP ni consulta Mongo: junta lo que ya saben hacer los services
+// de títulos, calificaciones, recomendaciones y las listas de TMDB. Todas devuelven { data: títulos activos }.
+import type { TitleGenre, TitleType } from "../schemas/title.schema.js";
 import { findTrendingTitles } from "./ratings.service.js";
 import { recommendFor, Recommendations } from "./recommendations.service.js";
 import { findActiveTitlesByIds, findPopularTitles, findTopTitles, listTitles, TitleLean } from "./titles.service.js";
+import { getTmdbReleaseIds } from "./tmdb-releases.service.js";
 import { getTmdbTrendingIds, TrendingWindow } from "./tmdb-trending.service.js";
 
 const TRENDING_DAYS = 7;
@@ -19,7 +20,7 @@ export type HomeTrending = HomeSection & {
   meta: { days: number; fromRatings: number; filled: number };
 };
 
-// ---- Carrusel grande: tendencias de TMDB (DF46) ----
+// ---- Carrusel grande: estrenos (DF47) y tendencias de TMDB (DF46) ----
 
 const OVERVIEW_MAX = 200;
 
@@ -28,13 +29,15 @@ export interface HomeCard {
   title: string;
   year: number | null;
   type: TitleType;
+  genre: TitleGenre | null; // el principal (el primero del título)
   posterUrl: string | null;
   backdropUrl: string | null;
   overview: string | null; // recortada para el carrusel
   tmdbRating: number | null;
 }
 
-export interface HomeTmdbTrending {
+// La respuesta de los dos endpoints del carrusel. source: de TMDB, o el respaldo con las destacadas.
+export interface HomeCarousel {
   data: HomeCard[];
   meta: { source: "tmdb" | "featured" };
 }
@@ -53,6 +56,7 @@ function toCard(title: Omit<TitleLean, "_id"> & { _id: unknown }): HomeCard {
     title: title.title,
     year: title.releaseDate ? title.releaseDate.getUTCFullYear() : null,
     type: title.type,
+    genre: title.genres[0] ?? null,
     posterUrl: title.posterUrl ?? null,
     backdropUrl: title.backdropUrl ?? null,
     overview: shortText(title.overview),
@@ -60,18 +64,25 @@ function toCard(title: Omit<TitleLean, "_id"> & { _id: unknown }): HomeCard {
   };
 }
 
-// Si TMDB falla o tarda (o no queda ningún título activo), salen las destacadas que marca el admin: el front recibe
-// siempre un 200 con la misma forma y solo cambia meta.source.
-export async function getTmdbTrending(
-  window: TrendingWindow,
-  type: TitleType | "all",
-  limit: number
-): Promise<HomeTmdbTrending> {
-  const ids = await getTmdbTrendingIds(window, type);
-  // Mongo no devuelve en el orden de los ids: se reordena. Los dados de baja no vienen.
+// Mongo no devuelve en el orden de los ids: se reordena. Los dados de baja no vienen.
+async function activeInOrder(ids: string[]): Promise<TitleLean[]> {
   const found = new Map((await findActiveTitlesByIds(ids)).map((title) => [String(title._id), title]));
-  const trending = ids.flatMap((id) => found.get(id) ?? []);
-  if (trending.length > 0) return { data: trending.slice(0, limit).map(toCard), meta: { source: "tmdb" } };
+  return ids.flatMap((id) => found.get(id) ?? []);
+}
+
+// Película, serie, película…; si de un tipo hay menos, sigue el otro. Cada tipo conserva su orden.
+function interleave(titles: TitleLean[]): TitleLean[] {
+  const movies = titles.filter((title) => title.type === "movie");
+  const series = titles.filter((title) => title.type === "series");
+  return Array.from({ length: Math.max(movies.length, series.length) }, (_, i) => [movies[i], series[i]])
+    .flat()
+    .filter((title): title is TitleLean => title !== undefined);
+}
+
+// Si TMDB falla o tarda (o no queda ningún título para mostrar), salen las destacadas que marca el admin: el front
+// recibe siempre un 200 con la misma forma y solo cambia meta.source.
+async function carousel(titles: TitleLean[], type: TitleType | "all", limit: number): Promise<HomeCarousel> {
+  if (titles.length > 0) return { data: titles.slice(0, limit).map(toCard), meta: { source: "tmdb" } };
 
   const featured = await listTitles({
     featured: true,
@@ -82,6 +93,18 @@ export async function getTmdbTrending(
     limit,
   });
   return { data: featured.data.map((title) => toCard(title.toObject())), meta: { source: "featured" } };
+}
+
+// "Estrenos": lo popular de lo estrenado hace poco, intercalando películas y series porque TMDB mide su popularidad
+// con escalas distintas. El filtro de fondo y sinopsis se repite acá porque el título pudo estar ya en el catálogo
+// sin esos datos.
+export async function getReleases(type: TitleType | "all", limit: number): Promise<HomeCarousel> {
+  const found = await activeInOrder(await getTmdbReleaseIds(type));
+  return carousel(interleave(found.filter((title) => title.backdropUrl && title.overview)), type, limit);
+}
+
+export async function getTmdbTrending(window: TrendingWindow, type: TitleType | "all", limit: number): Promise<HomeCarousel> {
+  return carousel(await activeInOrder(await getTmdbTrendingIds(window, type)), type, limit);
 }
 
 // "Recomendado para vos": la misma regla que usa el asistente (recommendations.service).
@@ -108,14 +131,10 @@ export async function getTrending(type: TitleType | undefined, limit: number): P
 }
 
 // "Populares": TMDB mide la popularidad de películas y de series con escalas distintas (las series dan números mucho
-// más altos), así que no se pueden ordenar juntas. Sin `type` se intercalan las primeras de cada tipo (película,
-// serie, película…); si de un tipo hay menos, sigue el otro.
+// más altos), así que no se pueden ordenar juntas. Sin `type` se intercalan las primeras de cada tipo.
 export async function getPopular(type: TitleType | undefined, limit: number): Promise<HomeSection> {
   if (type) return { data: await findPopularTitles(type, limit) };
 
   const [movies, series] = await Promise.all([findPopularTitles("movie", limit), findPopularTitles("series", limit)]);
-  const mixed = Array.from({ length: Math.max(movies.length, series.length) }, (_, i) => [movies[i], series[i]])
-    .flat()
-    .filter((title): title is TitleLean => title !== undefined);
-  return { data: mixed.slice(0, limit) };
+  return { data: interleave([...movies, ...series]).slice(0, limit) };
 }
