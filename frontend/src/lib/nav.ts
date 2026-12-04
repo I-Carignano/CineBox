@@ -18,7 +18,7 @@ export interface NavItem {
   icon: ComponentType<{ className?: string }>;
 }
 
-// Inicio es "/" (hoy redirige al catálogo; desde F9 es la home). Catálogo es /titulos, siempre en el menú.
+// Inicio es "/" (la home, F9). Catálogo es /titulos, siempre en el menú.
 export const PRIMARY_NAV: NavItem[] = [
   { to: "/", label: "Inicio", icon: HomeIcon },
   { to: "/titulos", label: "Catálogo", icon: FilmIcon },

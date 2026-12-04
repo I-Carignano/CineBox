@@ -7,6 +7,7 @@ import { ProfileGate } from "./ProfileGate";
 import { ProtectedRoute } from "./ProtectedRoute";
 import { ComingSoon } from "../pages/ComingSoon";
 import { CompleteProfile } from "../pages/CompleteProfile";
+import { Home } from "../pages/Home";
 import { ListDetail } from "../pages/ListDetail";
 import { Lists } from "../pages/Lists";
 import { AdminLists } from "../pages/AdminLists";
@@ -45,10 +46,8 @@ export const router = createBrowserRouter([
         path: "/",
         element: <Layout />,
         children: [
-          // Redirección fija: el loader corre antes de renderizar, así el Layout no llega a montarse con "/" vacío.
-          { index: true, loader: () => redirect("/titulos") },
-
           // Públicas
+          { index: true, element: <Home /> },
           { path: "titulos", element: <TitlesCatalog /> },
           { path: "titulos/:id", element: <TitleDetail /> },
           { path: "titulos/:id/temporada/:n", element: <TitleSeason /> },
