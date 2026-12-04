@@ -7,12 +7,7 @@ import { api as http, toApiError, type ApiError } from "../lib/api";
 import type { TitleType } from "../lib/titles";
 import type { ChatMessage, ChatReply } from "../types/agent";
 import type { AuthProviders, AvatarUser } from "../types/auth";
-import type {
-  HomeRecommended,
-  HomeTitles,
-  HomeTrending,
-  TmdbTrending,
-} from "../types/home";
+import type { HomeCarousel, HomeRecommended, HomeTitles, HomeTrending } from "../types/home";
 import type {
   ListDetail,
   ListFilters,
@@ -89,13 +84,9 @@ export const cineboxApi = createApi({
     // ---- Inicio (/api/inicio, F9) ----
     // Una query por sección: cada una carga y falla sola. Los tags hacen que una baja del admin o una calificación
     // nueva se vean sin recargar.
-    // El carrusel grande (DF46): tendencias de TMDB de la semana, o las destacadas si TMDB falla. El backend también
-    // acepta window=day, que el front no usa.
-    getTmdbTrending: build.query<TmdbTrending, { limit: number }>({
-      query: ({ limit }) => ({
-        url: "/inicio/tmdb-tendencias",
-        params: { window: "week", limit },
-      }),
+    // El carrusel grande (DF47): los 6 estrenos populares, o las destacadas si el proveedor falla.
+    getHomeReleases: build.query<HomeCarousel, void>({
+      query: () => ({ url: "/inicio/estrenos" }),
       providesTags: ["Titles"],
     }),
     // Del usuario de la sesión (401 sin ella).
@@ -354,7 +345,7 @@ export const {
   useGetProfileSummaryQuery,
   useUploadAvatarMutation,
   useDeleteAvatarMutation,
-  useGetTmdbTrendingQuery,
+  useGetHomeReleasesQuery,
   useGetHomeRecommendedQuery,
   useGetHomeTrendingQuery,
   useGetHomePopularQuery,

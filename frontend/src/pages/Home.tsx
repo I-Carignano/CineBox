@@ -1,5 +1,5 @@
-// Page "/" (F9): el inicio, público. Carrusel grande de tendencias, accesos a lo que viene, recomendados,
-// tendencias en CineBox y populares. Cada sección pide lo suyo.
+// Page "/" (F9): el inicio, público. Carrusel grande de estrenos a todo el ancho, accesos a lo que viene,
+// recomendados, tendencias en CineBox y populares. Cada sección pide lo suyo.
 // Los tipos elegidos van en la URL (?tendencias=movie&populares=series), como los filtros del catálogo: al volver del
 // detalle queda lo que estaba.
 import { useLocation, useSearchParams } from "react-router";
@@ -30,22 +30,25 @@ export const Home = () => {
     );
 
   return (
-    // min-w-0: los carruseles scrollean adentro en vez de ensanchar la página.
-    <div className="flex min-w-0 flex-col gap-8">
+    // El Layout no le pone contenedor a "/": el carrusel va de borde a borde y el resto lleva el suyo.
+    <div className="flex min-w-0 flex-col">
       <h1 className="sr-only">Inicio de CineBox</h1>
       <HomeHero from={from} />
-      <HomeShortcuts />
-      <HomeRecommended from={from} />
-      <CineboxTrending
-        type={toType(searchParams.get("tendencias"))}
-        onTypeChange={(type) => setParam("tendencias", type)}
-        from={from}
-      />
-      <PopularTitles
-        type={toType(searchParams.get("populares"))}
-        onTypeChange={(type) => setParam("populares", type)}
-        from={from}
-      />
+      {/* min-w-0: los carruseles scrollean adentro en vez de ensanchar la página. */}
+      <div className="mx-auto flex w-full max-w-7xl min-w-0 flex-col gap-8 px-4 py-6 sm:px-6">
+        <HomeShortcuts />
+        <HomeRecommended from={from} />
+        <CineboxTrending
+          type={toType(searchParams.get("tendencias"))}
+          onTypeChange={(type) => setParam("tendencias", type)}
+          from={from}
+        />
+        <PopularTitles
+          type={toType(searchParams.get("populares"))}
+          onTypeChange={(type) => setParam("populares", type)}
+          from={from}
+        />
+      </div>
     </div>
   );
 };
