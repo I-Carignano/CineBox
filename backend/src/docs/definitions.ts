@@ -5,7 +5,7 @@
 // pone el servidor (_id, active, deletedAt, fechas, autor o dueño). Las respuestas que no tienen schema de Zod
 // (resumen de la comunidad, sesiones, búsqueda de TMDB, Better Auth) se describen a mano.
 import { SwaggerSchema, zodToSwagger } from "./zod-to-swagger.js";
-import { createTitleSchema, TITLE_TYPES } from "../schemas/title.schema.js";
+import { createTitleSchema, TITLE_GENRES, TITLE_TYPES } from "../schemas/title.schema.js";
 import { createMovieSchema } from "../schemas/movie.schema.js";
 import { upsertRatingSchema } from "../schemas/rating.schema.js";
 import { createListSchema } from "../schemas/list.schema.js";
@@ -100,16 +100,17 @@ export const definitions: Record<string, SwaggerSchema> = {
     title: str(),
     year: { type: "integer", "x-nullable": true, description: "Año de estreno; null si no se sabe" },
     type: str(undefined, { enum: [...TITLE_TYPES] }),
+    genre: { type: "string", enum: [...TITLE_GENRES], "x-nullable": true, description: "Género principal; null si no tiene" },
     posterUrl: nullableStr(),
     backdropUrl: nullableStr(),
     overview: nullableStr("Sinopsis recortada a unos 200 caracteres"),
     tmdbRating: { type: "number", "x-nullable": true },
   }),
 
-  HomeTmdbTrending: object({
+  HomeCarousel: object({
     data: { type: "array", items: ref("HomeCard") },
     meta: object({
-      source: str("tmdb = tendencias de TMDB; featured = respaldo con las destacadas", { enum: ["tmdb", "featured"] }),
+      source: str("tmdb = lista de TMDB (estrenos o tendencias); featured = respaldo con las destacadas", { enum: ["tmdb", "featured"] }),
     }),
   }),
 

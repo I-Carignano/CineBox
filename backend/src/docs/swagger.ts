@@ -33,7 +33,7 @@ import {
 } from "../schemas/movie.schema.js";
 import { setPasswordSchema } from "../schemas/profile.schema.js";
 import { chatSchema } from "../schemas/agent.schema.js";
-import { homeSectionQuerySchema, tmdbTrendingQuerySchema } from "../schemas/home.schema.js";
+import { homeSectionQuerySchema, releasesQuerySchema, tmdbTrendingQuerySchema } from "../schemas/home.schema.js";
 
 // ---- Piezas reutilizables ----
 
@@ -696,7 +696,19 @@ const agentPaths = {
   },
 };
 
-// ---- Inicio (F9, DF45) ----
+// ---- Inicio (F9, DF45 a DF47) ----
+const cardExample = (extra: SwaggerSchema): SwaggerSchema => ({
+  id: "665f1c2ab1d4e8a9f0c12345",
+  title: "Resident Evil: Noche cero",
+  year: 2026,
+  type: "movie",
+  genre: "terror",
+  posterUrl: "https://image.tmdb.org/t/p/w500/ejemplo.jpg",
+  backdropUrl: "https://image.tmdb.org/t/p/w1280/ejemplo.jpg",
+  overview: "Un repartidor queda atrapado en la ciudad la noche en que empieza el brote…",
+  tmdbRating: 7.5,
+  ...extra,
+});
 const HOME_PARAMS = zodToQueryParams(homeSectionQuerySchema, {
   type: "Solo películas (movie) o solo series (series); sin el parámetro, las dos",
   limit: "Cuántos títulos traer (1 a 20)",
@@ -729,12 +741,50 @@ const homeOk = (description: string, definition: string, extra?: SwaggerSchema):
 });
 
 const homePaths = {
+  "/api/inicio/estrenos": {
+    get: op({
+      tag: "Inicio",
+      summary: "Estrenos populares (carrusel grande)",
+      description:
+        "F9, DF47. Lo más popular de TMDB entre lo **estrenado en los últimos 90 días** (películas por fecha de estreno, series por primera emisión), en es-MX, **intercalando** película y serie. Sin contenido adulto ni títulos sin imagen de fondo o sin sinopsis. " +
+        "Si en 90 días no se llega a 6, el rango se amplía a 180 y a 365. Lo que no está en el catálogo **se importa** (carga bajo demanda); los títulos dados de baja no salen. " +
+        "La lista se guarda **en memoria 1 hora** por `type`. " +
+        "**Respaldo:** si TMDB falla o tarda más de 8 s, responde igual 200 con las **destacadas** (`featured`, por puntaje) y `meta.source = \"featured\"` (se reintenta al minuto); si no, `\"tmdb\"`. `data` puede venir vacío si no hay destacadas.",
+      parameters: zodToQueryParams(releasesQuerySchema, {
+        type: "all (intercala), solo películas (movie) o solo series (series)",
+        limit: "Cuántos títulos traer (1 a 10; por defecto 6)",
+      }),
+      responses: {
+        200: {
+          ...ok("Tarjetas del carrusel, de estrenos o de respaldo", ref("HomeCarousel")),
+          examples: {
+            "application/json": {
+              data: [
+                cardExample({}),
+                cardExample({
+                  id: "665f1c2ab1d4e8a9f0c12346",
+                  title: "VisionQuest",
+                  type: "series",
+                  genre: "ciencia_ficcion",
+                  overview: "Visión intenta recuperar sus recuerdos y descubrir quién es ahora…",
+                  tmdbRating: 8.2,
+                }),
+              ],
+              meta: { source: "tmdb" },
+            },
+          },
+        },
+        ...otherErrors(400),
+      },
+    }),
+  },
   "/api/inicio/tmdb-tendencias": {
     get: op({
       tag: "Inicio",
-      summary: "Tendencias de TMDB (carrusel grande)",
+      summary: "Tendencias de TMDB (reemplazada por /estrenos)",
+      deprecated: true,
       description:
-        "F9, DF46. Lo que es tendencia en TMDB hoy (`window=day`) o en la semana (`week`), en es-MX y en el orden de TMDB. Lo que no está en el catálogo **se importa** (carga bajo demanda); los títulos dados de baja no salen. " +
+        "**Reemplazada por `/api/inicio/estrenos` (DF47)**; se saca cuando el front deje de usarla. F9, DF46. Lo que es tendencia en TMDB hoy (`window=day`) o en la semana (`week`), en es-MX y en el orden de TMDB. Lo que no está en el catálogo **se importa** (carga bajo demanda); los títulos dados de baja no salen. " +
         "La lista se guarda **en memoria 1 hora** por `window` y `type`. " +
         "**Respaldo:** si TMDB falla o tarda más de 8 s, responde igual 200 con las **destacadas** (`featured`, por puntaje) y `meta.source = \"featured\"` (se reintenta al minuto); con TMDB, `\"tmdb\"`. `data` puede venir vacío si no hay destacadas.",
       parameters: zodToQueryParams(tmdbTrendingQuerySchema, {
@@ -744,7 +794,7 @@ const homePaths = {
       }),
       responses: {
         200: {
-          ...ok("Tarjetas del carrusel, de TMDB o de respaldo", ref("HomeTmdbTrending")),
+          ...ok("Tarjetas de tendencias o de respaldo", ref("HomeCarousel")),
           examples: {
             "application/json": {
               data: [
@@ -753,6 +803,7 @@ const homePaths = {
                   title: "El Padrino",
                   year: 1972,
                   type: "movie",
+                  genre: "drama",
                   posterUrl: "https://image.tmdb.org/t/p/w500/ejemplo.jpg",
                   backdropUrl: "https://image.tmdb.org/t/p/w1280/ejemplo.jpg",
                   overview: "Don Vito Corleone es el patriarca de una de las familias más poderosas de Nueva York…",
@@ -1270,7 +1321,7 @@ export const swaggerSpec = {
     { name: "Títulos", description: "Modelo 1: películas y series (TMDB y altas manuales)" },
     { name: "Calificaciones", description: "Modelo 2: puntaje, La vi, Me gusta, Para ver y reseñas" },
     { name: "Listas", description: "Modelo 3: listas públicas y privadas de títulos" },
-    { name: "Inicio", description: "Secciones de la home (F9). Las destacadas (featured) son el respaldo de las tendencias de TMDB" },
+    { name: "Inicio", description: "Secciones de la home (F9). Las destacadas (featured) son el respaldo del carrusel de estrenos" },
     { name: "TMDB", description: "Búsqueda e import desde The Movie Database" },
     { name: "Sesiones", description: "Las propias y, para el admin, las de otro usuario (F6). Sin tokens" },
     { name: "Perfil" },
