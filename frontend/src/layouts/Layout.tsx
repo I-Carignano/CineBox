@@ -163,7 +163,14 @@ export const Layout = () => {
         </p>
       )}
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-4 sm:px-6 sm:py-6">
+      {/* El inicio arma su propio contenedor: su carrusel va a todo el ancho. */}
+      <main
+        className={
+          pathname === "/"
+            ? "w-full flex-1"
+            : "mx-auto w-full max-w-7xl flex-1 px-4 py-4 sm:px-6 sm:py-6"
+        }
+      >
         <Outlet />
       </main>
       <Footer />
