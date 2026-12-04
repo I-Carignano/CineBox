@@ -5,6 +5,8 @@ import { TITLE_TYPES, TYPE_PLURAL_LABELS, type TitleType } from "../lib/titles";
 interface TypeFilterProps {
   value: TitleType | undefined;
   onChange: (type: TitleType | undefined) => void;
+  // Nombre accesible, para cuando hay más de un selector en la página
+  label?: string;
 }
 
 const OPTIONS: { value: TitleType | undefined; label: string }[] = [
@@ -12,8 +14,12 @@ const OPTIONS: { value: TitleType | undefined; label: string }[] = [
   ...TITLE_TYPES.map((type) => ({ value: type, label: TYPE_PLURAL_LABELS[type] })),
 ];
 
-export const TypeFilter = ({ value, onChange }: TypeFilterProps) => (
-  <div role="group" aria-label="Tipo" className="flex gap-1 rounded-xl border border-border bg-surface p-1">
+export const TypeFilter = ({ value, onChange, label = "Tipo" }: TypeFilterProps) => (
+  <div
+    role="group"
+    aria-label={label}
+    className="flex gap-1 rounded-xl border border-border bg-surface p-1"
+  >
     {OPTIONS.map((option) => {
       const active = option.value === value;
       return (

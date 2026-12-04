@@ -1,12 +1,19 @@
 // RTK Query: estado del SERVIDOR. Cada endpoint genera un hook con caché incluida.
-// Una sola API para todo /api (así lo recomienda RTK Query): títulos, TMDB, calificaciones, listas, configuración,
-// perfil y asistente.
+// Una sola API para todo /api (así lo recomienda RTK Query): inicio, títulos, TMDB, calificaciones, listas,
+// configuración, perfil y asistente.
 import { createApi, type BaseQueryFn } from "@reduxjs/toolkit/query/react";
 import type { AxiosRequestConfig } from "axios";
 import { api as http, toApiError, type ApiError } from "../lib/api";
 import type { TitleType } from "../lib/titles";
 import type { ChatMessage, ChatReply } from "../types/agent";
 import type { AuthProviders, AvatarUser } from "../types/auth";
+import type {
+  HomeRecommended,
+  HomeTitles,
+  HomeTrending,
+  TmdbTrending,
+  TrendingPeriod,
+} from "../types/home";
 import type {
   ListDetail,
   ListFilters,
@@ -78,6 +85,31 @@ export const cineboxApi = createApi({
     deleteAvatar: build.mutation<void, void>({
       query: () => ({ url: "/perfil/avatar", method: "DELETE" }),
       invalidatesTags: ["Ratings", "Lists"],
+    }),
+
+    // ---- Inicio (/api/inicio, F9) ----
+    // Una query por sección: cada una carga y falla sola. Los tags hacen que una baja del admin o una calificación
+    // nueva se vean sin recargar.
+    // El carrusel grande (DF46): tendencias de TMDB de hoy o de la semana, o las destacadas si TMDB falla.
+    getTmdbTrending: build.query<TmdbTrending, { period: TrendingPeriod; limit: number }>({
+      query: ({ period, limit }) => ({
+        url: "/inicio/tmdb-tendencias",
+        params: { window: period, limit },
+      }),
+      providesTags: ["Titles"],
+    }),
+    // Del usuario de la sesión (401 sin ella).
+    getHomeRecommended: build.query<HomeRecommended, void>({
+      query: () => ({ url: "/inicio/recomendados" }),
+      providesTags: ["Titles", "Ratings"],
+    }),
+    getHomeTrending: build.query<HomeTrending, { type?: TitleType }>({
+      query: (params) => ({ url: "/inicio/tendencias", params }),
+      providesTags: ["Titles", "Ratings"],
+    }),
+    getHomePopular: build.query<HomeTitles, { type?: TitleType }>({
+      query: (params) => ({ url: "/inicio/populares", params }),
+      providesTags: ["Titles"],
     }),
 
     // ---- Títulos (/api/titulos) ----
@@ -322,6 +354,10 @@ export const {
   useGetProfileSummaryQuery,
   useUploadAvatarMutation,
   useDeleteAvatarMutation,
+  useGetTmdbTrendingQuery,
+  useGetHomeRecommendedQuery,
+  useGetHomeTrendingQuery,
+  useGetHomePopularQuery,
   useGetTitlesQuery,
   useGetTitleByIdQuery,
   useLazyGetTitleByIdQuery,
