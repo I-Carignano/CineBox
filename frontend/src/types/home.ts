@@ -2,8 +2,6 @@
 import type { Genre, TitleType } from "../lib/titles";
 import type { Title } from "./title";
 
-export type TrendingPeriod = "day" | "week"; // "Hoy" / "Esta semana"
-
 // Tarjeta del carrusel grande. Lo que TMDB no tiene viene en null.
 export interface HomeCard {
   id: string;

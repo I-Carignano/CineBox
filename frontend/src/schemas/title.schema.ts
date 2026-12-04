@@ -46,7 +46,7 @@ export const titleSchema = z.object({
       "Cada nombre admite hasta 100 caracteres",
     ),
   overview: z.string().trim().max(5000, "La sinopsis admite hasta 5000 caracteres"),
-  tmdbRating: optionalNumber(z.number().min(0).max(10), "El puntaje de TMDB va de 0 a 10"),
+  tmdbRating: optionalNumber(z.number().min(0).max(10), "El puntaje de referencia va de 0 a 10"),
   featured: z.boolean(),
 });
 

@@ -22,7 +22,7 @@ export const TitleDeleteDialog = ({ mode, title, busy, onConfirm, onCancel }: Ti
     { label: "Título", value: title.title },
     { label: "Tipo", value: TYPE_LABELS[title.type] },
     { label: "Año", value: title.releaseDate ? formatYear(title.releaseDate) : "—" },
-    { label: "Origen", value: title.source === "tmdb" ? `TMDB (#${title.tmdbId})` : "Alta manual" },
+    { label: "Origen", value: title.source === "tmdb" ? "Importado" : "Alta manual" },
   ];
 
   if (mode === "soft") {

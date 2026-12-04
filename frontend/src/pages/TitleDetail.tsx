@@ -1,6 +1,6 @@
 // Page: ruta pública "/titulos/:id". Estilo Glynbox:
 //   1. Una sola card con el backdrop de fondo: póster a la izquierda y, a la derecha, título y original,
-//      ★ TMDB · duración (películas) o "N temporadas · N ep." (series) · año · tipo, géneros, Sinopsis y Datos
+//      ★ puntaje de referencia (0 a 10) · duración (películas) o "N temporadas · N ep." (series) · año · tipo, géneros, Sinopsis y Datos
 //      (pares etiqueta / valor: dirección o creadores, estreno, duración y cuántos la vieron en CineBox).
 //      En celular, una columna: póster arriba centrado y el resto abajo.
 //   2. Solo series: sección "Temporadas" con los chips T1…Tn (llevan a /titulos/:id/temporada/:n).
@@ -250,7 +250,8 @@ export const TitleDetail = () => {
                     <span aria-hidden="true">★</span>
                     {title.tmdbRating.toFixed(1)}
                     <span className="text-xs font-normal text-muted">
-                      <span className="sr-only">de 10 </span>TMDB
+                      <span aria-hidden="true">/ 10</span>
+                      <span className="sr-only">de 10</span>
                     </span>
                   </span>
                 )}
@@ -380,7 +381,7 @@ export const TitleDetail = () => {
               ))}
             </ul>
             <p className="mt-3 text-xs text-muted">
-              Plataformas de streaming con suscripción, según TMDB.
+              Plataformas de streaming con suscripción.
             </p>
           </Card>
         ) : (

@@ -55,7 +55,6 @@ export const PopularTitles = ({ type, onTypeChange, from }: RankingProps) => {
   return (
     <HomeSection
       title={title}
-      subtitle="Los más populares según TMDB"
       controls={<TypeFilter value={type} onChange={onTypeChange} label={`Tipo en ${title}`} />}
     >
       <TitleRow

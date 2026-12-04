@@ -1,24 +1,19 @@
-// Carrusel grande del inicio (F9, DF46): tendencias de TMDB de hoy o de la semana, una por pantalla, con su fondo,
-// datos y botón al detalle. Si TMDB falló, el backend manda las destacadas (meta.source "featured") y el
-// encabezado lo dice. Sin nada para mostrar, no se dibuja.
+// Carrusel grande del inicio (F9, DF46): las tendencias de la semana, una por pantalla, con su fondo, datos y botón
+// al detalle. Si el proveedor falló, el backend manda las destacadas (meta.source "featured") y el encabezado lo
+// dice. Sin nada para mostrar, no se dibuja.
 import { useState } from "react";
 import { Link } from "react-router";
 import { getErrorMessage } from "../lib/api";
 import { TYPE_LABELS } from "../lib/titles";
 import { useGetTmdbTrendingQuery } from "../store/api";
-import type { HomeCard, TrendingPeriod } from "../types/home";
+import type { HomeCard } from "../types/home";
 import { HomeSection } from "./HomeSection";
 import { buttonClasses } from "./ui/button-classes";
 import { Carousel } from "./ui/Carousel";
-import { Chip } from "./ui/Chip";
 import { ErrorState } from "./ui/ErrorState";
 import { Skeleton } from "./ui/Skeleton";
 
 const SLIDES = 8;
-const PERIODS: { value: TrendingPeriod; label: string }[] = [
-  { value: "day", label: "Hoy" },
-  { value: "week", label: "Esta semana" },
-];
 // Alto en celular, apaisado en pantallas más anchas.
 const FRAME = "aspect-[4/5] w-full rounded-xl sm:aspect-video lg:aspect-[21/9]";
 
@@ -78,43 +73,17 @@ const Slide = ({ card, from, first }: { card: HomeCard; from: string; first: boo
   );
 };
 
-interface HomeHeroProps {
-  period: TrendingPeriod;
-  onPeriodChange: (period: TrendingPeriod) => void;
-  from: string;
-}
+export const HomeHero = ({ from }: { from: string }) => {
+  const { data, error, isFetching, refetch } = useGetTmdbTrendingQuery({ limit: SLIDES });
 
-export const HomeHero = ({ period, onPeriodChange, from }: HomeHeroProps) => {
-  // currentData: lo del período elegido (al cambiar no se muestra lo del otro).
-  const { currentData, error, isFetching, refetch } = useGetTmdbTrendingQuery({
-    period,
-    limit: SLIDES,
-  });
-
-  if (currentData && currentData.data.length === 0) return null;
-  const heading = currentData?.meta.source === "featured" ? "Destacadas" : "Tendencias en TMDB";
+  if (data && data.data.length === 0) return null;
+  const heading = data?.meta.source === "featured" ? "Destacadas" : "Tendencias de la semana";
 
   return (
-    <HomeSection
-      title={heading}
-      controls={
-        <div role="group" aria-label="Período de las tendencias" className="flex gap-2">
-          {PERIODS.map((option) => (
-            <Chip
-              key={option.value}
-              active={option.value === period}
-              onClick={() => onPeriodChange(option.value)}
-            >
-              {option.label}
-            </Chip>
-          ))}
-        </div>
-      }
-    >
-      {currentData ? (
-        // key: al cambiar de período, el carrusel arranca desde el principio.
-        <Carousel key={period} label={heading} itemClassName="w-full" dots>
-          {currentData.data.map((card, index) => (
+    <HomeSection title={heading}>
+      {data ? (
+        <Carousel label={heading} itemClassName="w-full" dots>
+          {data.data.map((card, index) => (
             <Slide key={card.id} card={card} from={from} first={index === 0} />
           ))}
         </Carousel>
