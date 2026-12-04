@@ -85,7 +85,7 @@ export interface TmdbSeriesDetails extends TmdbDetailsBase {
   next_episode_to_air?: { runtime?: number | null } | null;
 }
 
-// Ítem de /movie/popular, /tv/popular, /search/* y /trending/*. En /search/multi y /trending/all trae media_type
+// Ítem de /movie/popular, /tv/popular, /search/*, /trending/* y /discover/*. En /search/multi y /trending/all trae media_type
 // (movie, tv o person).
 export interface TmdbListItem {
   id: number;
@@ -99,6 +99,7 @@ export interface TmdbListItem {
   release_date?: string | null;
   first_air_date?: string | null;
   poster_path?: string | null;
+  backdrop_path?: string | null;
   vote_average?: number;
   vote_count?: number;
   popularity?: number;
