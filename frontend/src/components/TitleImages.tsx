@@ -33,7 +33,7 @@ export const TitleImages = ({ title }: TitleImagesProps) => (
     {title === null ? (
       <p className={noteClass}>Guardá el título para poder subir imágenes.</p>
     ) : title.source === "tmdb" ? (
-      <p className={noteClass}>Las imágenes vienen de TMDB y se actualizan con el resync.</p>
+      <p className={noteClass}>Las imágenes de un título importado no se pueden cambiar.</p>
     ) : (
       <ManualImages title={title} />
     )}

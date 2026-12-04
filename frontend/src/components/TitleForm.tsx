@@ -57,7 +57,7 @@ export const TitleForm = ({ title, onSave, onCancel }: TitleFormProps) => {
       >
         {title?.source === "tmdb" && (
           <p className="rounded bg-surface-2 p-2 text-xs text-muted">
-            Importado de TMDB. El elenco, las temporadas y las plataformas se conservan como están.
+            Título importado. El elenco, las temporadas y las plataformas se conservan como están.
           </p>
         )}
 
@@ -99,7 +99,7 @@ export const TitleForm = ({ title, onSave, onCancel }: TitleFormProps) => {
             {...register("runtimeMinutes", { valueAsNumber: true })}
           />
           <FormField
-            label="Puntaje TMDB, 0 a 10 (opcional)"
+            label="Puntaje de referencia, 0 a 10 (opcional)"
             type="number"
             inputMode="decimal"
             step="0.1"

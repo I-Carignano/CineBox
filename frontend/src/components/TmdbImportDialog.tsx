@@ -1,4 +1,4 @@
-// Modal "Importar de TMDB" del panel: cuántas películas y series populares traer (0 a 200 cada una, al menos
+// Modal "Importar títulos" (desde TMDB) del panel: cuántas películas y series populares traer (0 a 200 cada una, al menos
 // una > 0) y, al terminar, el resumen que devuelve POST /api/tmdb/importar. Importar de nuevo no duplica:
 // el backend actualiza lo que ya estaba (upsert por tmdbId).
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -80,7 +80,7 @@ export const TmdbImportDialog = ({ onClose }: TmdbImportDialogProps) => {
   };
 
   return (
-    <Modal title="Importar de TMDB" onClose={onClose} dismissible={!isLoading}>
+    <Modal title="Importar títulos" onClose={onClose} dismissible={!isLoading}>
       {summary ? (
         <div className="flex flex-col gap-4">
           <ImportResult summary={summary} />
@@ -94,7 +94,7 @@ export const TmdbImportDialog = ({ onClose }: TmdbImportDialogProps) => {
       ) : (
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-3">
           <p className="text-sm text-text">
-            Trae las películas y series más populares de TMDB (con elenco, temporadas y plataformas en
+            Trae las películas y series más populares (con elenco, temporadas y plataformas en
             Argentina). Lo que ya está en el catálogo se actualiza, no se duplica.
           </p>
           <div className="grid gap-3 sm:grid-cols-2">

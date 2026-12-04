@@ -177,7 +177,7 @@ export const TitleManager = () => {
     ? "No hay títulos que coincidan con los filtros."
     : status === "inactivas"
       ? "No hay títulos dados de baja."
-      : "Todavía no hay títulos. Creá uno o importá los más populares de TMDB.";
+      : "Todavía no hay títulos. Creá uno o importá los más populares.";
 
   return (
     <section className="flex flex-col gap-4">
@@ -191,7 +191,7 @@ export const TitleManager = () => {
               setImporting(true);
             }}
           >
-            Importar de TMDB
+            Importar títulos
           </Button>
           <Button onClick={() => openForm("new")}>+ Nuevo título</Button>
         </div>
@@ -372,7 +372,7 @@ export const TitleManager = () => {
                     <td className="px-3 py-2 text-muted">
                       {title.genres.map((genre) => GENRE_LABELS[genre]).join(", ") || "—"}
                     </td>
-                    <td className="px-3 py-2">{title.source === "tmdb" ? "TMDB" : "Manual"}</td>
+                    <td className="px-3 py-2">{title.source === "tmdb" ? "Importado" : "Manual"}</td>
                     <td className="px-3 py-2">
                       {/* Toggle: ★ dorada = destacado. Un título inactivo no se puede destacar. */}
                       <button
