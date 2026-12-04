@@ -1,102 +1,150 @@
-// Carrusel grande del inicio (F9, DF46): las tendencias de la semana, una por pantalla, con su fondo, datos y botón
-// al detalle. Si el proveedor falló, el backend manda las destacadas (meta.source "featured") y el encabezado lo
-// dice. Sin nada para mostrar, no se dibuja.
-import { useState } from "react";
-import { Link } from "react-router";
+// Carrusel grande del inicio (F9, DF47), estilo Glynbox: los estrenos populares a todo el ancho, uno por pantalla,
+// con flechas y puntos. Si el proveedor falló, el backend manda las destacadas y se ve igual. Sin nada para mostrar,
+// no se dibuja.
+// Se mueve con el dedo (scroll snap), con las flechas, con los puntos y con ← → del teclado. No avanza solo. Los
+// títulos que no se ven quedan `inert`: ni reciben foco ni los lee el lector de pantalla.
+import { useRef, useState, type KeyboardEvent } from "react";
 import { getErrorMessage } from "../lib/api";
-import { TYPE_LABELS } from "../lib/titles";
-import { useGetTmdbTrendingQuery } from "../store/api";
+import { useGetHomeReleasesQuery } from "../store/api";
 import type { HomeCard } from "../types/home";
-import { HomeSection } from "./HomeSection";
-import { buttonClasses } from "./ui/button-classes";
-import { Carousel } from "./ui/Carousel";
+import { HeroSlide } from "./HeroSlide";
 import { ErrorState } from "./ui/ErrorState";
+import { ChevronLeftIcon, ChevronRightIcon } from "./ui/icons";
 import { Skeleton } from "./ui/Skeleton";
 
-const SLIDES = 8;
-// Alto en celular, apaisado en pantallas más anchas.
-const FRAME = "aspect-[4/5] w-full rounded-xl sm:aspect-video lg:aspect-[21/9]";
+const HEIGHT = "h-[min(72svh,32rem)] min-h-[28rem] md:h-[min(75vh,45rem)] md:min-h-[30rem]";
 
-const Slide = ({ card, from, first }: { card: HomeCard; from: string; first: boolean }) => {
-  const [failed, setFailed] = useState(false);
-  const image = card.backdropUrl ?? card.posterUrl;
+// En celular van arriba, donde no tapan el texto; desde md, al medio.
+const arrowClass =
+  "absolute top-[22%] z-10 flex size-10 items-center justify-center rounded-full border border-white/20 bg-bg/60 text-text backdrop-blur-sm transition hover:border-gold hover:text-gold md:top-1/2 md:size-12 md:-translate-y-1/2";
+
+const HeroCarousel = ({ cards, from }: { cards: HomeCard[]; from: string }) => {
+  const sectionRef = useRef<HTMLElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [index, setIndex] = useState(0);
+  const count = cards.length;
+  // Si la lista se achica (una baja del admin), el índice no puede quedar afuera.
+  const active = Math.min(index, count - 1);
+
+  // Da la vuelta: del último pasa al primero y al revés.
+  const goTo = (next: number) => {
+    const track = trackRef.current;
+    if (!track) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    track.scrollTo({
+      left: ((next + count) % count) * track.clientWidth,
+      behavior: reduced ? "auto" : "smooth",
+    });
+  };
+
+  const handleScroll = () => {
+    const track = trackRef.current;
+    if (track?.clientWidth) setIndex(Math.round(track.scrollLeft / track.clientWidth));
+  };
+
+  const handleKeyDown = (event: KeyboardEvent) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    // Si el foco estaba en un botón del título que se va, pasa al carrusel para no perderse.
+    if (trackRef.current?.contains(document.activeElement)) {
+      sectionRef.current?.focus({ preventScroll: true });
+    }
+    goTo(active + (event.key === "ArrowRight" ? 1 : -1));
+  };
 
   return (
-    <article className={`relative overflow-hidden border border-border bg-surface ${FRAME}`}>
-      {image && !failed && (
-        // Decorativa: el título está en texto.
-        <img
-          src={image}
-          alt=""
-          loading={first ? "eager" : "lazy"}
-          onError={() => setFailed(true)}
-          className="absolute inset-0 size-full object-cover"
-        />
-      )}
+    <section
+      ref={sectionRef}
+      aria-label="Títulos destacados"
+      aria-roledescription="carrusel"
+      tabIndex={0}
+      onKeyDown={handleKeyDown}
+      className={`relative focus-visible:-outline-offset-4 ${HEIGHT}`}
+    >
       <div
-        aria-hidden="true"
-        className="absolute inset-0 bg-linear-to-t from-bg via-bg/60 to-transparent"
-      />
-      <div className="absolute inset-x-0 bottom-0 flex flex-col items-start gap-2 p-4 sm:p-8 lg:max-w-2xl">
-        <h3 className="line-clamp-2 text-2xl font-bold sm:text-4xl">{card.title}</h3>
-        <p className="flex flex-wrap items-center gap-x-2 text-sm">
-          {card.year !== null && (
-            <>
-              <span>{card.year}</span>
-              <span aria-hidden="true">•</span>
-            </>
-          )}
-          <span>{TYPE_LABELS[card.type]}</span>
-          {card.tmdbRating !== null && (
-            <>
-              <span aria-hidden="true">•</span>
-              <span className="font-semibold text-gold">
-                <span aria-hidden="true">★</span> {card.tmdbRating.toFixed(1)}
-                <span className="sr-only"> de 10</span>
-              </span>
-            </>
-          )}
-        </p>
-        {card.overview && (
-          <p className="hidden text-sm text-muted sm:line-clamp-2">{card.overview}</p>
-        )}
-        <Link
-          to={`/titulos/${card.id}`}
-          state={{ from }}
-          aria-label={`Ver más sobre ${card.title}`}
-          className={buttonClasses("primary", "md", "mt-1")}
-        >
-          Ver más
-        </Link>
+        ref={trackRef}
+        onScroll={handleScroll}
+        className="flex size-full snap-x snap-mandatory [scrollbar-width:none] overflow-x-auto"
+      >
+        {cards.map((card, position) => (
+          <div
+            key={card.id}
+            role="group"
+            aria-roledescription="diapositiva"
+            aria-label={`${position + 1} de ${count}`}
+            inert={position !== active}
+            className="size-full shrink-0 snap-start"
+          >
+            <HeroSlide
+              card={card}
+              from={from}
+              active={position === active}
+              first={position === 0}
+            />
+          </div>
+        ))}
       </div>
-    </article>
+
+      {count > 1 && (
+        <>
+          <button
+            type="button"
+            aria-label="Título anterior"
+            onClick={() => goTo(active - 1)}
+            className={`${arrowClass} left-2 md:left-4`}
+          >
+            <ChevronLeftIcon />
+          </button>
+          <button
+            type="button"
+            aria-label="Título siguiente"
+            onClick={() => goTo(active + 1)}
+            className={`${arrowClass} right-2 md:right-4`}
+          >
+            <ChevronRightIcon />
+          </button>
+          <div className="absolute inset-x-0 bottom-2 flex justify-center md:bottom-4">
+            {cards.map((card, position) => (
+              <button
+                key={card.id}
+                type="button"
+                onClick={() => goTo(position)}
+                aria-label={`Ir al ${position + 1} de ${count}: ${card.title}`}
+                aria-current={position === active ? "true" : undefined}
+                className="flex h-6 min-w-6 items-center justify-center rounded px-1"
+              >
+                <span
+                  className={`h-2 rounded-full transition-all ${position === active ? "w-6 bg-gold" : "w-2 bg-white/30"}`}
+                />
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      <p aria-live="polite" className="sr-only">
+        {`${active + 1} de ${count}: ${cards[active].title}`}
+      </p>
+    </section>
   );
 };
 
 export const HomeHero = ({ from }: { from: string }) => {
-  const { data, error, isFetching, refetch } = useGetTmdbTrendingQuery({ limit: SLIDES });
+  const { data, error, isFetching, refetch } = useGetHomeReleasesQuery();
 
-  if (data && data.data.length === 0) return null;
-  const heading = data?.meta.source === "featured" ? "Destacadas" : "Tendencias de la semana";
-
-  return (
-    <HomeSection title={heading}>
-      {data ? (
-        <Carousel label={heading} itemClassName="w-full" dots>
-          {data.data.map((card, index) => (
-            <Slide key={card.id} card={card} from={from} first={index === 0} />
-          ))}
-        </Carousel>
-      ) : error ? (
+  if (data) return data.data.length > 0 ? <HeroCarousel cards={data.data} from={from} /> : null;
+  if (error) {
+    return (
+      <div className="mx-auto w-full max-w-7xl px-4 pt-4 sm:px-6 sm:pt-6">
         <ErrorState message={getErrorMessage(error)} onRetry={refetch} retrying={isFetching} />
-      ) : (
-        <>
-          <p role="status" className="sr-only">
-            Cargando tendencias...
-          </p>
-          <Skeleton className={FRAME} />
-        </>
-      )}
-    </HomeSection>
+      </div>
+    );
+  }
+  return (
+    <div>
+      <p role="status" className="sr-only">
+        Cargando destacados...
+      </p>
+      <Skeleton className={`rounded-none ${HEIGHT}`} />
+    </div>
   );
 };

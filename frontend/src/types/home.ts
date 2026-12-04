@@ -1,20 +1,22 @@
-// Respuestas de /api/inicio (F9, DF45 y DF46). Espejo de backend/src/services/home.service.ts.
+// Respuestas de /api/inicio (F9, DF45 a DF47). Espejo de backend/src/services/home.service.ts.
 import type { Genre, TitleType } from "../lib/titles";
 import type { Title } from "./title";
 
-// Tarjeta del carrusel grande. Lo que TMDB no tiene viene en null.
+// Tarjeta del carrusel grande. Lo que el título no tiene viene en null.
 export interface HomeCard {
   id: string;
   title: string;
   year: number | null;
   type: TitleType;
+  genre: Genre | null; // el principal
   posterUrl: string | null;
   backdropUrl: string | null;
   overview: string | null;
   tmdbRating: number | null;
 }
 
-export interface TmdbTrending {
+// source "featured" = respaldo con las destacadas; el carrusel se ve igual.
+export interface HomeCarousel {
   data: HomeCard[];
   meta: { source: "tmdb" | "featured" };
 }
