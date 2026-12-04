@@ -184,14 +184,15 @@ Lo que la auditoría encontró y no estaba explícito en el plan. Lo ya cubierto
 - ✅ Frontend (DF44): página `/asistente` (en lugar de la burbuja flotante) con el historial solo en memoria, que se manda en cada pedido, tarjetas de los títulos, requiere sesión, estados de carga y error, y aviso de Groq en el chat y en `/privacidad`.
 - **PRs:** `feat/f8-agente-backend`, `feat/f8-agente-frontend`.
 
-### F9 — Home estilo Glynbox ⏳ (producto, DF31, DF45 y DF46) · backend del inicio ✅
-- **Sin sesión:** hero con el logo de CineBox grande y una descripción, "Cómo funciona" (calificá, armá listas, descubrí), **carrusel infinito de pósters en movimiento** (respeta `prefers-reduced-motion`), últimas reseñas de la comunidad (F4) y CTA a registrarse.
-- **Inicio (DF45 y DF46):** carrusel grande con las **tendencias de TMDB** y selector "Hoy" / "Esta semana" (de respaldo, las destacadas), accesos a **Modo deslizar** y **¿Qué veo hoy?** ("Próximamente" hasta sus PRs), **Recomendado para vos** (con sesión), **Tendencias en CineBox** y **Populares**; **¿No sabés qué ver?** lleva al asistente (F8).
+### F9 — Home estilo Glynbox ⏳ (producto, DF31, DF45 y DF46) · inicio ✅
+- **Sin sesión (portada propia, no entró en el inicio):** hero con el logo de CineBox grande y una descripción, "Cómo funciona" (calificá, armá listas, descubrí), **carrusel infinito de pósters en movimiento** (respeta `prefers-reduced-motion`), últimas reseñas de la comunidad (F4) y CTA a registrarse. Hoy sin sesión se ve el mismo inicio, con la invitación a registrarse en "Recomendado para vos". A decidir.
+- ✅ **Inicio (DF45 y DF46):** carrusel grande con las **tendencias de TMDB** y selector "Hoy" / "Esta semana" (de respaldo, las destacadas), accesos a **Modo deslizar** y **¿Qué veo hoy?** ("Próximamente"), **Recomendado para vos** (con sesión), **Tendencias en CineBox** y **Populares**. No entró "¿No sabés qué ver?" (link al asistente, que ya está en la navegación).
 - ✅ Backend del inicio: `GET /api/inicio/recomendados`, `/tendencias` y `/populares` (un endpoint por sección) y `popularity` en `Title`. Las últimas reseñas usan un endpoint que ya existía. Quedaron fuera los estrenos (DF45).
 - ✅ Backend del carrusel grande: `GET /api/inicio/tmdb-tendencias` (DF46), con importación bajo demanda, caché de 1 hora y respaldo en las destacadas.
-- **Footer completo:** columnas Qué ver, Comunidad, Sobre CineBox, Plataformas (links), Géneros y Legal (Privacidad, **Términos**: página nueva), más la atribución de TMDB.
+- ✅ **Footer** en todas las páginas: marca, Catálogo, Descubrir / ¿Qué veo hoy? / Comunidad ("Próximamente"), Privacidad, documentación de la API, repositorio y atribución de TMDB. Se simplificó respecto del plan original: sin columnas de Plataformas y Géneros ni página de **Términos** (a decidir).
+- **Pendiente de F9:** **Modo deslizar** y **¿Qué veo hoy?** en PRs aparte (su detalle está abajo, en F10).
 - **Fuera de alcance:** guías / top 100, cumpleaños y actividad de amigos.
-- **PRs:** `feat/f9-inicio-backend`, `feat/f9-tendencias-tmdb-backend`, `feat/f9-inicio-frontend`, `feat/f9-footer`.
+- **PRs:** `feat/f9-inicio-backend`, `feat/f9-tendencias-tmdb-backend`, `feat/f9-inicio-frontend` (incluye el footer).
 
 ### F10 — Descubrir ⏳ (producto)
 - Los accesos a Modo deslizar y ¿Qué veo hoy? van en la home (F9).
