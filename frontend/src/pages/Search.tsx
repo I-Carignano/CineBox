@@ -1,5 +1,5 @@
 // Page: ruta pública "/buscar?q=". Primero los resultados del catálogo (/api/titulos?search=) y abajo
-// "Más resultados en TMDB" (/api/tmdb/buscar). Un resultado de TMDB que ya está en el catálogo (localId)
+// "Más resultados" (de TMDB, /api/tmdb/buscar). Un resultado de TMDB que ya está en el catálogo (localId)
 // linkea al detalle; si no, al abrirlo se trae de TMDB (GET /api/titulos/tmdb/:type/:tmdbId) y se navega
 // al detalle con el _id que devuelve. El texto y el tipo viven en la URL (?q=&type=&page=).
 import { skipToken } from "@reduxjs/toolkit/query";
@@ -16,7 +16,7 @@ import { TypeFilter } from "../components/TypeFilter";
 import { EmptyState } from "../components/ui/EmptyState";
 import { ErrorState } from "../components/ui/ErrorState";
 import { SearchIcon } from "../components/ui/icons";
-import { getErrorMessage } from "../lib/api";
+import { getErrorMessage, getErrorStatus } from "../lib/api";
 import { TITLE_TYPES, type TitleType } from "../lib/titles";
 import { useGetTitlesQuery, useOpenTmdbTitleMutation, useSearchTmdbQuery } from "../store/api";
 import type { TmdbSearchResult } from "../types/title";
@@ -99,7 +99,9 @@ export const Search = () => {
       const title = await openTmdbTitle({ type: result.type, tmdbId: result.tmdbId }).unwrap();
       navigate(`/titulos/${title._id}`, { state: { from } });
     } catch (err) {
-      setOpenError(`No se pudo abrir "${result.title}": ${getErrorMessage(err)}`);
+      // El 404 del backend nombra al proveedor: acá va un mensaje propio.
+      const reason = getErrorStatus(err) === 404 ? "ya no está disponible" : getErrorMessage(err);
+      setOpenError(`No se pudo abrir "${result.title}": ${reason}`);
       setOpeningKey(null);
     }
   };
@@ -141,7 +143,7 @@ export const Search = () => {
         <EmptyState
           icon={<SearchIcon className="size-6" />}
           title="¿Qué querés calificar?"
-          description="Escribí el nombre de una película o serie: primero te mostramos lo que ya está en CineBox y después más resultados de TMDB."
+          description="Escribí el nombre de una película o serie: primero te mostramos lo que ya está en CineBox y después más resultados para sumar."
         />
       )}
 
@@ -177,17 +179,17 @@ export const Search = () => {
       {q && (
         <section aria-labelledby="resultados-tmdb" className="flex flex-col gap-3">
           <h2 id="resultados-tmdb" className="border-l-4 border-gold pl-3 text-xl font-semibold">
-            Más resultados en TMDB
+            Más resultados
           </h2>
           {openError && (
             <p role="alert" className="rounded border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-red-300">
               {openError}
             </p>
           )}
-          {tmdb.isLoading && <GridSkeleton label="Buscando en TMDB..." count={12} />}
+          {tmdb.isLoading && <GridSkeleton label="Buscando más resultados..." count={12} />}
           {tmdb.error && (
             <ErrorState
-              title="No se pudo buscar en TMDB"
+              title="No se pudieron buscar más resultados"
               message={getErrorMessage(tmdb.error)}
               onRetry={tmdb.refetch}
               retrying={tmdb.isFetching}
@@ -196,8 +198,8 @@ export const Search = () => {
           {tmdb.data && tmdbResults.length === 0 && (
             <p className="text-sm text-muted">
               {tmdb.data.data.length === 0
-                ? `TMDB no tiene resultados para "${q}".`
-                : "Todos los resultados de TMDB de esta página ya están en el catálogo."}
+                ? `No encontramos más resultados para "${q}".`
+                : "Todos los resultados de esta página ya están en el catálogo."}
             </p>
           )}
           {tmdb.data && tmdbResults.length > 0 && (
