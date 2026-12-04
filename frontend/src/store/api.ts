@@ -12,7 +12,6 @@ import type {
   HomeTitles,
   HomeTrending,
   TmdbTrending,
-  TrendingPeriod,
 } from "../types/home";
 import type {
   ListDetail,
@@ -90,11 +89,12 @@ export const cineboxApi = createApi({
     // ---- Inicio (/api/inicio, F9) ----
     // Una query por sección: cada una carga y falla sola. Los tags hacen que una baja del admin o una calificación
     // nueva se vean sin recargar.
-    // El carrusel grande (DF46): tendencias de TMDB de hoy o de la semana, o las destacadas si TMDB falla.
-    getTmdbTrending: build.query<TmdbTrending, { period: TrendingPeriod; limit: number }>({
-      query: ({ period, limit }) => ({
+    // El carrusel grande (DF46): tendencias de TMDB de la semana, o las destacadas si TMDB falla. El backend también
+    // acepta window=day, que el front no usa.
+    getTmdbTrending: build.query<TmdbTrending, { limit: number }>({
+      query: ({ limit }) => ({
         url: "/inicio/tmdb-tendencias",
-        params: { window: period, limit },
+        params: { window: "week", limit },
       }),
       providesTags: ["Titles"],
     }),

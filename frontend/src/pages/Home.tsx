@@ -1,7 +1,7 @@
 // Page "/" (F9): el inicio, público. Carrusel grande de tendencias, accesos a lo que viene, recomendados,
 // tendencias en CineBox y populares. Cada sección pide lo suyo.
-// El período y los tipos elegidos van en la URL (?periodo=semana&tendencias=movie&populares=series), como los filtros
-// del catálogo: al volver del detalle queda lo que estaba.
+// Los tipos elegidos van en la URL (?tendencias=movie&populares=series), como los filtros del catálogo: al volver del
+// detalle queda lo que estaba.
 import { useLocation, useSearchParams } from "react-router";
 import { HomeHero } from "../components/HomeHero";
 import { CineboxTrending, PopularTitles } from "../components/HomeRankings";
@@ -33,11 +33,7 @@ export const Home = () => {
     // min-w-0: los carruseles scrollean adentro en vez de ensanchar la página.
     <div className="flex min-w-0 flex-col gap-8">
       <h1 className="sr-only">Inicio de CineBox</h1>
-      <HomeHero
-        period={searchParams.get("periodo") === "semana" ? "week" : "day"}
-        onPeriodChange={(period) => setParam("periodo", period === "week" ? "semana" : undefined)}
-        from={from}
-      />
+      <HomeHero from={from} />
       <HomeShortcuts />
       <HomeRecommended from={from} />
       <CineboxTrending
