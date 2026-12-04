@@ -159,7 +159,7 @@ export const TitleForm = ({ title, onSave, onCancel }: TitleFormProps) => {
 
         <label className="flex items-center gap-2 text-sm text-text">
           <input type="checkbox" {...register("featured")} />
-          Destacado (aparece en el carrusel del catálogo)
+          Destacado (respaldo del carrusel del inicio)
         </label>
 
         {errors.root?.server && (

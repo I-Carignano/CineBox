@@ -1,5 +1,5 @@
 // Pestaña "Ingresar" de la tarjeta de autenticación: email + contraseña con Better Auth.
-// Si sale bien vuelve a `from` (la ruta protegida desde la que llegó) o al catálogo.
+// Si sale bien vuelve a `from` (la ruta protegida desde la que llegó) o, si no había, al inicio.
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Navigate, useLocation, useNavigate } from "react-router";

@@ -32,7 +32,7 @@ export const RegisterForm = () => {
 
   // !isSubmitting: signUp deja la sesión abierta y no hay que rebotar antes de que termine onSubmit.
   if (session && !isSubmitting) {
-    return <Navigate to="/titulos" replace />;
+    return <Navigate to="/" replace />;
   }
 
   const onSubmit = async ({
@@ -64,7 +64,7 @@ export const RegisterForm = () => {
       });
       return;
     }
-    navigate("/titulos", { replace: true });
+    navigate("/", { replace: true });
   };
 
   return (

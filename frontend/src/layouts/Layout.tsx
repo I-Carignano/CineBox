@@ -6,8 +6,8 @@
 //   con 6 íconos (DF44): Inicio · Catálogo · Buscar · Listas · Asistente · Perfil. Descubrir, ¿Qué veo hoy? y
 //   Comunidad quedan en el menú del avatar (lib/nav.ts).
 // Las NavLink ponen aria-current="page" solas en la activa.
-import { useState, type FormEvent } from "react";
-import { Link, NavLink, Outlet, useNavigate } from "react-router";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigationType } from "react-router";
 import { Footer } from "../components/Footer";
 import { MyListsButton } from "../components/MyListsButton";
 import { UserMenu } from "../components/UserMenu";
@@ -44,6 +44,18 @@ export const Layout = () => {
   const navigate = useNavigate();
   const [logoutError, setLogoutError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const { pathname } = useLocation();
+  const navigationType = useNavigationType();
+
+  const lastPathname = useRef(pathname);
+
+  // Al entrar a otra página se arranca arriba: desde una tarjeta o el pie se llega con la página muy bajada. Solo si
+  // cambió la ruta (un filtro en la URL no mueve nada) y no con "atrás" del navegador (POP).
+  useEffect(() => {
+    if (lastPathname.current === pathname) return;
+    lastPathname.current = pathname;
+    if (navigationType !== "POP") window.scrollTo(0, 0);
+  }, [pathname, navigationType]);
 
   // signOut borra la sesión EN LA BASE (no solo la cookie). Después va al inicio ("/", que muestra el catálogo),
   // como pide la consigna. Recarga completa en vez de navigate(): arranca de cero el estado de useSession (con
