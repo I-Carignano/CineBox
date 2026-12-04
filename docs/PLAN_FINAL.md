@@ -186,10 +186,10 @@ Lo que la auditoría encontró y no estaba explícito en el plan. Lo ya cubierto
 
 ### F9 — Home estilo Glynbox ⏳ (producto, DF31 y DF45 a DF47) · inicio ✅
 - **Sin sesión (portada propia, no entró en el inicio):** hero con el logo de CineBox grande y una descripción, "Cómo funciona" (calificá, armá listas, descubrí), **carrusel infinito de pósters en movimiento** (respeta `prefers-reduced-motion`), últimas reseñas de la comunidad (F4) y CTA a registrarse. Hoy sin sesión se ve el mismo inicio, con la invitación a registrarse en "Recomendado para vos". A decidir.
-- ✅ **Inicio (DF45 y DF46):** carrusel grande con las **tendencias de la semana** de TMDB (de respaldo, las destacadas), accesos a **Modo deslizar** y **¿Qué veo hoy?** ("Próximamente"), **Recomendado para vos** (con sesión), **Tendencias en CineBox** y **Populares**. No entró "¿No sabés qué ver?" (link al asistente, que ya está en la navegación).
+- ✅ **Inicio (DF45 y DF46):** carrusel grande con los **estrenos populares** (DF47; de respaldo, las destacadas), accesos a **Modo deslizar** y **¿Qué veo hoy?** ("Próximamente"), **Recomendado para vos** (con sesión), **Tendencias en CineBox** y **Populares**. No entró "¿No sabés qué ver?" (link al asistente, que ya está en la navegación).
 - ✅ Backend del inicio: `GET /api/inicio/recomendados`, `/tendencias` y `/populares` (un endpoint por sección) y `popularity` en `Title`. Las últimas reseñas usan un endpoint que ya existía. Quedaron fuera los estrenos (DF45).
 - ✅ Backend del carrusel grande: `GET /api/inicio/tmdb-tendencias` (DF46), con importación bajo demanda, caché de 1 hora y respaldo en las destacadas.
-- **Carrusel de estrenos (DF47, reemplaza a las tendencias):** ✅ backend `GET /api/inicio/estrenos`; pendiente el front y, después, borrar `/api/inicio/tmdb-tendencias`.
+- **Carrusel de estrenos (DF47, reemplaza a las tendencias):** ✅ backend `GET /api/inicio/estrenos` y front a todo el ancho con "+ Quiero verla". Pendiente borrar `/api/inicio/tmdb-tendencias`.
 - ✅ **Footer** en todas las páginas: marca, Catálogo, Descubrir / ¿Qué veo hoy? / Comunidad ("Próximamente"), Privacidad, documentación de la API, repositorio y atribución de TMDB. Se simplificó respecto del plan original: sin columnas de Plataformas y Géneros ni página de **Términos** (a decidir).
 - **Pendiente de F9:** **Modo deslizar** y **¿Qué veo hoy?** en PRs aparte (su detalle está abajo, en F10).
 - **Fuera de alcance:** guías / top 100, cumpleaños y actividad de amigos.
