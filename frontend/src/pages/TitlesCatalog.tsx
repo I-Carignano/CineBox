@@ -1,73 +1,24 @@
-// Page: ruta pública "/titulos" (el catálogo para calificar). Arriba, el carrusel de destacados; abajo, la
-// grilla con pestañas Todo / Películas / Series, género, orden y paginación. Los filtros viven en la URL.
+// Page: ruta pública "/titulos" (el catálogo para calificar): grilla con pestañas Todo / Películas / Series, género,
+// orden y paginación. Los filtros viven en la URL.
 import { useEffect } from "react";
-import { Link, useLocation } from "react-router";
+import { useLocation } from "react-router";
 import { Pagination } from "../components/Pagination";
 import { SelectField } from "../components/SelectField";
 import { TITLE_GRID_CLASS, TitleCard, TitleCardSkeleton } from "../components/TitleCard";
 import { TypeFilter } from "../components/TypeFilter";
 import { Button } from "../components/ui/Button";
-import { buttonClasses } from "../components/ui/button-classes";
-import { Carousel } from "../components/ui/Carousel";
 import { EmptyState } from "../components/ui/EmptyState";
 import { ErrorState } from "../components/ui/ErrorState";
-import { SectionTitle } from "../components/ui/SectionTitle";
-import { Skeleton } from "../components/ui/Skeleton";
 import { useTitleFilters } from "../hooks/useTitleFilters";
 import { getErrorMessage } from "../lib/api";
-import { useSession } from "../lib/auth-client";
 import { GENRES, GENRE_LABELS, SORT_OPTIONS, TYPE_PLURAL_LABELS } from "../lib/titles";
 import { useGetTitlesQuery } from "../store/api";
 import type { TitleFilters } from "../types/title";
-
-// Destacados: los marca el admin (featured=true). Los mejor puntuados primero.
-const FEATURED_FILTERS: TitleFilters = {
-  page: 1,
-  limit: 20,
-  featured: true,
-  sortBy: "tmdbRating",
-  sortOrder: "desc",
-};
-
-const FeaturedCarousel = ({ from }: { from: string }) => {
-  const { data, isLoading, error } = useGetTitlesQuery(FEATURED_FILTERS);
-
-  if (isLoading) {
-    return (
-      <div className="flex flex-col gap-3">
-        <Skeleton className="h-7 w-40" />
-        <div className="flex gap-3 overflow-hidden">
-          {Array.from({ length: 7 }, (_, index) => (
-            <div key={index} className="w-36 shrink-0 sm:w-40">
-              <TitleCardSkeleton />
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  // Sin destacados (o si falla este pedido) no se muestra la sección: el catálogo de abajo sigue andando
-  // y tiene su propio estado de error.
-  if (error || !data || data.data.length === 0) return null;
-
-  return (
-    <div className="flex flex-col gap-3">
-      <SectionTitle title="Destacados" />
-      <Carousel label="Destacados">
-        {data.data.map((title) => (
-          <TitleCard key={title._id} title={title} from={from} />
-        ))}
-      </Carousel>
-    </div>
-  );
-};
 
 export const TitlesCatalog = () => {
   const { filters, setFilters, clearFilters, hasActiveFilters } = useTitleFilters("catalog");
   const location = useLocation();
   const from = `${location.pathname}${location.search}`;
-  const { data: session, isPending } = useSession();
   // `data` conserva el último resultado mientras se pide otro (isFetching): la grilla no parpadea al paginar.
   const { data, isLoading, isFetching, error, refetch } = useGetTitlesQuery(filters);
 
@@ -81,27 +32,9 @@ export const TitlesCatalog = () => {
 
   return (
     <section className="flex flex-col gap-6">
-      {/* "Crear cuenta" solo sin sesión (y no mientras se sabe si hay una: evita el parpadeo). */}
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div className="max-w-2xl">
-          <h1 className="text-3xl font-bold tracking-tight text-text">CineBox</h1>
-          <p className="mt-1 text-text">
-            Películas y series para calificar. Explorá sin cuenta y registrate para dejar tus
-            calificaciones.
-          </p>
-        </div>
-        {!isPending && !session && (
-          <Link to="/register" className={buttonClasses("primary")}>
-            Crear cuenta
-          </Link>
-        )}
-      </header>
-
-      <FeaturedCarousel from={from} />
+      <h1 className="text-3xl font-bold tracking-tight text-text">Catálogo</h1>
 
       <div className="flex flex-col gap-4">
-        <SectionTitle title="Catálogo" />
-
         <div className="flex flex-wrap items-end justify-between gap-3">
           <TypeFilter value={filters.type} onChange={(type) => setFilters({ type })} />
           <div className="flex flex-wrap items-end gap-3">
