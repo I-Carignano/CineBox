@@ -11,11 +11,11 @@ export const Auth = () => {
   const active: AuthTab = location.pathname.startsWith("/register") ? "register" : "login";
 
   // Si venía de una ruta protegida (ProtectedRoute manda `from` en el state), el login vuelve ahí;
-  // si no, al catálogo. El state se conserva al cambiar de pestaña.
-  const from = (location.state as { from?: Location } | null)?.from?.pathname ?? "/titulos";
+  // si no, al inicio. El state se conserva al cambiar de pestaña.
+  const from = (location.state as { from?: Location } | null)?.from?.pathname ?? "/";
 
   return (
-    <AuthCard active={active} socialCallbackURL={active === "login" ? from : "/titulos"}>
+    <AuthCard active={active} socialCallbackURL={active === "login" ? from : "/"}>
       {active === "login" ? <LoginForm from={from} /> : <RegisterForm />}
     </AuthCard>
   );
