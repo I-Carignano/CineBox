@@ -1,4 +1,4 @@
-// Modal "Agregar a lista" del detalle de un título: las listas propias (GET /listas/mias?contiene=<titleId>)
+// Modal "Agregar a lista" del detalle de un título y del Modo deslizar: las listas propias (GET /listas/mias?contiene=<titleId>)
 // con un check en las que ya lo tienen. Tocar una fila agrega o saca el título (toast con el resultado). Abajo,
 // "+ Nueva lista": nombre y visibilidad, y la crea con el título adentro (RHF + Zod).
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -7,7 +7,7 @@ import { useForm } from "react-hook-form";
 import { Link } from "react-router";
 import { useToast } from "../hooks/useToast";
 import { getErrorMessage } from "../lib/api";
-import { itemsLabel, LIST_NAME_MAX } from "../lib/lists";
+import { itemsLabel, LIST_NAME_MAX, PICKER_MAX_LISTS } from "../lib/lists";
 import { quickListSchema, type QuickListValues } from "../schemas/list.schema";
 import {
   useAddListItemMutation,
@@ -25,9 +25,6 @@ import { CheckIcon, LockIcon } from "./ui/icons";
 import { Skeleton } from "./ui/Skeleton";
 
 const EMPTY_QUICK_LIST: QuickListValues = { name: "", visibility: "public" };
-
-// Alcanza para cualquier uso normal; si alguien tiene más, el resto se ve en su perfil.
-const MAX_LISTS = 100;
 
 interface AddToListModalProps {
   titleId: string;
@@ -108,7 +105,7 @@ export const AddToListModal = ({ titleId, titleName, onClose }: AddToListModalPr
   const { showToast } = useToast();
   // refetchOnMountOrArgChange: son datos de quien está logueado y el check cambia desde otras pantallas.
   const { data, isLoading, isFetching, error, refetch } = useGetMyListsQuery(
-    { page: 1, limit: MAX_LISTS, contiene: titleId },
+    { page: 1, limit: PICKER_MAX_LISTS, contiene: titleId },
     { refetchOnMountOrArgChange: true },
   );
   const [addItem] = useAddListItemMutation();
@@ -223,9 +220,9 @@ export const AddToListModal = ({ titleId, titleName, onClose }: AddToListModalPr
           Marcá las listas donde querés tener <span className="text-text">"{titleName}"</span>.
         </p>
         {renderLists()}
-        {data && data.meta.total > MAX_LISTS && (
+        {data && data.meta.total > PICKER_MAX_LISTS && (
           <p className="text-xs text-muted">
-            Se muestran tus {MAX_LISTS} listas más recientes. Las demás están en{" "}
+            Se muestran tus {PICKER_MAX_LISTS} listas más recientes. Las demás están en{" "}
             <Link to="/perfil?actividad=listas" className="text-gold underline">
               tu perfil
             </Link>

@@ -1,13 +1,13 @@
 // RTK Query: estado del SERVIDOR. Cada endpoint genera un hook con caché incluida.
-// Una sola API para todo /api (así lo recomienda RTK Query): inicio, títulos, TMDB, calificaciones, listas,
-// configuración, perfil y asistente.
+// Una sola API para todo /api (así lo recomienda RTK Query): inicio, Modo deslizar, títulos, TMDB, calificaciones,
+// listas, configuración, perfil y asistente.
 import { createApi, type BaseQueryFn } from "@reduxjs/toolkit/query/react";
 import type { AxiosRequestConfig } from "axios";
 import { api as http, toApiError, type ApiError } from "../lib/api";
 import type { TitleType } from "../lib/titles";
 import type { ChatMessage, ChatReply } from "../types/agent";
 import type { AuthProviders, AvatarUser } from "../types/auth";
-import type { HomeCarousel, HomeRecommended, HomeTitles, HomeTrending } from "../types/home";
+import type { HomeCarousel, HomeRecommended, HomeTitles, HomeTrending, SwipeDeck } from "../types/home";
 import type {
   ListDetail,
   ListFilters,
@@ -106,6 +106,15 @@ export const cineboxApi = createApi({
     getHomePopular: build.query<HomeTitles, { type?: TitleType }>({
       query: (params) => ({ url: "/inicio/populares", params }),
       providesTags: ["Titles"],
+    }),
+
+    // ---- Modo deslizar (F10, DF51 y DF52) ----
+    // El próximo lote del usuario de la sesión. Sin tags a propósito: cada gesto es una calificación y, si el mazo
+    // se volviera a pedir solo con cada una, se reordenaría mientras se usa. La página decide cuándo pedir más.
+    // keepUnusedDataFor 0: al salir de la página no queda guardado un lote viejo.
+    getDeck: build.query<SwipeDeck, { type: TitleType | "all" }>({
+      query: (params) => ({ url: "/deslizar", params }),
+      keepUnusedDataFor: 0,
     }),
 
     // ---- Títulos (/api/titulos) ----
@@ -355,6 +364,7 @@ export const {
   useGetHomeRecommendedQuery,
   useGetHomeTrendingQuery,
   useGetHomePopularQuery,
+  useGetDeckQuery,
   useGetTitlesQuery,
   useGetTitleByIdQuery,
   useLazyGetTitleByIdQuery,

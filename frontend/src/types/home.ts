@@ -2,7 +2,7 @@
 import type { Genre, TitleType } from "../lib/titles";
 import type { Title } from "./title";
 
-// Tarjeta de los estrenos y de las tendencias de la semana. Lo que el título no tiene viene en null.
+// Tarjeta de los estrenos, de las tendencias de la semana y del Modo deslizar. Lo que el título no tiene viene en null.
 export interface HomeCard {
   id: string;
   title: string;
@@ -26,6 +26,12 @@ export interface HomeTitles {
 }
 
 export type HomeRecommended = HomeTitles & { basedOn: { titles: string[]; genres: Genre[] } };
+
+// GET /api/deslizar (DF51). rangeDays: el rango más amplio que hizo falta (null = todo el catálogo).
+export interface SwipeDeck {
+  data: HomeCard[];
+  meta: { rangeDays: number | null };
+}
 
 export type HomeTrending = HomeTitles & {
   meta: { days: number; fromRatings: number; filled: number };
