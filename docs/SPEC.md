@@ -139,6 +139,7 @@ Lo que cada usuario hace con un título (PLAN §1.2, DF07, DF09, DF10). Código 
 | `season` | Number \| null | `int().min(0).nullable().optional()` (solo en el PUT) | default `null` = la película o serie completa; un número = esa temporada: **solo series** y la temporada tiene que existir en `seasons` (400). No se cambia con PATCH |
 | `score` | Number (`min 0.5`, `max 5`, validador de múltiplo de 0,5) | `min(0.5).max(5)` + pasos de 0,5, `.nullable().optional()` | opcional; `null` = sacar el puntaje. 3.3 → 400 "El puntaje va en pasos de 0,5" |
 | `watched` / `liked` / `watchlist` | Boolean | `z.boolean().optional()` | default `false` en el modelo. **Puntuar implica "La vi"**: si viene `score` y no viene `watched`, `watched` pasa a `true` |
+| `dismissed` | Boolean | `z.boolean().optional()` | default `false`. **"No me interesa"** del Modo deslizar (DF51, §4.7): no es una calificación. Solo del título completo (`season` null). 400 si viene junto con una marca (`watched`, `liked`, `watchlist`, `score` o `review`) o si el título ya tiene alguna; cualquier marca posterior lo vuelve a `false` (si la marca es de una temporada, se borra el registro del título) |
 | `review` | String (`maxlength 2000`) | `trim().max(2000).nullable().optional()` | opcional; `""` o `null` = sacar la reseña |
 | `hasSpoilers` | Boolean | `z.boolean().optional()` | default `false` |
 | `watchedAt` | Date \| null | `z.iso.date()` no futura, `.nullable().optional()` | hoy por defecto al marcar "La vi"; se borra si deja de estar vista. Mandarla con `watched: false` → 400 |
@@ -150,13 +151,13 @@ Lo que cada usuario hace con un título (PLAN §1.2, DF07, DF09, DF10). Código 
 **Schemas:** `upsertRatingSchema` (PUT, strict, al menos un dato además de `season`), `updateRatingSchema` (PATCH, strict, sin `season`, al menos un campo), `listRatingsQuerySchema` (`page`, `limit` ≤ 50, `titleId`, `userId`, `season`, `estado`), `myRatingsQuerySchema` (`page`, `limit`, `titleId`, `watched`, `liked`, `watchlist`), `summaryQuerySchema` (`season`) y `deleteRatingQuerySchema` (`permanente`). Un campo de más (ej.: `userId`, `active`) da 400 "Campo no permitido".
 
 **Permisos (DF09, en el controller):**
-- **Leer:** público. Una calificación oculta, o de un título dado de baja, es **404** salvo para su dueño y para admin/superadmin.
+- **Leer:** público. Una calificación oculta, un "No me interesa" (DF51), o la de un título dado de baja, es **404** salvo para su dueño y para admin/superadmin.
 - **Escribir:** con sesión (401 sin ella). La propia: cualquier rol. Una ajena: **403** para `user`; admin y superadmin pueden editarla.
 - **Borrar:** el **dueño** la borra para siempre (204), sea o no admin. El **admin sobre una ajena**: `DELETE` = baja lógica (ocultar, 200), `DELETE ?permanente=true` = baja física (204), `PATCH /:id/restaurar` = volver a mostrarla. Editar una calificación oculta no la vuelve a mostrar.
 
 **Respuesta:** cada calificación sale con `author` (`{ id, name, username, image }`, nunca email ni rol; vacío si el usuario se eliminó) y `title` (`{ _id, title, posterUrl, type }`), armados con una consulta a la colección `user` y una a `titles` por página. Los listados usan una aggregation (`$lookup` al título para descartar los dados de baja + `$facet` para la página y el total).
 
-**Resumen de la comunidad** (`GET /titulo/:titleId/resumen?season=`): aggregation sobre las calificaciones **activas** de ese título y temporada: `average` (promedio de puntajes, 2 decimales, `null` si nadie puntuó), `ratingsCount` (con puntaje), `watchedCount`, `likedCount`, `reviewsCount` y `distribution` (las 10 claves de `"0.5"` a `"5"`, con 0 si no hay). Con sesión, `mia` es la calificación propia (o `null`); sin sesión, `mia: null`.
+**Resumen de la comunidad** (`GET /titulo/:titleId/resumen?season=`): aggregation sobre las calificaciones **activas** de ese título y temporada: `average` (promedio de puntajes, 2 decimales, `null` si nadie puntuó), `ratingsCount` (con puntaje), `watchedCount`, `likedCount`, `reviewsCount` y `distribution` (las 10 claves de `"0.5"` a `"5"`, con 0 si no hay). Con sesión, `mia` es la calificación propia (`null` si no hay o si es un "No me interesa"); sin sesión, `mia: null`.
 
 **Baja de un título:** la **lógica** no toca sus calificaciones (dejan de verse en lo público y vuelven si se restaura). La **física** borra el título y después sus calificaciones (`deleteRatingsOfTitle`): sin el título no se pueden mostrar ni editar. Si el segundo paso fallara, las huérfanas ya quedan fuera de los listados (el `$lookup` exige que el título exista).
 
@@ -234,13 +235,14 @@ Base: `/api`. Las rutas de la entidad cuelgan de `/api/peliculas` (como pide la 
 | GET | `/api/inicio/recomendados` | Logueado | 200 `{ data, basedOn }`: recomendados para el usuario de la sesión (§4.6). Query `type`, `limit` (1–20) | 400, 401 |
 | GET | `/api/inicio/tendencias` | Público | 200 `{ data, meta }`: lo más puntuado en CineBox en 7 días, completado con los mejor puntuados (§4.6) | 400 |
 | GET | `/api/inicio/populares` | Público | 200 `{ data }`: por popularidad de TMDB guardada (§4.6) | 400 |
+| GET | `/api/deslizar` | Logueado | 200 `{ data, meta: { rangeDays } }`: próximo lote del Modo deslizar (§4.7, DF51). Query `type` (`all`, `movie`, `series`), `limit` (1–20, default 20) | 400, 401 |
 | GET | `/api/tmdb/buscar` | Público | 200 `{ data, meta }`. Query: `q` (obligatorio, 1–100), `type` (`movie`, `series` o `all`; default `all`, que usa `/search/multi` y descarta personas), `page` (1–500, default 1). Cada ítem: `{ type, tmdbId, title, originalTitle, overview, releaseDate, posterUrl, tmdbRating, localId }`; `localId` es el `_id` local si ya está en el catálogo **y activo**, si no `null`. `meta.total` y `totalPages` son los de TMDB, `limit` 20 | 400 sin `q` o query inválida |
 | POST | `/api/tmdb/importar` | admin o superadmin | 200 con el resumen del import. Body estricto `{ movies, series }`: enteros de 0 a 200, al menos uno mayor que 0 | 400 Zod, 401, 403 (`user`) |
 | GET | `/api/calificaciones` | Público (`optionalAuth`; el admin puede pedir `estado`) | 200 `{ data, meta }`: **reseñas** (solo las que tienen `review`) activas de títulos activos, de la más reciente a la más vieja, con `author` y `title`. Filtros: `titleId`, `userId`, `season`, `page`, `limit` | 400 query inválida (`titleId` mal formado, `estado` fuera de la lista) |
-| GET | `/api/calificaciones/mias` | Logueado | 200 `{ data, meta }` con todas las del usuario (también las ocultas), de títulos activos, de la última modificada a la más vieja. Filtros: `watched`, `liked`, `watchlist`, `titleId` y `type` (`movie` o `series`, F7 DF41: el tipo del título) | 400, 401 |
+| GET | `/api/calificaciones/mias` | Logueado | 200 `{ data, meta }` con todas las del usuario (también las ocultas), de títulos activos, de la última modificada a la más vieja, **sin los "No me interesa"** (DF51). Filtros: `watched`, `liked`, `watchlist`, `titleId` y `type` (`movie` o `series`, F7 DF41: el tipo del título) | 400, 401 |
 | GET | `/api/calificaciones/titulo/:titleId/resumen` | Público (`optionalAuth`) | 200 `{ titleId, season, average, ratingsCount, watchedCount, likedCount, reviewsCount, distribution, mia }` (§3d). `?season=N` para una temporada | 400 id o `season` inválidos (temporada en película o inexistente), 404 título inexistente o inactivo (salvo admin) |
-| PUT | `/api/calificaciones/titulo/:titleId` | Logueado | **Upsert** de la propia (por título y `season`): **201** si la crea, **200** si la actualiza. Body: `season?`, `score?`, `watched?`, `liked?`, `watchlist?`, `review?`, `hasSpoilers?`, `watchedAt?` | 400 Zod o temporada inválida, 401, 404 título inexistente o inactivo |
-| GET | `/api/calificaciones/:id` | Público (`optionalAuth`) | 200 calificación con `author` y `title` | 400 id mal formado, 404 no existe, o está oculta / su título dado de baja (salvo dueño o admin) |
+| PUT | `/api/calificaciones/titulo/:titleId` | Logueado | **Upsert** de la propia (por título y `season`): **201** si la crea, **200** si la actualiza. Body: `season?`, `score?`, `watched?`, `liked?`, `watchlist?`, `review?`, `hasSpoilers?`, `watchedAt?`, `dismissed?` (§3d) | 400 Zod, temporada inválida o `dismissed` contradictorio, 401, 404 título inexistente o inactivo |
+| GET | `/api/calificaciones/:id` | Público (`optionalAuth`) | 200 calificación con `author` y `title` | 400 id mal formado, 404 no existe, o está oculta, es un "No me interesa" o su título está dado de baja (salvo dueño o admin) |
 | PATCH | `/api/calificaciones/:id` | Dueño, admin o superadmin | 200 (parcial, sin `season`) | 400, 401, 403 (`user` sobre una ajena), 404 |
 | DELETE | `/api/calificaciones/:id` | Dueño, admin o superadmin | **Dueño:** baja física, 204. **Admin sobre una ajena:** baja lógica (moderación), 200 con `active: false`; con `?permanente=true`, baja física, 204 | 400, 401, 403 (`user` sobre una ajena), 404 |
 | PATCH | `/api/calificaciones/:id/restaurar` | admin o superadmin | 200 con `active: true`, `deletedAt: null`. Idempotente | 400, 401, 403, 404 |
@@ -395,6 +397,25 @@ Secciones de la home. Query de recomendados, tendencias y populares (`schemas/ho
 - **Respaldo:** si TMDB falla, tarda más de 8 s o no queda ningún título activo, 200 con las **destacadas** activas (`featured`, por puntaje, respetando `type` y `limit`) y `meta.source: "featured"`. Sin destacadas, `data` vacío: el front no dibuja la sección.
 
 **Archivos:** `routes/home.routes.ts`, `controllers/home.controller.ts`, `services/home.service.ts`. Después de desplegar hay que correr `npm run resync:tmdb` una vez para completar `popularity` (hasta entonces "Populares" ordena por puntaje).
+
+### 4.7 Modo deslizar (`/api/deslizar`, F10, DF51)
+
+`GET /api/deslizar`, con sesión: el próximo lote de tarjetas. **No hay POST:** cada gesto es un `PUT /api/calificaciones/titulo/:titleId` con `season: null`.
+
+| Gesto | Body |
+|---|---|
+| Me gusta | `{ "season": null, "liked": true }` |
+| Ya la vi (puntaje opcional) | `{ "season": null, "watched": true, "score": 4 }` |
+| Quiero verla | `{ "season": null, "watchlist": true }` |
+| No me interesa | `{ "season": null, "dismissed": true }` |
+
+- **Query** (`swipeQuerySchema`): `type` (`all` por defecto, `movie` o `series`) y `limit` (1–20, default 20). Otro valor, 400 con `details`.
+- **Respuesta 200:** `{ data: [tarjeta], meta: { rangeDays } }`, con la misma tarjeta que los estrenos (`id`, `title`, `year`, `type`, `genre`, `posterUrl`, `backdropUrl`, `overview`, `tmdbRating`). `rangeDays` es el rango más amplio que hizo falta (90, 365, 1095 o `null` = todo el catálogo). `data` vacío si no queda nada sin marcar.
+- **Qué entra** (`services/swipe.service.ts`): títulos activos, con póster y ya estrenados. Primero lo estrenado en 90 días, después en 365, 3 años y todo; solo se pasa al rango siguiente si falta para llenar el lote. Dentro de cada rango, por `popularity` (sin dato, al final) y a igualdad el más nuevo, **intercalando** película y serie.
+- **Qué no entra:** con alguna marca propia (en el título o en una temporada), con "No me interesa" o en cualquiera de las listas propias (públicas o privadas). Una calificación a la que se le sacó todo vuelve a salir.
+- **Estrenos al catálogo:** antes de armar el lote se importa lo popular de los últimos 90 y 365 días de TMDB (hasta 20 por tipo y rango), con la misma caché de 1 hora, timeout de 8 s y reintento que el carrusel (§4.6). Si TMDB falla, el lote sale con lo que ya hay.
+- **Sin paginado:** al marcar una tarjeta deja de salir, así que el siguiente pedido trae las que siguen. Si el front pide el lote siguiente antes de marcar todo, tiene que descartar las repetidas.
+- **"No me interesa" no se muestra ni se cuenta:** fuera de `/calificaciones/mias` (pestañas del perfil, actividad reciente y lo que lee el asistente), `mia: null` en el resumen, fuera de los contadores y el nivel (DF41), y tampoco sale en "Recomendados para vos" ni en la herramienta `recomendar`.
 
 ## 5. Better Auth (backend)
 
