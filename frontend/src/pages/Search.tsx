@@ -1,37 +1,35 @@
-// Page: ruta pública "/buscar?q=". Primero los resultados del catálogo (/api/titulos?search=) y abajo
-// "Más resultados" (de TMDB, /api/tmdb/buscar). Un resultado de TMDB que ya está en el catálogo (localId)
-// linkea al detalle; si no, al abrirlo se trae de TMDB (GET /api/titulos/tmdb/:type/:tmdbId) y se navega
-// al detalle con el _id que devuelve. El texto y el tipo viven en la URL (?q=&type=&page=).
+// Page: ruta pública "/buscar?q=". Una sola grilla (DF49) con lo que hay en CineBox (/api/titulos?search=) y lo de
+// afuera (/api/tmdb/buscar), sin distinguirlos: primero lo de CineBox. Cómo se mezclan está en lib/search.
+// Abrir uno que todavía no está lo trae al catálogo (GET /api/titulos/tmdb/:type/:tmdbId) y navega a su detalle.
+// El texto, el tipo y la página viven en la URL (?q=&type=&page=).
 import { skipToken } from "@reduxjs/toolkit/query";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { Pagination } from "../components/Pagination";
-import {
-  TITLE_GRID_CLASS,
-  TitleCard,
-  TitleCardSkeleton,
-  TmdbResultCard,
-} from "../components/TitleCard";
+import { SearchResultCard, TITLE_GRID_CLASS, TitleCardSkeleton } from "../components/TitleCard";
 import { TypeFilter } from "../components/TypeFilter";
+import { Button } from "../components/ui/Button";
 import { EmptyState } from "../components/ui/EmptyState";
 import { ErrorState } from "../components/ui/ErrorState";
 import { SearchIcon } from "../components/ui/icons";
 import { getErrorMessage, getErrorStatus } from "../lib/api";
+import { LOCAL_FETCH, mergeResults, toSearchId, type SearchItem } from "../lib/search";
 import { TITLE_TYPES, type TitleType } from "../lib/titles";
+import { useAppDispatch, useAppSelector } from "../store";
 import { useGetTitlesQuery, useOpenTmdbTitleMutation, useSearchTmdbQuery } from "../store/api";
-import type { TmdbSearchResult } from "../types/title";
+import { resultOpened } from "../store/search";
 
 const DEBOUNCE_MS = 300;
-const LOCAL_LIMIT = 12;
 const MAX_QUERY_LENGTH = 100;
+const NOTHING_OPENED: string[] = [];
 
-const GridSkeleton = ({ label, count }: { label: string; count: number }) => (
+const GridSkeleton = () => (
   <>
     <p role="status" className="sr-only">
-      {label}
+      Buscando...
     </p>
     <ul className={TITLE_GRID_CLASS}>
-      {Array.from({ length: count }, (_, index) => (
+      {Array.from({ length: 12 }, (_, index) => (
         <li key={index} className="flex">
           <TitleCardSkeleton />
         </li>
@@ -40,21 +38,23 @@ const GridSkeleton = ({ label, count }: { label: string; count: number }) => (
   </>
 );
 
-const resultKey = (result: TmdbSearchResult) => `${result.type}-${result.tmdbId}`;
-
 export const Search = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
+  const dispatch = useAppDispatch();
   const from = `${location.pathname}${location.search}`;
 
   const q = (searchParams.get("q") ?? "").trim().slice(0, MAX_QUERY_LENGTH);
   const type = TITLE_TYPES.find((value) => value === searchParams.get("type"));
   const pageParam = Number(searchParams.get("page"));
-  const tmdbPage = Number.isInteger(pageParam) && pageParam >= 1 && pageParam <= 500 ? pageParam : 1;
+  const page = Number.isInteger(pageParam) && pageParam >= 1 && pageParam <= 500 ? pageParam : 1;
 
   // Escribe en la URL solo lo que no es default. replace: tipear no llena el historial de entradas.
-  const updateParams = (changes: { q?: string; type?: TitleType; page?: number }, replace = false) => {
+  const updateParams = (
+    changes: { q?: string; type?: TitleType; page?: number },
+    replace = false,
+  ) => {
     const next = { q, type, page: 1, ...changes };
     const params = new URLSearchParams();
     if (next.q) params.set("q", next.q);
@@ -83,40 +83,110 @@ export const Search = () => {
   // Sin texto no se pide nada (skipToken).
   const local = useGetTitlesQuery(
     q
-      ? { page: 1, limit: LOCAL_LIMIT, search: q, type, sortBy: "tmdbRating", sortOrder: "desc" }
+      ? { page: 1, limit: LOCAL_FETCH, search: q, type, sortBy: "tmdbRating", sortOrder: "desc" }
       : skipToken,
   );
-  const tmdb = useSearchTmdbQuery(q ? { q, type: type ?? "all", page: tmdbPage } : skipToken);
+  const external = useSearchTmdbQuery(q ? { q, type: type ?? "all", page } : skipToken);
+
+  const searchId = toSearchId(q, type);
+  const opened = useAppSelector((state) => state.search.opened[searchId] ?? NOTHING_OPENED);
+
+  // Una sola espera, un solo error y un solo vacío para las dos fuentes. Se espera a las dos (o a que fallen) para
+  // que las tarjetas no cambien de lugar mientras se miran. currentData: lo de ESTA búsqueda, no lo de la anterior.
+  const sources = [local, external];
+  const loading = sources.some((source) => !source.currentData && !source.error);
+  const failed = sources.filter((source) => !source.currentData && source.error);
+  const retry = () => failed.forEach((source) => source.refetch());
+  const retrying = failed.some((source) => source.isFetching);
+  const items = loading
+    ? []
+    : mergeResults({
+        local: local.currentData?.data,
+        external: external.currentData?.data,
+        opened,
+        page,
+      });
+  const meta = external.currentData?.meta;
 
   const [openTmdbTitle] = useOpenTmdbTitleMutation();
   const [openingKey, setOpeningKey] = useState<string | null>(null);
   const [openError, setOpenError] = useState<string | null>(null);
 
-  const handleOpen = async (result: TmdbSearchResult) => {
+  const handleOpen = async (item: SearchItem) => {
+    if (item.tmdbId === null) return;
     setOpenError(null);
-    setOpeningKey(resultKey(result));
+    setOpeningKey(item.key);
+    // Se anota antes de pedirlo: aunque se importe, no cambia de lugar en esta búsqueda.
+    dispatch(resultOpened({ search: searchId, key: item.key }));
     try {
-      const title = await openTmdbTitle({ type: result.type, tmdbId: result.tmdbId }).unwrap();
+      const title = await openTmdbTitle({ type: item.type, tmdbId: item.tmdbId }).unwrap();
       navigate(`/titulos/${title._id}`, { state: { from } });
     } catch (err) {
       // El 404 del backend nombra al proveedor: acá va un mensaje propio.
       const reason = getErrorStatus(err) === 404 ? "ya no está disponible" : getErrorMessage(err);
-      setOpenError(`No se pudo abrir "${result.title}": ${reason}`);
+      setOpenError(`No se pudo abrir "${item.title}": ${reason}`);
       setOpeningKey(null);
     }
   };
 
-  // Lo que ya aparece arriba (catálogo) no se repite en TMDB.
-  const localIds = new Set(local.data?.data.map((title) => title._id));
-  const tmdbResults = (tmdb.data?.data ?? []).filter(
-    (result) => !result.localId || !localIds.has(result.localId),
-  );
+  const renderResults = () => {
+    if (loading) return <GridSkeleton />;
+    if (items.length === 0) {
+      // Con una fuente caída no se puede asegurar que no haya nada: es un error, no un vacío.
+      if (failed.length > 0) {
+        return (
+          <ErrorState
+            title="No se pudo buscar"
+            message={getErrorMessage(failed[0].error)}
+            onRetry={retry}
+            retrying={retrying}
+          />
+        );
+      }
+      return (
+        <EmptyState
+          icon={<SearchIcon className="size-6" />}
+          title={page > 1 ? "No hay más resultados" : `No encontramos nada para "${q}"`}
+          description="Probá con otro nombre o con el título original."
+        />
+      );
+    }
+
+    return (
+      <>
+        {failed.length > 0 && (
+          <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-muted">
+            <p>No pudimos traer todos los resultados.</p>
+            <Button variant="secondary" size="sm" onClick={retry} loading={retrying}>
+              Reintentar
+            </Button>
+          </div>
+        )}
+        <ul aria-label={`Resultados para ${q}`} className={TITLE_GRID_CLASS}>
+          {items.map((item) => (
+            <li key={item.key} className="flex">
+              <SearchResultCard
+                item={item}
+                from={from}
+                busy={openingKey === item.key}
+                onOpen={handleOpen}
+              />
+            </li>
+          ))}
+        </ul>
+      </>
+    );
+  };
 
   return (
     <section className="flex flex-col gap-6">
       <header className="flex flex-col gap-4">
         <h1 className="text-3xl font-bold tracking-tight">Buscar</h1>
-        <form role="search" onSubmit={(event) => event.preventDefault()} className="flex flex-col gap-3">
+        <form
+          role="search"
+          onSubmit={(event) => event.preventDefault()}
+          className="flex flex-col gap-3"
+        >
           <label htmlFor="search-page-input" className="sr-only">
             Buscar películas y series
           </label>
@@ -143,87 +213,29 @@ export const Search = () => {
         <EmptyState
           icon={<SearchIcon className="size-6" />}
           title="¿Qué querés calificar?"
-          description="Escribí el nombre de una película o serie: primero te mostramos lo que ya está en CineBox y después más resultados para sumar."
+          description="Escribí el nombre de una película o serie."
         />
       )}
 
       {q && (
-        <section aria-labelledby="resultados-catalogo" className="flex flex-col gap-3">
-          <h2 id="resultados-catalogo" className="border-l-4 border-gold pl-3 text-xl font-semibold">
-            En CineBox
-          </h2>
-          {local.isLoading && <GridSkeleton label="Buscando en el catálogo..." count={6} />}
-          {local.error && (
-            <ErrorState
-              title="No se pudo buscar en el catálogo"
-              message={getErrorMessage(local.error)}
-              onRetry={local.refetch}
-              retrying={local.isFetching}
-            />
-          )}
-          {local.data && local.data.data.length === 0 && (
-            <p className="text-sm text-muted">No hay resultados en el catálogo para "{q}".</p>
-          )}
-          {local.data && local.data.data.length > 0 && (
-            <ul className={`${TITLE_GRID_CLASS} transition-opacity ${local.isFetching ? "opacity-50" : ""}`}>
-              {local.data.data.map((title) => (
-                <li key={title._id} className="flex">
-                  <TitleCard title={title} from={from} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
-
-      {q && (
-        <section aria-labelledby="resultados-tmdb" className="flex flex-col gap-3">
-          <h2 id="resultados-tmdb" className="border-l-4 border-gold pl-3 text-xl font-semibold">
-            Más resultados
-          </h2>
+        <div className="flex flex-col gap-4">
           {openError && (
-            <p role="alert" className="rounded border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-red-300">
+            <p
+              role="alert"
+              className="rounded border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-red-300"
+            >
               {openError}
             </p>
           )}
-          {tmdb.isLoading && <GridSkeleton label="Buscando más resultados..." count={12} />}
-          {tmdb.error && (
-            <ErrorState
-              title="No se pudieron buscar más resultados"
-              message={getErrorMessage(tmdb.error)}
-              onRetry={tmdb.refetch}
-              retrying={tmdb.isFetching}
-            />
-          )}
-          {tmdb.data && tmdbResults.length === 0 && (
-            <p className="text-sm text-muted">
-              {tmdb.data.data.length === 0
-                ? `No encontramos más resultados para "${q}".`
-                : "Todos los resultados de esta página ya están en el catálogo."}
-            </p>
-          )}
-          {tmdb.data && tmdbResults.length > 0 && (
-            <ul className={`${TITLE_GRID_CLASS} transition-opacity ${tmdb.isFetching ? "opacity-50" : ""}`}>
-              {tmdbResults.map((result) => (
-                <li key={resultKey(result)} className="flex">
-                  <TmdbResultCard
-                    result={result}
-                    from={from}
-                    busy={openingKey === resultKey(result)}
-                    onOpen={handleOpen}
-                  />
-                </li>
-              ))}
-            </ul>
-          )}
-          {tmdb.data && (
+          {renderResults()}
+          {!loading && meta && (
             <Pagination
-              page={tmdb.data.meta.page}
-              totalPages={Math.min(tmdb.data.meta.totalPages, 500)}
-              onChange={(page) => updateParams({ page })}
+              page={meta.page}
+              totalPages={Math.min(meta.totalPages, 500)}
+              onChange={(next) => updateParams({ page: next })}
             />
           )}
-        </section>
+        </div>
       )}
     </section>
   );
