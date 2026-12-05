@@ -1,7 +1,8 @@
 // Modo deslizar (F10, DF51): arma el próximo lote de tarjetas. No sabe de HTTP ni consulta Mongo: junta lo que ya
 // saben hacer los services. Sobre todo estrenos: primero lo de los últimos 3 meses, después lo del último año y,
 // solo si no alcanza, rangos más viejos. Dentro de cada rango, por popularidad e intercalando películas y series.
-// No guarda nada: cada gesto es una calificación (PUT /api/calificaciones/titulo/:titleId).
+// No guarda nada: cada marca es una calificación (PUT /api/calificaciones/titulo/:titleId) y lo que se pasa sin marcar
+// llega en `skippedIds` para no repetirlo (DF53).
 import { TITLE_TYPES, TitleType } from "../schemas/title.schema.js";
 import { HomeCard, interleave, toCard } from "./home.service.js";
 import { listTitleIdsInListsOf } from "./lists.service.js";
@@ -17,12 +18,17 @@ export interface SwipeDeck {
   meta: { rangeDays: number | null }; // el rango más amplio que hizo falta (null = todo el catálogo)
 }
 
-export async function getDeck(userId: string, type: TitleType | "all", limit: number): Promise<SwipeDeck> {
+export async function getDeck(
+  userId: string,
+  type: TitleType | "all",
+  limit: number,
+  skippedIds: string[] = []
+): Promise<SwipeDeck> {
   // Trae al catálogo los estrenos que falten. Si TMDB falla o tarda, el mazo sale igual con lo que ya hay.
   await importDeckReleases(type);
 
   const [swiped, listed] = await Promise.all([listSwipedTitleIds(userId), listTitleIdsInListsOf(userId)]);
-  const excluded = [...new Set([...swiped, ...listed])];
+  const excluded = [...new Set([...swiped, ...listed, ...skippedIds])];
   const types = type === "all" ? TITLE_TYPES : [type];
 
   const deck: TitleLean[] = [];
