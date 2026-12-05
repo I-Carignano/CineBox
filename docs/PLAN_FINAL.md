@@ -186,12 +186,12 @@ Lo que la auditoría encontró y no estaba explícito en el plan. Lo ya cubierto
 
 ### F9 — Home estilo Glynbox ⏳ (producto, DF31 y DF45 a DF48) · inicio ✅
 - **Sin sesión (portada propia, no entró en el inicio):** hero con el logo de CineBox grande y una descripción, "Cómo funciona" (calificá, armá listas, descubrí), **carrusel infinito de pósters en movimiento** (respeta `prefers-reduced-motion`), últimas reseñas de la comunidad (F4) y CTA a registrarse. Hoy sin sesión se ve el mismo inicio, con la invitación a registrarse en "Recomendados para vos". A decidir.
-- ✅ **Inicio (DF45 y DF46):** carrusel grande con los **estrenos populares** (DF47; de respaldo, las destacadas), acceso a **Modo deslizar** (habilitado en F10, DF52), **Tendencias de la semana** (DF48), **Recomendados para vos** (con sesión), el banner **"¿No sabés qué ver?"** ("Próximamente", hasta ¿Qué veo hoy?), **Tendencias en CineBox** y **Populares**.
+- ✅ **Inicio (DF45 y DF46):** carrusel grande con los **estrenos populares** (DF47; de respaldo, las destacadas), acceso a **Modo deslizar** (habilitado en F10, DF52), **Tendencias de la semana** (DF48), **Recomendados para vos** (con sesión), el banner **"¿No sabés qué ver?"** (habilitado en F10, DF55), **Tendencias en CineBox** y **Populares**.
 - ✅ Backend del inicio: `GET /api/inicio/recomendados`, `/tendencias` y `/populares` (un endpoint por sección) y `popularity` en `Title`. Las últimas reseñas usan un endpoint que ya existía. Quedaron fuera los estrenos (DF45).
 - ✅ Backend del carrusel grande: `GET /api/inicio/tmdb-tendencias` (DF46), con importación bajo demanda, caché de 1 hora y respaldo en las destacadas.
 - **Carrusel de estrenos (DF47, reemplaza a las tendencias):** ✅ backend `GET /api/inicio/estrenos` y front a todo el ancho con "+ Quiero verla". `/api/inicio/tmdb-tendencias` se queda para "Tendencias de la semana" (DF48).
 - ✅ **Footer** en todas las páginas, en columnas: marca, CineBox, Géneros (catálogo filtrado) y Ayuda (Privacidad, documentación de la API, repositorio; Términos y Contacto "Próximamente"), con la atribución de TMDB abajo. Sin columna de Plataformas (el catálogo no filtra por plataforma) y sin página de **Términos** (a decidir).
-- **Pendiente de F9:** **¿Qué veo hoy?** en un PR aparte (el Modo deslizar ya está; el detalle de los dos está abajo, en F10).
+- **Pendiente de F9:** nada de lo de arriba (Modo deslizar y ¿Qué veo hoy? ya están; el detalle de los dos está abajo, en F10).
 - **Fuera de alcance:** guías / top 100, cumpleaños y actividad de amigos.
 - **PRs:** `feat/f9-inicio-backend`, `feat/f9-tendencias-tmdb-backend`, `feat/f9-inicio-frontend` (incluye el footer), `feat/f9-carrusel-estrenos-backend`, `feat/f9-carrusel-estrenos-frontend`, `feat/f9-inicio-secciones-frontend`.
 
@@ -203,7 +203,7 @@ Lo que la auditoría encontró y no estaba explícito en el plan. Lo ya cubierto
   - ✅ Ajuste (DF53, `fix/f10-deslizar-backend`): sale "No me interesa" (`dismissed`) del backend, `GET /api/deslizar` recibe `exclude` con lo que ya se pasó y `npm run limpiar:dismissed` limpia los datos viejos.
 - **¿Qué veo hoy?:** 3 preguntas (película o serie, qué ganas, cuánto tiempo) → un título principal y hasta 3 alternativas, sin lo visto, con "Dame otra".
   - ✅ Backend (DF54, `feat/f10-que-veo-backend`): `GET /api/que-veo-hoy`, público con sesión opcional. Sin la herramienta `que_veo_hoy` del asistente (pendiente de decidir).
-  - ⏳ Front: la página con las preguntas y el resultado, y habilitar el banner del inicio.
+  - ✅ Front (DF55, `feat/f10-que-veo-frontend`): la página `/que-veo-hoy` con las preguntas y el resultado, y el banner del inicio habilitado.
 - **Descubrir:** filtros por tipo, género, año, plataforma y orden.
 - **Recomendaciones** por contenido: puntaje por géneros, directores y actores de lo que calificaste alto (≥ 4) y penalización de lo que calificaste bajo.
 - **PRs:** `feat/f10-deslizar-backend`, `feat/f10-deslizar-frontend`, `feat/f10-que-veo-backend`, `feat/f10-que-veo-frontend`, `feat/f10-descubrir`, `feat/f10-recomendaciones`.
