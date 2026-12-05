@@ -20,6 +20,7 @@ import { NotFound } from "../pages/NotFound";
 import { Privacy } from "../pages/Privacy";
 import { Profile } from "../pages/Profile";
 import { Search } from "../pages/Search";
+import { SwipeMode } from "../pages/SwipeMode";
 import { TitleDetail } from "../pages/TitleDetail";
 import { TitleSeason } from "../pages/TitleSeason";
 import { TitlesCatalog } from "../pages/TitlesCatalog";
@@ -95,6 +96,7 @@ export const router = createBrowserRouter([
             children: [
               { path: "perfil", element: <Profile /> },
               { path: "asistente", element: <Assistant /> },
+              { path: "deslizar", element: <SwipeMode /> },
             ],
           },
 

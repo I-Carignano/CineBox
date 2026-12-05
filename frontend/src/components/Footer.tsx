@@ -86,6 +86,7 @@ export const Footer = () => {
               <RouteItem to="/titulos">Catálogo</RouteItem>
               <RouteItem to="/listas">Listas</RouteItem>
               <RouteItem to="/asistente">Asistente</RouteItem>
+              <RouteItem to="/deslizar">Modo deslizar</RouteItem>
               <SoonItem label="¿Qué veo hoy?" />
             </Column>
             <Column title="Géneros">

@@ -13,3 +13,6 @@ export const listPath = (id: string): string => `/listas/${id}`;
 
 // En /admin/listas: ¿llegó con todos los datos? Una privada ajena llega solo con lo mínimo, sin ownerId (DF35).
 export const hasFullData = (list: ModerationListRow): list is ListSummary => "ownerId" in list;
+
+// Las que trae "Agregar a lista": alcanza para cualquier uso normal; si alguien tiene más, el resto se ve en su perfil.
+export const PICKER_MAX_LISTS = 100;
