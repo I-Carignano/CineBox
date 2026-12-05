@@ -1,8 +1,8 @@
 // Controller de calificaciones = capa HTTP: lee req, decide permisos (dueño / admin, DF09) y traduce el
 // resultado del service a status + JSON. Sin try/catch: Express 5 manda los errores al errorHandler (500).
 // Reglas:
-//   - Leer: público. Una calificación oculta (baja lógica), un "No me interesa" (DF51) o la de un título dado de
-//     baja es 404, salvo para su dueño y para el admin.
+//   - Leer: público. Una calificación oculta (baja lógica) o de un título dado de baja es 404, salvo para su
+//     dueño y para el admin.
 //   - Escribir la propia: cualquier usuario logueado. Sobre una ajena: 403, salvo admin/superadmin.
 //   - Borrar: el dueño la borra para siempre; el admin modera (DELETE = ocultar, ?permanente=true = borrar).
 import { Request, Response } from "express";
@@ -54,8 +54,8 @@ function seasonIsValidOrReply(title: ITitleDocument, season: number | null | und
   return true;
 }
 
-// Calificación por id que quien pide puede VER: 400 id inválido; 404 si no existe o si está oculta, es un "No me
-// interesa" o es de un título dado de baja, y quien pide no es el dueño ni admin.
+// Calificación por id que quien pide puede VER: 400 id inválido; 404 si no existe o si está oculta (o es de
+// un título dado de baja) y quien pide no es el dueño ni admin.
 async function findVisibleOrReply(req: Request<{ id: string }>, res: Response): Promise<IRatingDocument | null> {
   if (!isValidObjectId(req.params.id)) {
     sendError(res, 400, "El id no es válido");
@@ -63,8 +63,7 @@ async function findVisibleOrReply(req: Request<{ id: string }>, res: Response): 
   }
   const rating = await ratingsService.findRatingById(req.params.id);
   const privileged = !!rating && (isOwner(req, rating) || isAdmin(req.user));
-  const hidden = !!rating && (!rating.active || rating.dismissed);
-  if (!rating || (!privileged && (hidden || !(await ratingsService.isTitleActive(rating.titleId))))) {
+  if (!rating || (!privileged && (!rating.active || !(await ratingsService.isTitleActive(rating.titleId))))) {
     sendError(res, 404, "Calificación no encontrada");
     return null;
   }
@@ -93,22 +92,6 @@ function watchedAtIsValidOrReply(input: UpdateRatingInput, res: Response): boole
   return true;
 }
 
-// "No me interesa" (DF51) es del título completo y solo vale si no hay ninguna marca sobre él.
-async function dismissIsValidOrReply(
-  input: UpdateRatingInput,
-  { userId, titleId, season }: { userId: string; titleId: string; season: number | null },
-  res: Response
-): Promise<boolean> {
-  if (input.dismissed !== true) return true;
-  let reason: string | null = null;
-  if (season !== null) reason = '"No me interesa" es del título completo, no de una temporada';
-  else if (await ratingsService.hasMarks(userId, titleId)) {
-    reason = 'Ya marcaste este título: sacá tus marcas antes de poner "No me interesa"';
-  }
-  if (reason) sendError(res, 400, "Los datos enviados no son válidos", { dismissed: [reason] });
-  return reason === null;
-}
-
 // ---- Handlers ----
 
 // GET /api/calificaciones: reseñas públicas. ?estado= solo lo respeta el service si quien pide es admin.
@@ -133,8 +116,7 @@ export async function getTitleSummary(req: Request<{ titleId: string }>, res: Re
     ratingsService.getSummary(String(title._id), season),
     req.user ? ratingsService.findOwnRating(req.user.id, String(title._id), season) : Promise.resolve(null),
   ]);
-  // Un "No me interesa" no es una calificación propia (DF51).
-  res.status(200).json({ ...summary, mia: own?.dismissed ? null : own });
+  res.status(200).json({ ...summary, mia: own });
 }
 
 // PUT /api/calificaciones/titulo/:titleId: crea (201) o actualiza (200) la calificación propia.
@@ -144,8 +126,6 @@ export async function upsertRating(req: Request<{ titleId: string }, {}, UpsertR
   if (!title) return;
   if (!seasonIsValidOrReply(title, req.body.season, res)) return;
   if (!watchedAtIsValidOrReply(req.body, res)) return;
-  const target = { userId: req.user!.id, titleId: String(title._id), season: req.body.season ?? null };
-  if (!(await dismissIsValidOrReply(req.body, target, res))) return;
 
   const { rating, created } = await ratingsService.upsertRating(req.user!.id, title, req.body);
   res.status(created ? 201 : 200).json(await ratingsService.toView(rating));
@@ -162,8 +142,6 @@ export async function updateRating(req: Request<{ id: string }, {}, UpdateRating
   const rating = await findWritableOrReply(req, res);
   if (!rating) return;
   if (!watchedAtIsValidOrReply(req.body, res)) return;
-  const target = { userId: rating.userId, titleId: String(rating.titleId), season: rating.season };
-  if (!(await dismissIsValidOrReply(req.body, target, res))) return;
   res.status(200).json(await ratingsService.toView(await ratingsService.updateRating(rating, req.body)));
 }
 

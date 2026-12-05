@@ -1,5 +1,5 @@
 // Recomendaciones por contenido (F8, DF43): a partir de lo que el usuario calificó alto, títulos de los mismos
-// géneros que todavía no vio ni descartó con "No me interesa" (DF51). Sin HTTP ni LLM: la usa la tool `recomendar` del asistente y se puede reusar en F10.
+// géneros que todavía no vio. Sin HTTP ni LLM: la usa la tool `recomendar` del asistente y se puede reusar en F10.
 // Regla: cada título con 4 estrellas o más suma peso a sus géneros (4 → 1, 4,5 → 1,5, 5 → 2). Los candidatos se
 // ordenan por la suma de pesos de sus géneros y, a igualdad, por el puntaje de TMDB. Sin nada calificado alto,
 // devuelve los mejor puntuados que no vio.
@@ -18,12 +18,12 @@ export interface Recommendations {
 export async function recommendFor(userId: string, type: TitleType | undefined, limit: number): Promise<Recommendations> {
   const signals = await listRatingSignals(userId);
 
-  // Fuera: lo visto (marcado "La vi" o con puntaje, en el título o en una temporada) y los "No me interesa".
+  // Visto = marcado "La vi" o con puntaje (en el título o en cualquiera de sus temporadas).
   const seen = new Set<string>();
   const best = new Map<string, number>(); // título → su mejor puntaje propio
-  for (const { titleId, score, watched, dismissed } of signals) {
+  for (const { titleId, score, watched } of signals) {
     const id = String(titleId);
-    if (watched || score !== undefined || dismissed) seen.add(id);
+    if (watched || score !== undefined) seen.add(id);
     if (score !== undefined && score >= HIGH_SCORE) best.set(id, Math.max(score, best.get(id) ?? 0));
   }
 

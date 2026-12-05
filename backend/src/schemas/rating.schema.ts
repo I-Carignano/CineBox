@@ -54,29 +54,10 @@ const ratingFields = {
     .optional(),
   hasSpoilers: z.boolean({ error: '"Tiene spoilers" tiene que ser true o false' }).optional(),
   watchedAt: watchedAtSchema.optional(),
-  // "No me interesa" (DF51). false = deshacerlo.
-  dismissed: z.boolean({ error: '"No me interesa" tiene que ser true o false' }).optional(),
 };
 
 const atLeastOneField = (obj: Record<string, unknown>) =>
   Object.keys(obj).some((key) => key !== "season" && obj[key] !== undefined);
-
-// "No me interesa" no puede ir en el mismo body que una marca: sería contradictorio.
-const notDismissedAndMarked = (input: {
-  dismissed?: boolean;
-  watched?: boolean;
-  liked?: boolean;
-  watchlist?: boolean;
-  score?: number | null;
-  review?: string | null;
-}) =>
-  input.dismissed !== true ||
-  !(input.watched || input.liked || input.watchlist || input.score != null || input.review);
-
-const DISMISSED_AND_MARKED = {
-  error: '"No me interesa" no se puede mandar junto con La vi, Me gusta, Para ver, un puntaje o una reseña',
-  path: ["dismissed"],
-};
 
 // PUT /api/calificaciones/titulo/:titleId: crea o actualiza la calificación propia de ese título (y temporada).
 // season: null u omitido = el título completo; un número = esa temporada (solo series, y tiene que existir).
@@ -93,14 +74,12 @@ export const upsertRatingSchema = z
     },
     { error: unknownFieldError }
   )
-  .refine(atLeastOneField, { error: "Hay que mandar al menos un dato de la calificación" })
-  .refine(notDismissedAndMarked, DISMISSED_AND_MARKED);
+  .refine(atLeastOneField, { error: "Hay que mandar al menos un dato de la calificación" });
 
 // PATCH /api/calificaciones/:id: cualquier subconjunto, sin season (cambiar de temporada = otra calificación).
 export const updateRatingSchema = z
   .strictObject(ratingFields, { error: unknownFieldError })
-  .refine(atLeastOneField, { error: "Hay que mandar al menos un campo" })
-  .refine(notDismissedAndMarked, DISMISSED_AND_MARKED);
+  .refine(atLeastOneField, { error: "Hay que mandar al menos un campo" });
 
 const pagination = {
   page: z.coerce.number().int().min(1).default(1),
