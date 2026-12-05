@@ -83,7 +83,7 @@ Los números corresponden a `referencias/glynbox/NN.jpeg` del proyecto de Claude
 |---|---|---|---|
 | Login / registro | 00-login | Tarjeta con pestañas, "o continuá con" | Email + Google + GitHub; errores visibles por campo |
 | Inicio | 01, 03, 05, 07, 08 | Carrusel de destacadas, accesos a Deslizar y ¿Qué veo hoy?, secciones horizontales | Sin anuncios; "Tendencias" calculadas en CineBox |
-| ¿Qué veo hoy? | 02, 06 | 4 preguntas con chips | Resultados que se pueden ir pasando, con "por qué te lo recomendamos" |
+| ¿Qué veo hoy? | 02, 06 | 3 preguntas con chips | Un título principal y hasta 3 alternativas, botón "Dame otra" y "por qué te lo recomendamos" |
 | Descubrir | 04 | Pestañas por tipo y filtros (plataforma, género, año, orden) | Paginación real (opcional de la consigna) |
 | Modo deslizar | 22 | Póster grande con La vi / Me gusta / ★ / Para ver | Agregar "Pasar" explícito y una ayuda corta sobre para qué sirve |
 | Buscar | 11 | Pestañas Todo / Películas / Series / Personas | Resultados locales + TMDB bajo demanda |

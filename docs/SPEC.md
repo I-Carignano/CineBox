@@ -235,6 +235,7 @@ Base: `/api`. Las rutas de la entidad cuelgan de `/api/peliculas` (como pide la 
 | GET | `/api/inicio/tendencias` | Público | 200 `{ data, meta }`: lo más puntuado en CineBox en 7 días, completado con los mejor puntuados (§4.6) | 400 |
 | GET | `/api/inicio/populares` | Público | 200 `{ data }`: por popularidad de TMDB guardada (§4.6) | 400 |
 | GET | `/api/deslizar` | Logueado | 200 `{ data, meta: { rangeDays } }`: próximo lote del Modo deslizar (§4.7, DF51 y DF53). Query `type` (`all`, `movie`, `series`), `limit` (1–20, default 20) y `exclude` (ids separados por coma, hasta 200) | 400, 401 |
+| GET | `/api/que-veo-hoy` | Público (`optionalAuth`) | 200 `{ data: { main, alternatives }, meta: { exact, relaxed, basedOn } }`: un título principal y hasta 3 alternativas (§4.8, DF54). Query `type`, `mood`, `time` (obligatorios) y `exclude` (ids separados por coma, hasta 200) | 400 |
 | GET | `/api/tmdb/buscar` | Público | 200 `{ data, meta }`. Query: `q` (obligatorio, 1–100), `type` (`movie`, `series` o `all`; default `all`, que usa `/search/multi` y descarta personas), `page` (1–500, default 1). Cada ítem: `{ type, tmdbId, title, originalTitle, overview, releaseDate, posterUrl, tmdbRating, localId }`; `localId` es el `_id` local si ya está en el catálogo **y activo**, si no `null`. `meta.total` y `totalPages` son los de TMDB, `limit` 20 | 400 sin `q` o query inválida |
 | POST | `/api/tmdb/importar` | admin o superadmin | 200 con el resumen del import. Body estricto `{ movies, series }`: enteros de 0 a 200, al menos uno mayor que 0 | 400 Zod, 401, 403 (`user`) |
 | GET | `/api/calificaciones` | Público (`optionalAuth`; el admin puede pedir `estado`) | 200 `{ data, meta }`: **reseñas** (solo las que tienen `review`) activas de títulos activos, de la más reciente a la más vieja, con `author` y `title`. Filtros: `titleId`, `userId`, `season`, `page`, `limit` | 400 query inválida (`titleId` mal formado, `estado` fuera de la lista) |
@@ -415,6 +416,24 @@ No hay "No me interesa" (DF53): pasar una tarjeta no guarda nada.
 - **Qué no entra:** con alguna marca propia (en el título o en una temporada), en cualquiera de las listas propias (públicas o privadas) o en `exclude`. Una calificación a la que se le sacó todo vuelve a salir.
 - **Estrenos al catálogo:** antes de armar el lote se importa lo popular de los últimos 90 y 365 días de TMDB (hasta 20 por tipo y rango), con la misma caché de 1 hora, timeout de 8 s y reintento que el carrusel (§4.6). Si TMDB falla, el lote sale con lo que ya hay.
 - **Sin paginado:** el siguiente pedido trae lo que sigue porque lo marcado ya no sale y lo que se pasó sin marcar viaja en `exclude` (no se guarda: al recargar la página puede volver). Como el front pide el lote antes de terminar el actual, vuelven las pendientes y tiene que descartar las repetidas. **Límite:** el front manda los últimos 200 ids; pasadas más de 200 sin marcar en una misma sesión, las más viejas vuelven a ocupar lugar en el lote.
+
+### 4.8 ¿Qué veo hoy? (`/api/que-veo-hoy`, F10, DF54)
+
+`GET /api/que-veo-hoy?type=&mood=&time=&exclude=`: público con sesión opcional. 3 respuestas → un título para ver hoy. **No guarda nada**, no usa TMDB (solo el catálogo) y es **determinístico**.
+
+| Pregunta | Parámetro | Valores y qué filtran |
+|---|---|---|
+| ¿Película o serie? | `type` | `movie`, `series` |
+| ¿Qué ganas tenés? | `mood` | `reir` (comedia), `emocionarme` (drama, romance), `accion` (acción, aventura, bélico, western), `intriga` (suspenso, misterio, crimen, terror), `otro_mundo` (ciencia ficción, fantasía). Alcanza con que el título tenga uno |
+| ¿Cuánto tiempo tenés? | `time` | Películas (`runtimeMinutes`): `corto` ≤ 105, `normal` 106–135, `largo` > 135. Series (temporadas): `corto` 1, `normal` 2 o 3, `largo` 4 o más |
+
+Las series de TMDB no traen terror, suspenso ni romance: por eso cada ánimo agrupa varios géneros.
+
+- **Query** (`quizQuerySchema`): los tres obligatorios; `exclude` con las mismas reglas que en deslizar (§4.7). Un valor inválido, un id mal formado, más de 200 o un parámetro repetido, 400 con `details`.
+- **Respuesta 200:** `data.main` (o `null`) y `data.alternatives` (hasta 3), con la tarjeta de los estrenos más `runtimeMinutes` y `seasonsCount` (`null` en películas). `meta.exact`: cuántos de los devueltos cumplen las 3 respuestas (van primeros). `meta.relaxed`: qué se aflojó (`time`, `mood`). `meta.basedOn.genres`: géneros del principal que coinciden con tus gustos (vacío sin sesión).
+- **Cómo se elige** (`services/quiz.service.ts`): títulos activos, con póster y ya estrenados que cumplan las 3 respuestas, sin lo excluido y, con sesión, sin lo que ya viste (marcado "La vi" o con puntaje; "Quiero verla", "Me gusta" y las listas no lo sacan). De esos, los 40 más populares, ordenados por afinidad con tus gustos (la regla de Recomendados, `getTaste`) y después por puntaje. El primero es el principal.
+- **Si no llegan a 4**, se completa aflojando de a un filtro: primero el tiempo y después el ánimo. El tipo, lo visto y `exclude` no se aflojan. `main` es `null` solo si no queda ningún título de ese tipo.
+- **"Dame otra":** el front vuelve a pedir con los ids ya mostrados en `exclude`.
 
 ## 5. Better Auth (backend)
 

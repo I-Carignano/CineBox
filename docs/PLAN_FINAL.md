@@ -201,10 +201,12 @@ Lo que la auditoría encontró y no estaba explícito en el plan. Lo ya cubierto
   - ✅ Backend (DF51, `feat/f10-deslizar-backend`): `GET /api/deslizar` (sobre todo estrenos); las marcas usan el `PUT` de calificaciones.
   - ✅ Front (DF52, `feat/f10-deslizar-frontend`): página `/deslizar`; en cada tarjeta se marca (La vi, Quiero verla, Me gusta, Agregar a lista) y se avanza con Siguiente (botón, arrastre o flechas), con Deshacer hacia atrás; "Pasar" es Siguiente y no guarda nada; acceso desde el inicio y el menú.
   - ✅ Ajuste (DF53, `fix/f10-deslizar-backend`): sale "No me interesa" (`dismissed`) del backend, `GET /api/deslizar` recibe `exclude` con lo que ya se pasó y `npm run limpiar:dismissed` limpia los datos viejos.
-- **¿Qué veo hoy?:** película o serie, con quién, qué ganas, cuánto tiempo → filtros de género y duración, excluye lo visto, resultados que se pueden ir pasando.
+- **¿Qué veo hoy?:** 3 preguntas (película o serie, qué ganas, cuánto tiempo) → un título principal y hasta 3 alternativas, sin lo visto, con "Dame otra".
+  - ✅ Backend (DF54, `feat/f10-que-veo-backend`): `GET /api/que-veo-hoy`, público con sesión opcional. Sin la herramienta `que_veo_hoy` del asistente (pendiente de decidir).
+  - ⏳ Front: la página con las preguntas y el resultado, y habilitar el banner del inicio.
 - **Descubrir:** filtros por tipo, género, año, plataforma y orden.
 - **Recomendaciones** por contenido: puntaje por géneros, directores y actores de lo que calificaste alto (≥ 4) y penalización de lo que calificaste bajo.
-- **PRs:** `feat/f10-deslizar-backend`, `feat/f10-deslizar-frontend`, `feat/f10-que-veo-hoy`, `feat/f10-descubrir`, `feat/f10-recomendaciones`.
+- **PRs:** `feat/f10-deslizar-backend`, `feat/f10-deslizar-frontend`, `feat/f10-que-veo-backend`, `feat/f10-que-veo-frontend`, `feat/f10-descubrir`, `feat/f10-recomendaciones`.
 
 ### F11 — Perfil ⏳ (producto)
 - Perfil público `/u/:username`: avatar (foto de F7 o inicial, DF33), nivel con barra de puntos, contadores (vistas, reseñas, seguidores, siguiendo), redes (Instagram, LinkedIn, Letterboxd).
