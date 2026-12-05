@@ -114,6 +114,30 @@ export const definitions: Record<string, SwaggerSchema> = {
     }),
   }),
 
+  QuizCard: {
+    allOf: [
+      ref("HomeCard"),
+      object({
+        runtimeMinutes: { type: "integer", "x-nullable": true, description: "Duración; en series, la de un episodio" },
+        seasonsCount: { type: "integer", "x-nullable": true, description: "Temporadas; null en películas" },
+      }),
+    ],
+  },
+
+  QuizPick: object({
+    data: object({
+      main: { ...ref("QuizCard"), "x-nullable": true, description: "El elegido; null solo si no queda ningún título de ese tipo" },
+      alternatives: { type: "array", items: ref("QuizCard"), description: "Hasta 3" },
+    }),
+    meta: object({
+      exact: int("Cuántos de los devueltos cumplen las 3 respuestas (van primeros)"),
+      relaxed: { type: "array", items: str(undefined, { enum: ["time", "mood"] }), description: "Qué se aflojó para completar" },
+      basedOn: object({
+        genres: { type: "array", items: str(undefined, { enum: [...TITLE_GENRES] }), description: "Géneros del principal que coinciden con tus gustos (con sesión)" },
+      }),
+    }),
+  }),
+
   SwipeDeck: object({
     data: { type: "array", items: ref("HomeCard") },
     meta: object({
