@@ -66,7 +66,11 @@ export const CardRow = ({ label, cards, error, retrying, onRetry, empty }: CardR
   }
   if (cards.length === 0) return empty;
 
-  return <Carousel label={label}>{cards}</Carousel>;
+  return (
+    <Carousel label={label} remember>
+      {cards}
+    </Carousel>
+  );
 };
 
 type TitleRowProps = Omit<CardRowProps, "cards"> & {

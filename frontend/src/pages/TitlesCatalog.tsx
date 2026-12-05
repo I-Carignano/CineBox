@@ -1,7 +1,7 @@
 // Page: ruta pública "/titulos" (el catálogo para calificar): grilla con pestañas Todo / Películas / Series, género,
 // orden y paginación. Los filtros viven en la URL.
 import { useEffect } from "react";
-import { useLocation } from "react-router";
+import { useLocation, useNavigationType } from "react-router";
 import { Pagination } from "../components/Pagination";
 import { SelectField } from "../components/SelectField";
 import { TITLE_GRID_CLASS, TitleCard, TitleCardSkeleton } from "../components/TitleCard";
@@ -22,9 +22,13 @@ export const TitlesCatalog = () => {
   // `data` conserva el último resultado mientras se pide otro (isFetching): la grilla no parpadea al paginar.
   const { data, isLoading, isFetching, error, refetch } = useGetTitlesQuery(filters);
 
-  // Al cambiar de página o de género, volver arriba (los links de géneros del pie no cambian de ruta).
+  // Al cambiar de página o de género, volver arriba (los links de géneros del pie no cambian de ruta). Con "atrás"
+  // no: ahí se recupera donde se estaba (hooks/useScrollMemory).
+  const navigationType = useNavigationType();
   useEffect(() => {
-    window.scrollTo({ top: 0 });
+    if (navigationType !== "POP") window.scrollTo({ top: 0 });
+    // Solo cuando cambian la página o el género.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filters.page, filters.genre]);
 
   const titles = data?.data ?? [];
