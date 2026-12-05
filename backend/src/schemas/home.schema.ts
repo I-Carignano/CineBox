@@ -23,7 +23,7 @@ export const homeSectionQuerySchema = z.object({
 
 export type HomeSectionQuery = z.infer<typeof homeSectionQuerySchema>;
 
-// Tendencias de TMDB (DF46): el selector "Hoy" / "Esta semana" y "all" explícito, como en TMDB.
+// Tendencias de TMDB (DF46, DF48): window y "all" explícito, como en TMDB. El inicio pide window=week.
 export const tmdbTrendingQuerySchema = homeSectionQuerySchema.extend({
   window: z.enum(["day", "week"], { error: 'window tiene que ser "day" o "week"' }).default("day"),
   type: typeOrAll,

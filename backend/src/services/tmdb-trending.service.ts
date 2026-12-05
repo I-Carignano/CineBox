@@ -1,6 +1,6 @@
-// Tendencias de TMDB (F9, DF46): devuelve ids de nuestros títulos en el orden de TMDB. La importación, la caché y el
-// timeout están en tmdb-id-cache. Desde DF47 el carrusel usa los estrenos (tmdb-releases.service); esto queda hasta
-// que el front deje de llamar a /api/inicio/tmdb-tendencias.
+// Tendencias de TMDB (F9, DF46 y DF48): devuelve ids de nuestros títulos en el orden de TMDB. Alimenta la sección
+// "Tendencias de la semana" del inicio (GET /api/inicio/tmdb-tendencias?window=week). La importación, la caché y el
+// timeout están en tmdb-id-cache.
 import * as tmdb from "./tmdb.client.js";
 import { getCachedIds, importRefs, TmdbRef } from "./tmdb-id-cache.js";
 import { itemType } from "./tmdb.service.js";
