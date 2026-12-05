@@ -18,7 +18,7 @@ import { WatchedModal } from "../components/WatchedModal";
 import { useSwipeDeck } from "../hooks/useSwipeDeck";
 import { useSwipeMarks } from "../hooks/useSwipeMarks";
 import { prefersReducedMotion } from "../lib/motion";
-import { MARK_BUTTONS, type Direction, type MarkButton } from "../lib/swipe";
+import { MARK_BUTTONS, watchedChanges, type Direction, type MarkButton } from "../lib/swipe";
 import { TITLE_TYPES, TYPE_LABELS, type TitleType } from "../lib/titles";
 
 // Lo que dura la salida de la tarjeta (la transición de SwipeCard).
@@ -205,9 +205,7 @@ export const SwipeMode = () => {
           onClose={() => setDialog(null)}
           onConfirm={(score) => {
             setDialog(null);
-            // Sin estrellas no se manda puntaje, salvo que hubiera uno y lo hayan sacado.
-            const had = marks.mia?.score != null;
-            void marks.mark({ watched: true, score: score || (had ? null : undefined) });
+            void marks.mark(watchedChanges(score, marks.mia?.score));
           }}
         />
       )}

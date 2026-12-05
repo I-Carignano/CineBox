@@ -30,6 +30,13 @@ export const withChanges = (rating: Rating | null, changes: MarkChanges): Rating
   return next;
 };
 
+// Lo que se guarda al confirmar "Ya la vi": sin estrellas (0) no se manda puntaje, salvo que hubiera uno y lo hayan
+// sacado.
+export const watchedChanges = (score: number, previous: number | undefined): MarkChanges => ({
+  watched: true,
+  score: score || (previous != null ? null : undefined),
+});
+
 // Distancia en px a partir de la cual soltar la tarjeta pasa a la siguiente.
 export const SWIPE_DISTANCE = 90;
 
