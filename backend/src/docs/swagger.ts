@@ -34,7 +34,7 @@ import {
 import { setPasswordSchema } from "../schemas/profile.schema.js";
 import { chatSchema } from "../schemas/agent.schema.js";
 import { homeSectionQuerySchema, releasesQuerySchema, tmdbTrendingQuerySchema } from "../schemas/home.schema.js";
-import { swipeQuerySchema } from "../schemas/swipe.schema.js";
+import { SWIPE_EXCLUDE_MAX, swipeQuerySchema } from "../schemas/swipe.schema.js";
 
 // ---- Piezas reutilizables ----
 
@@ -354,7 +354,7 @@ const ratingsPaths = {
       tag: "Calificaciones",
       summary: "Mis calificaciones",
       description:
-        "Todas las propias (también las ocultas por moderación), de títulos activos. Los \"No me interesa\" (`dismissed`) no aparecen. " +
+        "Todas las propias (también las ocultas por moderación), de títulos activos. " +
         "`type` (`movie` o `series`) filtra por el tipo del título: es el filtro del perfil (F7, DF41).",
       auth: "required",
       parameters: zodToQueryParams(myRatingsQuerySchema),
@@ -365,7 +365,7 @@ const ratingsPaths = {
     get: op({
       tag: "Calificaciones",
       summary: "Resumen de la comunidad de un título",
-      description: "Promedio, cantidades y distribución. Con sesión suma `mia` (`null` si no calificaste o si solo está en \"No me interesa\").",
+      description: "Promedio, cantidades y distribución. Con sesión suma `mia`.",
       auth: "optional",
       parameters: [pathParam("titleId", "Id del título"), ...zodToQueryParams(summaryQuerySchema, { season: "Temporada (solo series)" })],
       responses: {
@@ -380,8 +380,7 @@ const ratingsPaths = {
       summary: "Crear o actualizar mi calificación de un título (upsert)",
       description:
         "Una por usuario, título y temporada (`season` null = el título completo). `score` va de 0,5 a 5 en pasos de 0,5; `watchedAt` no puede ser futura. " +
-        "**Modo deslizar (DF51):** Me gusta = `{\"season\": null, \"liked\": true}`; Ya la vi = `{\"season\": null, \"watched\": true}` (puede sumar `score`); Quiero verla = `{\"season\": null, \"watchlist\": true}`; No me interesa = `{\"season\": null, \"dismissed\": true}`. " +
-        "`dismissed` es solo del título completo y da 400 si viene junto con una marca o si el título ya tiene alguna; cualquier marca posterior lo vuelve a `false`.",
+        "**Modo deslizar:** Me gusta = `{\"season\": null, \"liked\": true}`; Ya la vi = `{\"season\": null, \"watched\": true}` (puede sumar `score`); Quiero verla = `{\"season\": null, \"watchlist\": true}`.",
       auth: "required",
       parameters: [pathParam("titleId", "Id del título"), body(zodToSwagger(upsertRatingSchema), "Al menos un dato además de season")],
       responses: {
@@ -399,13 +398,13 @@ const ratingsPaths = {
       parameters: [idParam("la calificación")],
       responses: {
         200: ok("Calificación", ref("Rating")),
-        ...ratingErrors(BAD_ID, [404, "No existe, o está oculta, es un \"No me interesa\" o su título está dado de baja (salvo dueño o admin)"]),
+        ...ratingErrors(BAD_ID, [404, "No existe, o está oculta / su título dado de baja (salvo dueño o admin)"]),
       },
     }),
     patch: op({
       tag: "Calificaciones",
       summary: "Editar una calificación",
-      description: "La propia, cualquier rol. Una ajena, solo admin y superadmin. Sin `season`. `dismissed` sigue las mismas reglas que en el PUT.",
+      description: "La propia, cualquier rol. Una ajena, solo admin y superadmin. Sin `season`.",
       auth: "required",
       parameters: [idParam("la calificación"), body(zodToSwagger(updateRatingSchema), "Al menos un campo")],
       responses: {
@@ -750,18 +749,19 @@ const swipePaths = {
       tag: "Deslizar",
       summary: "Próximo lote de tarjetas del Modo deslizar",
       description:
-        "F10, DF51. Sobre todo **estrenos**: primero lo estrenado en los últimos 90 días, después en el último año y, solo si no alcanza, 3 años y todo el catálogo; dentro de cada rango por popularidad e **intercalando** película y serie. " +
+        "F10, DF51 y DF53. Sobre todo **estrenos**: primero lo estrenado en los últimos 90 días, después en el último año y, solo si no alcanza, 3 años y todo el catálogo; dentro de cada rango por popularidad e **intercalando** película y serie. " +
         "Lo popular del último año que no esté en el catálogo **se importa** (como mucho una vez por hora); si TMDB falla, sale con lo que ya hay. " +
-        "No vuelven los títulos con alguna marca tuya (La vi, Me gusta, Para ver, puntaje o reseña), en \"No me interesa\" o en cualquiera de tus listas. " +
-        "No hay paginado: al marcar una tarjeta deja de salir, así que el siguiente pedido trae las que siguen. Cada gesto se guarda con `PUT /api/calificaciones/titulo/{titleId}`.",
+        "No vuelven los títulos con alguna marca tuya (La vi, Me gusta, Para ver, puntaje o reseña) ni los que están en cualquiera de tus listas. " +
+        "Pasar una tarjeta sin marcarla no guarda nada: para que no vuelva, mandá su id en `exclude`. No hay paginado: el siguiente pedido, con lo ya marcado y lo excluido, trae las que siguen. Cada marca se guarda con `PUT /api/calificaciones/titulo/{titleId}`.",
       auth: "required",
       parameters: zodToQueryParams(swipeQuerySchema, {
         type: "all (intercala), solo películas (movie) o solo series (series)",
         limit: "Cuántas tarjetas traer (1 a 20; por defecto 20)",
+        exclude: `Ids de títulos que no tienen que venir, separados por coma (hasta ${SWIPE_EXCLUDE_MAX})`,
       }),
       responses: {
         200: {
-          ...ok("Tarjetas; `data` vacío si no queda nada sin marcar", ref("SwipeDeck")),
+          ...ok("Tarjetas; `data` vacío si no queda ninguna fuera de lo marcado y lo excluido", ref("SwipeDeck")),
           examples: { "application/json": { data: [cardExample({})], meta: { rangeDays: 90 } } },
         },
         ...otherErrors(400, 401),
@@ -1351,7 +1351,7 @@ export const swaggerSpec = {
     { name: "Calificaciones", description: "Modelo 2: puntaje, La vi, Me gusta, Para ver y reseñas" },
     { name: "Listas", description: "Modelo 3: listas públicas y privadas de títulos" },
     { name: "Inicio", description: "Secciones de la home (F9). Las destacadas (featured) son el respaldo de los estrenos y de las tendencias de la semana" },
-    { name: "Deslizar", description: "Modo deslizar (F10): el mazo de tarjetas. Los gestos se guardan como calificaciones" },
+    { name: "Deslizar", description: "Modo deslizar (F10): el mazo de tarjetas. Las marcas se guardan como calificaciones" },
     { name: "TMDB", description: "Búsqueda e import desde The Movie Database" },
     { name: "Sesiones", description: "Las propias y, para el admin, las de otro usuario (F6). Sin tokens" },
     { name: "Perfil" },

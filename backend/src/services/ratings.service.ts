@@ -73,22 +73,6 @@ export async function toView(rating: IRatingDocument): Promise<RatingView> {
 
 const ACTIVE_ONLY: QueryFilter<IRatingDocument> = { active: { $ne: false } };
 
-// "No me interesa" (DF51) no es una calificación: no aparece en "mis calificaciones" ni se cuenta. $ne: true porque
-// las anteriores a DF51 no tienen el campo.
-export const NOT_DISMISSED: QueryFilter<IRatingDocument> = { dismissed: { $ne: true } };
-
-// Las marcas que dicen algo del título. hasMark y MARKED son la misma regla, en memoria y en Mongo.
-const hasMark = ({ watched, liked, watchlist, score, review }: IRating): boolean =>
-  watched || liked || watchlist || score != null || !!review;
-
-const MARKED: QueryFilter<IRatingDocument>[] = [
-  { watched: true },
-  { liked: true },
-  { watchlist: true },
-  { score: { $gte: SCORE_MIN } },
-  { review: { $gt: "" } },
-];
-
 function statusFilter(status: RatingStatus): QueryFilter<IRatingDocument> {
   if (status === "inactivas") return { active: false };
   if (status === "todas") return {};
@@ -158,10 +142,9 @@ export function listReviews(input: ListRatingsInput, canSeeInactive = false): Pr
 }
 
 // GET /api/calificaciones/mias: todas las del usuario (también las que el admin ocultó: siguen siendo suyas),
-// de títulos activos, de la última tocada a la más vieja. Sin los "No me interesa". La usan el perfil (pestañas y
-// actividad reciente) y el asistente.
+// de títulos activos, de la última tocada a la más vieja.
 export function listMyRatings(userId: string, input: MyRatingsInput): Promise<Paginated<RatingView>> {
-  const filter: QueryFilter<IRatingDocument> = { userId, ...NOT_DISMISSED };
+  const filter: QueryFilter<IRatingDocument> = { userId };
   if (input.titleId) filter.titleId = new Types.ObjectId(input.titleId);
   if (input.watched !== undefined) filter.watched = input.watched;
   if (input.liked !== undefined) filter.liked = input.liked;
@@ -170,22 +153,22 @@ export function listMyRatings(userId: string, input: MyRatingsInput): Promise<Pa
 }
 
 // Lo que las recomendaciones (F8) necesitan de TODAS las calificaciones del usuario, sin paginar.
-export function listRatingSignals(
-  userId: string
-): Promise<Pick<IRating, "titleId" | "score" | "watched" | "dismissed">[]> {
-  return Rating.find({ userId }, { _id: 0, titleId: 1, score: 1, watched: 1, dismissed: 1 }).lean();
+export function listRatingSignals(userId: string): Promise<Pick<IRating, "titleId" | "score" | "watched">[]> {
+  return Rating.find({ userId }, { _id: 0, titleId: 1, score: 1, watched: 1 }).lean();
 }
 
-// Los títulos que el Modo deslizar no vuelve a mostrar (DF51): con alguna marca (en el título o en una temporada)
-// o con "No me interesa". Una calificación a la que se le sacó todo no cuenta.
+// Los títulos que el Modo deslizar no vuelve a mostrar (F10): con alguna marca, en el título o en una temporada.
+// Una calificación a la que se le sacó todo no cuenta.
 export async function listSwipedTitleIds(userId: string): Promise<string[]> {
-  const ids = await Rating.distinct("titleId", { userId, $or: [...MARKED, { dismissed: true }] });
+  const marked: QueryFilter<IRatingDocument>[] = [
+    { watched: true },
+    { liked: true },
+    { watchlist: true },
+    { score: { $gte: SCORE_MIN } },
+    { review: { $gt: "" } },
+  ];
+  const ids = await Rating.distinct("titleId", { userId, $or: marked });
   return ids.map(String);
-}
-
-// ¿El usuario ya marcó algo de este título (completo o alguna temporada)?
-export async function hasMarks(userId: string, titleId: string): Promise<boolean> {
-  return (await Rating.exists({ userId, titleId, $or: MARKED })) !== null;
 }
 
 // ---- Tendencias de la home (F9, DF45) ----
@@ -294,7 +277,6 @@ export async function isTitleActive(titleId: Types.ObjectId): Promise<boolean> {
 // - Puntuar implica haberla visto: si viene score y no viene watched, watched pasa a true.
 // - watchedAt: hoy por defecto al marcar "La vi"; si deja de estar vista, se borra.
 // - "" o null en review y null en score = sacarlos.
-// - Una marca gana sobre "No me interesa" (DF51): si queda alguna, dismissed vuelve a false.
 function applyChanges(rating: IRatingDocument, input: UpdateRatingInput): void {
   const { score, review, watchedAt, ...flags } = input;
   rating.set(flags);
@@ -305,17 +287,6 @@ function applyChanges(rating: IRatingDocument, input: UpdateRatingInput): void {
 
   if (!rating.watched) rating.set("watchedAt", null);
   else if (!rating.watchedAt) rating.set("watchedAt", new Date());
-
-  if (hasMark(rating)) rating.set("dismissed", false);
-}
-
-// Marcar una temporada también deshace el "No me interesa" del título. Ese registro no tenía nada más: se borra.
-async function saveRating(rating: IRatingDocument): Promise<IRatingDocument> {
-  const saved = await rating.save();
-  if (saved.season !== null && hasMark(saved)) {
-    await Rating.deleteOne({ userId: saved.userId, titleId: saved.titleId, season: null, dismissed: true });
-  }
-  return saved;
 }
 
 function isDuplicateKeyError(error: unknown): boolean {
@@ -335,20 +306,20 @@ export async function upsertRating(
   const existing = await findOwnRating(userId, String(title._id), season);
   if (existing) {
     applyChanges(existing, changes);
-    return { rating: await saveRating(existing), created: false };
+    return { rating: await existing.save(), created: false };
   }
 
   const rating = new Rating({ userId, titleId: title._id, season });
   applyChanges(rating, changes);
   try {
-    return { rating: await saveRating(rating), created: true };
+    return { rating: await rating.save(), created: true };
   } catch (error) {
     // Dos pedidos a la vez (doble clic): el segundo choca con el índice único y actualiza el que quedó.
     if (isDuplicateKeyError(error)) {
       const saved = await findOwnRating(userId, String(title._id), season);
       if (saved) {
         applyChanges(saved, changes);
-        return { rating: await saveRating(saved), created: false };
+        return { rating: await saved.save(), created: false };
       }
     }
     throw error;
@@ -358,7 +329,7 @@ export async function upsertRating(
 // PATCH /:id (el dueño o un admin).
 export function updateRating(rating: IRatingDocument, input: UpdateRatingInput): Promise<IRatingDocument> {
   applyChanges(rating, input);
-  return saveRating(rating);
+  return rating.save();
 }
 
 // Baja lógica (moderación del admin): oculta la calificación. Repetirla no cambia la fecha de la primera baja.

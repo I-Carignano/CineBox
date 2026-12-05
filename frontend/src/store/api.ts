@@ -108,12 +108,12 @@ export const cineboxApi = createApi({
       providesTags: ["Titles"],
     }),
 
-    // ---- Modo deslizar (F10, DF51 y DF52) ----
+    // ---- Modo deslizar (F10, DF51 a DF53) ----
     // El próximo lote del usuario de la sesión. Sin tags a propósito: cada gesto es una calificación y, si el mazo
     // se volviera a pedir solo con cada una, se reordenaría mientras se usa. La página decide cuándo pedir más.
-    // keepUnusedDataFor 0: al salir de la página no queda guardado un lote viejo.
-    getDeck: build.query<SwipeDeck, { type: TitleType | "all" }>({
-      query: (params) => ({ url: "/deslizar", params }),
+    // keepUnusedDataFor 0: al salir de la página no queda guardado un lote viejo. `exclude` viaja separado por comas.
+    getDeck: build.query<SwipeDeck, { type: TitleType | "all"; exclude: string[] }>({
+      query: ({ type, exclude }) => ({ url: "/deslizar", params: { type, exclude: exclude.join(",") || undefined } }),
       keepUnusedDataFor: 0,
     }),
 

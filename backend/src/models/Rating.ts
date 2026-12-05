@@ -1,5 +1,5 @@
 // Modelo Mongoose de la entidad Rating (PLAN §1.2): lo que cada usuario hace con un título (la vi, me gusta,
-// puntaje, para ver, reseña, "No me interesa"). Se expone como /api/calificaciones. Una por usuario, título y temporada (DF07:
+// puntaje, para ver, reseña). Se expone como /api/calificaciones. Una por usuario, título y temporada (DF07:
 // season null = la serie o película completa; un número = esa temporada de una serie).
 import { Schema, model, Document, Model, Types } from "mongoose";
 import { REVIEW_MAX, SCORE_MAX, SCORE_MIN } from "../schemas/rating.schema.js";
@@ -12,9 +12,6 @@ export interface IRating {
   watched: boolean; // "La vi"
   liked: boolean; // "Me gusta"
   watchlist: boolean; // "Para ver"
-  // "No me interesa" del Modo deslizar (DF51): no es una calificación, solo evita que el título vuelva a salir.
-  // Nunca convive con una marca (vista, me gusta, para ver, puntaje o reseña) y no se muestra ni se cuenta.
-  dismissed: boolean;
   review?: string;
   hasSpoilers: boolean;
   watchedAt: Date | null; // cuándo la vio (hoy por defecto al marcar "La vi")
@@ -44,7 +41,6 @@ const ratingSchema = new Schema<IRatingDocument>(
     watched: { type: Boolean, default: false },
     liked: { type: Boolean, default: false },
     watchlist: { type: Boolean, default: false },
-    dismissed: { type: Boolean, default: false },
     review: { type: String, trim: true, maxlength: REVIEW_MAX },
     hasSpoilers: { type: Boolean, default: false },
     watchedAt: { type: Date, default: null },

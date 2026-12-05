@@ -15,7 +15,8 @@
     "migrate:titulos": "tsx scripts/migrar-peliculas-a-titulos.ts",
     "import:tmdb": "tsx scripts/importar-tmdb.ts",
     "link:tmdb": "tsx scripts/vincular-tmdb.ts",
-    "resync:tmdb": "tsx scripts/resincronizar-tmdb.ts"
+    "resync:tmdb": "tsx scripts/resincronizar-tmdb.ts",
+    "limpiar:dismissed": "tsx scripts/limpiar-dismissed.ts"
   },
   "license": "ISC",
   "dependencies": {

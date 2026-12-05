@@ -198,8 +198,9 @@ Lo que la auditoría encontró y no estaba explícito en el plan. Lo ya cubierto
 ### F10 — Descubrir ⏳ (producto)
 - Los accesos van en la home (F9): la tarjeta de Modo deslizar y el banner de ¿Qué veo hoy?.
 - **Modo deslizar:** un póster por vez con La vi / Me gusta / puntaje / Para ver / Pasar; texto corto que explique para qué sirve (calificar lo que ya viste para mejorar tus recomendaciones). Excluye lo ya calificado.
-  - ✅ Backend (DF51, `feat/f10-deslizar-backend`): `GET /api/deslizar` (sobre todo estrenos) y "No me interesa" como `dismissed` en `Rating` (el front no lo usa, DF52: se saca en el próximo PR de backend); las marcas usan el `PUT` de calificaciones.
+  - ✅ Backend (DF51, `feat/f10-deslizar-backend`): `GET /api/deslizar` (sobre todo estrenos); las marcas usan el `PUT` de calificaciones.
   - ✅ Front (DF52, `feat/f10-deslizar-frontend`): página `/deslizar`; en cada tarjeta se marca (La vi, Quiero verla, Me gusta, Agregar a lista) y se avanza con Siguiente (botón, arrastre o flechas), con Deshacer hacia atrás; "Pasar" es Siguiente y no guarda nada; acceso desde el inicio y el menú.
+  - ✅ Ajuste (DF53, `fix/f10-deslizar-backend`): sale "No me interesa" (`dismissed`) del backend, `GET /api/deslizar` recibe `exclude` con lo que ya se pasó y `npm run limpiar:dismissed` limpia los datos viejos.
 - **¿Qué veo hoy?:** película o serie, con quién, qué ganas, cuánto tiempo → filtros de género y duración, excluye lo visto, resultados que se pueden ir pasando.
 - **Descubrir:** filtros por tipo, género, año, plataforma y orden.
 - **Recomendaciones** por contenido: puntaje por géneros, directores y actores de lo que calificaste alto (≥ 4) y penalización de lo que calificaste bajo.

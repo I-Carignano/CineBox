@@ -1,9 +1,10 @@
 // El mazo del Modo deslizar (F10, DF52): pide los lotes con RTK Query, pide el siguiente cuando quedan pocas
-// tarjetas, pasa a la siguiente y vuelve a las anteriores. Pasar no guarda nada. El estado vive en
-// store/swipe.ts; las marcas de cada tarjeta, en useSwipeMarks.
+// tarjetas, pasa a la siguiente y vuelve a las anteriores. Pasar no guarda nada: los ids de las ya pasadas viajan en
+// el pedido siguiente para que no vuelvan (DF53). El estado vive en store/swipe.ts; las marcas de cada tarjeta, en
+// useSwipeMarks.
 import { useEffect } from "react";
 import { getErrorMessage } from "../lib/api";
-import { REFILL_AT, type DeckType } from "../lib/swipe";
+import { EXCLUDE_MAX, REFILL_AT, type DeckType } from "../lib/swipe";
 import { useAppDispatch, useAppSelector } from "../store";
 import { useGetDeckQuery } from "../store/api";
 import { batchReceived, cardPassed, cardReturned, moreAsked } from "../store/swipe";
@@ -11,14 +12,15 @@ import type { HomeCard } from "../types/home";
 
 export const useSwipeDeck = (type: DeckType) => {
   const dispatch = useAppDispatch();
-  const { queues, history, saving, asked } = useAppSelector((state) => state.swipe);
+  const { queues, history, saving, asked, exclude } = useAppSelector((state) => state.swipe);
   const queue = queues[type];
   const passed = new Set(history.map((entry) => entry.card.id));
   const pending = queue.filter((card) => !passed.has(card.id));
 
-  // Al volver a la página se pide de nuevo: lo que ya está en el mazo no se mueve, lo nuevo va al final.
+  // Pide de nuevo al volver a la página y cuando cambia `exclude`: lo que ya está en el mazo no se mueve, lo nuevo va
+  // al final.
   const { currentData, fulfilledTimeStamp, error, isFetching, refetch } = useGetDeckQuery(
-    { type },
+    { type, exclude },
     { refetchOnMountOrArgChange: true },
   );
 
@@ -37,16 +39,16 @@ export const useSwipeDeck = (type: DeckType) => {
   const settled = !isFetching && saving === 0 && !unmerged;
 
   useEffect(() => {
-    if (!currentData || !settled || pending.length > REFILL_AT || asked === key) return;
-    dispatch(moreAsked(key));
-    refetch();
-  }, [currentData, settled, pending.length, asked, key, dispatch, refetch]);
+    if ((!currentData && !error) || !settled || pending.length > REFILL_AT || asked === key) return;
+    // Al cambiar `exclude`, RTK Query pide el lote solo. Si es la misma de antes, no hay nada nuevo que preguntar.
+    dispatch(moreAsked({ key, exclude: history.map((entry) => entry.card.id).slice(-EXCLUDE_MAX) }));
+  }, [currentData, error, settled, pending.length, asked, key, history, dispatch]);
 
   // "empty" recién cuando ya se volvió a preguntar sin nada pendiente y no llegó nada nuevo.
   let status: "cards" | "loading" | "error" | "empty" = "loading";
   if (pending.length > 0) status = "cards";
   else if (error) status = "error";
-  else if (settled && asked === key) status = "empty";
+  else if (currentData && settled && asked === key) status = "empty";
 
   const next = (card: HomeCard) => dispatch(cardPassed({ card, type }));
 

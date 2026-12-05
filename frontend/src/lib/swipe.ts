@@ -12,6 +12,9 @@ export type MarkButton = (typeof MARK_BUTTONS)[number];
 // Con tantas tarjetas (o menos) se pide el lote siguiente.
 export const REFILL_AT = 5;
 
+// Cuántos ids de tarjetas ya pasadas acepta el backend en `exclude` (van las últimas).
+export const EXCLUDE_MAX = 200;
+
 // Lo que cambian los botones de la tarjeta (el PUT va siempre con season: null).
 export type MarkChanges = Pick<RatingPayload, "watched" | "liked" | "watchlist" | "score">;
 
