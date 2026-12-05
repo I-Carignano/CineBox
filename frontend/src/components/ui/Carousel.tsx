@@ -2,6 +2,7 @@
 // en desktop suma flechas que corren casi un ancho de pantalla. Cada hijo es un ítem de la lista.
 // El carrusel grande del inicio no usa este: es components/HomeHero.
 import { Children, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useStripMemory } from "../../hooks/useScrollMemory";
 import { ChevronLeftIcon, ChevronRightIcon } from "./icons";
 
 interface CarouselProps {
@@ -10,13 +11,21 @@ interface CarouselProps {
   children: ReactNode;
   // Ancho de cada ítem
   itemClassName?: string;
+  // Al volver atrás, queda corrido donde estaba (se identifica por `label`: no puede repetirse en la página)
+  remember?: boolean;
 }
 
 const arrowClass =
   "absolute top-1/2 z-10 hidden -translate-y-1/2 rounded-full border border-border bg-surface/90 p-2 text-text shadow transition hover:text-gold disabled:pointer-events-none disabled:opacity-0 md:flex";
 
-export const Carousel = ({ label, children, itemClassName = "w-36 sm:w-40" }: CarouselProps) => {
+export const Carousel = ({
+  label,
+  children,
+  itemClassName = "w-36 sm:w-40",
+  remember = false,
+}: CarouselProps) => {
   const listRef = useRef<HTMLUListElement>(null);
+  const savePosition = useStripMemory(listRef, remember ? label : null);
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(false);
 
@@ -58,7 +67,10 @@ export const Carousel = ({ label, children, itemClassName = "w-36 sm:w-40" }: Ca
         </button>
         <ul
           ref={listRef}
-          onScroll={updateArrows}
+          onScroll={() => {
+            updateArrows();
+            savePosition();
+          }}
           className="flex snap-x snap-mandatory [scrollbar-width:thin] gap-3 overflow-x-auto pb-2"
         >
           {Children.toArray(children).map((child, index) => (

@@ -4,6 +4,7 @@
 // Se mueve con el dedo (scroll snap), con las flechas, con los puntos y con ← → del teclado. No avanza solo. Los
 // títulos que no se ven quedan `inert`: ni reciben foco ni los lee el lector de pantalla.
 import { useRef, useState, type KeyboardEvent } from "react";
+import { useStripMemory } from "../hooks/useScrollMemory";
 import { getErrorMessage } from "../lib/api";
 import { useGetHomeReleasesQuery } from "../store/api";
 import type { HomeCard } from "../types/home";
@@ -21,6 +22,8 @@ const arrowClass =
 const HeroCarousel = ({ cards, from }: { cards: HomeCard[]; from: string }) => {
   const sectionRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
+  // Al volver atrás queda en el título que se estaba mirando.
+  const savePosition = useStripMemory(trackRef, "destacados");
   const [index, setIndex] = useState(0);
   const count = cards.length;
   // Si la lista se achica (una baja del admin), el índice no puede quedar afuera.
@@ -40,6 +43,7 @@ const HeroCarousel = ({ cards, from }: { cards: HomeCard[]; from: string }) => {
   const handleScroll = () => {
     const track = trackRef.current;
     if (track?.clientWidth) setIndex(Math.round(track.scrollLeft / track.clientWidth));
+    savePosition();
   };
 
   const handleKeyDown = (event: KeyboardEvent) => {
