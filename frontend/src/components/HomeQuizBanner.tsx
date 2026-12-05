@@ -1,6 +1,6 @@
-// Banner "¿No sabés qué ver?" del inicio (F9): adelanta ¿Qué veo hoy? (F10). Hasta que exista, el botón va
-// deshabilitado y con "Próximamente".
-import { Button } from "./ui/Button";
+// Banner "¿No sabés qué ver?" del inicio (F9): lleva a ¿Qué veo hoy? (F10, DF55).
+import { Link } from "react-router";
+import { buttonClasses } from "./ui/button-classes";
 import { SparklesIcon } from "./ui/icons";
 
 export const HomeQuizBanner = () => (
@@ -21,16 +21,12 @@ export const HomeQuizBanner = () => (
         </p>
       </div>
     </div>
-    <div className="flex shrink-0 items-center gap-3">
-      <Button disabled aria-describedby="quiz-banner-soon" className="sm:px-8">
-        Probar
-      </Button>
-      <span
-        id="quiz-banner-soon"
-        className="rounded-full bg-gold-soft px-2 py-0.5 text-xs font-medium text-gold"
-      >
-        Próximamente
-      </span>
-    </div>
+    <Link
+      to="/que-veo-hoy"
+      aria-label="Probar ¿Qué veo hoy?"
+      className={buttonClasses("primary", "md", "shrink-0 sm:px-8")}
+    >
+      Probar
+    </Link>
   </section>
 );

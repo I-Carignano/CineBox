@@ -87,7 +87,7 @@ export const Footer = () => {
               <RouteItem to="/listas">Listas</RouteItem>
               <RouteItem to="/asistente">Asistente</RouteItem>
               <RouteItem to="/deslizar">Modo deslizar</RouteItem>
-              <SoonItem label="¿Qué veo hoy?" />
+              <RouteItem to="/que-veo-hoy">¿Qué veo hoy?</RouteItem>
             </Column>
             <Column title="Géneros">
               {FOOTER_GENRES.map((genre) => (

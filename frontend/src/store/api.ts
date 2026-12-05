@@ -1,13 +1,14 @@
 // RTK Query: estado del SERVIDOR. Cada endpoint genera un hook con caché incluida.
 // Una sola API para todo /api (así lo recomienda RTK Query): inicio, Modo deslizar, títulos, TMDB, calificaciones,
-// listas, configuración, perfil y asistente.
+// ¿Qué veo hoy?, listas, configuración, perfil y asistente.
 import { createApi, type BaseQueryFn } from "@reduxjs/toolkit/query/react";
 import type { AxiosRequestConfig } from "axios";
 import { api as http, toApiError, type ApiError } from "../lib/api";
+import type { QuizAnswers } from "../lib/quiz";
 import type { TitleType } from "../lib/titles";
 import type { ChatMessage, ChatReply } from "../types/agent";
 import type { AuthProviders, AvatarUser } from "../types/auth";
-import type { HomeCarousel, HomeRecommended, HomeTitles, HomeTrending, SwipeDeck } from "../types/home";
+import type { HomeCarousel, HomeRecommended, HomeTitles, HomeTrending, QuizPick, SwipeDeck } from "../types/home";
 import type {
   ListDetail,
   ListFilters,
@@ -115,6 +116,19 @@ export const cineboxApi = createApi({
     getDeck: build.query<SwipeDeck, { type: TitleType | "all"; exclude: string[] }>({
       query: ({ type, exclude }) => ({ url: "/deslizar", params: { type, exclude: exclude.join(",") || undefined } }),
       keepUnusedDataFor: 0,
+    }),
+
+    // ---- ¿Qué veo hoy? (F10, DF54 y DF55) ----
+    // `viewer` no viaja: separa la caché por persona (con sesión el resultado es otro). Sin la etiqueta "Ratings" a
+    // propósito: marcar "Ya la vi" no cambia el título que se está mirando. Se guarda 10 minutos para que al volver
+    // del detalle se vea lo mismo.
+    getQuizPick: build.query<QuizPick, QuizAnswers & { exclude: string[]; viewer?: string }>({
+      query: ({ type, mood, time, exclude }) => ({
+        url: "/que-veo-hoy",
+        params: { type, mood, time, exclude: exclude.join(",") || undefined },
+      }),
+      providesTags: ["Titles"],
+      keepUnusedDataFor: 600,
     }),
 
     // ---- Títulos (/api/titulos) ----
@@ -365,6 +379,7 @@ export const {
   useGetHomeTrendingQuery,
   useGetHomePopularQuery,
   useGetDeckQuery,
+  useGetQuizPickQuery,
   useGetTitlesQuery,
   useGetTitleByIdQuery,
   useLazyGetTitleByIdQuery,

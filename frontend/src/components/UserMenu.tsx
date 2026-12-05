@@ -1,6 +1,6 @@
-// Avatar con menú desplegable del header: Perfil, Modo deslizar (DF52), Admin (solo admin y superadmin) y Cerrar
-// sesión. Por debajo de 1024 px suma Descubrir, ¿Qué veo hoy? y Comunidad, que ahí no entran ni en el header ni en
-// la barra inferior (DF34).
+// Avatar con menú desplegable del header: Perfil, Modo deslizar (DF52), ¿Qué veo hoy? (DF55), Admin (solo admin y
+// superadmin) y Cerrar sesión. Por debajo de 1024 px suma Descubrir y Comunidad, que ahí no entran ni en el header
+// ni en la barra inferior (DF34).
 // Patrón "disclosure" (botón con aria-expanded + panel de links): se recorre con Tab y cierra con Escape
 // (devuelve el foco al avatar), con clic afuera y al elegir una opción.
 import { useEffect, useId, useRef, useState } from "react";
@@ -92,7 +92,8 @@ export const UserMenu = ({ user, onLogout }: UserMenuProps) => {
               </Link>
             </li>
             {SECONDARY_NAV.map(({ to, label }) => (
-              <li key={to} className="lg:hidden">
+              // ¿Qué veo hoy? queda en todos los anchos, como Modo deslizar (DF55).
+              <li key={to} className={to === "/que-veo-hoy" ? undefined : "lg:hidden"}>
                 <Link to={to} onClick={close} className={itemClass}>
                   {label}
                 </Link>

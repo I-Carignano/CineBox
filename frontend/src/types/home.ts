@@ -1,4 +1,5 @@
 // Respuestas de /api/inicio (F9, DF45 a DF47). Espejo de backend/src/services/home.service.ts.
+import type { RelaxedFilter } from "../lib/quiz";
 import type { Genre, TitleType } from "../lib/titles";
 import type { Title } from "./title";
 
@@ -31,6 +32,17 @@ export type HomeRecommended = HomeTitles & { basedOn: { titles: string[]; genres
 export interface SwipeDeck {
   data: HomeCard[];
   meta: { rangeDays: number | null };
+}
+
+// GET /api/que-veo-hoy (DF54): la tarjeta suma cuánto dura (en series, por episodio) y las temporadas.
+export type QuizCard = HomeCard & {
+  runtimeMinutes: number | null;
+  seasonsCount: number | null; // null en películas
+};
+
+export interface QuizPick {
+  data: { main: QuizCard | null; alternatives: QuizCard[] };
+  meta: { exact: number; relaxed: RelaxedFilter[]; basedOn: { genres: Genre[] } };
 }
 
 export type HomeTrending = HomeTitles & {

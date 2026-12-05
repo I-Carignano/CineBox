@@ -24,6 +24,7 @@ import { SwipeMode } from "../pages/SwipeMode";
 import { TitleDetail } from "../pages/TitleDetail";
 import { TitleSeason } from "../pages/TitleSeason";
 import { TitlesCatalog } from "../pages/TitlesCatalog";
+import { Tonight } from "../pages/Tonight";
 
 export const router = createBrowserRouter([
   // Única ruta fuera del ProfileGate: ahí van los usuarios sociales sin username (si estuviera adentro,
@@ -71,15 +72,8 @@ export const router = createBrowserRouter([
               />
             ),
           },
-          {
-            path: "que-veo-hoy",
-            element: (
-              <ComingSoon
-                section="¿Qué veo hoy?"
-                description="Contanos cuánto tiempo tenés y con qué ganas estás, y te sugerimos qué ver."
-              />
-            ),
-          },
+          // ¿Qué veo hoy? (F10, DF55): las respuestas van en la URL.
+          { path: "que-veo-hoy", element: <Tonight /> },
           {
             path: "comunidad",
             element: (
