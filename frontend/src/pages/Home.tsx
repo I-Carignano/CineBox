@@ -1,12 +1,14 @@
-// Page "/" (F9): el inicio, público. Carrusel grande de estrenos a todo el ancho, accesos a lo que viene,
-// recomendados, tendencias en CineBox y populares. Cada sección pide lo suyo.
+// Page "/" (F9): el inicio, público. Carrusel grande de estrenos a todo el ancho, acceso a Modo deslizar, tendencias
+// de la semana, recomendados, banner de ¿Qué veo hoy?, tendencias en CineBox y populares. Cada sección pide lo suyo.
 // Los tipos elegidos van en la URL (?tendencias=movie&populares=series), como los filtros del catálogo: al volver del
 // detalle queda lo que estaba.
 import { useLocation, useSearchParams } from "react-router";
 import { HomeHero } from "../components/HomeHero";
+import { HomeQuizBanner } from "../components/HomeQuizBanner";
 import { CineboxTrending, PopularTitles } from "../components/HomeRankings";
 import { HomeRecommended } from "../components/HomeRecommended";
 import { HomeShortcuts } from "../components/HomeShortcuts";
+import { HomeWeeklyTrending } from "../components/HomeWeeklyTrending";
 import { TITLE_TYPES, type TitleType } from "../lib/titles";
 
 const toType = (value: string | null): TitleType | undefined =>
@@ -37,7 +39,9 @@ export const Home = () => {
       {/* min-w-0: los carruseles scrollean adentro en vez de ensanchar la página. */}
       <div className="mx-auto flex w-full max-w-7xl min-w-0 flex-col gap-8 px-4 py-6 sm:px-6">
         <HomeShortcuts />
+        <HomeWeeklyTrending from={from} />
         <HomeRecommended from={from} />
+        <HomeQuizBanner />
         <CineboxTrending
           type={toType(searchParams.get("tendencias"))}
           onTypeChange={(type) => setParam("tendencias", type)}

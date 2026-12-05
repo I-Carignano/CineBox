@@ -1,4 +1,4 @@
-// "Recomendado para vos" (F9, DF45): con sesión, títulos de los géneros que el usuario calificó alto. Sin nada
+// "Recomendados para vos" (F9, DF45): con sesión, títulos de los géneros que el usuario calificó alto. Sin nada
 // calificado alto, invita a calificar; sin sesión, a registrarse.
 import { Link } from "react-router";
 import { useSession } from "../lib/auth-client";
@@ -9,7 +9,7 @@ import { Card } from "./ui/Card";
 import { EmptyState } from "./ui/EmptyState";
 import { StarIcon } from "./ui/icons";
 
-const TITLE = "Recomendado para vos";
+const TITLE = "Recomendados para vos";
 
 const SignUpInvite = () => (
   <Card className="flex flex-col items-center gap-3 text-center">
