@@ -2,9 +2,11 @@
 // Todo se calcula con los datos que ya existen (calificaciones y listas); no se guarda nada nuevo.
 // Los contadores cuentan TÍTULOS distintos (una serie con tres temporadas vistas es un título visto, no tres) y
 // solo de títulos activos, igual que las pestañas del perfil (las calificaciones de un título dado de baja no se ven).
+// Los "No me interesa" (DF51) no cuentan para nada.
 import Rating from "../models/Rating.js";
 import List from "../models/List.js";
 import Title from "../models/Title.js";
+import { NOT_DISMISSED } from "./ratings.service.js";
 
 // ---- Nivel (DF41): por cantidad de títulos vistos ----
 // Un solo lugar con la regla: el front solo la muestra. `from` = los títulos vistos con los que se llega al nivel.
@@ -59,7 +61,7 @@ const anyTrue = (field: string) => ({ $max: { $cond: [`$${field}`, 1, 0] } });
 export async function getProfileCounts(userId: string): Promise<ProfileCounts> {
   const [ratings, lists] = await Promise.all([
     Rating.aggregate<{ watched: number; watchlist: number; liked: number; reviews: number }>([
-      { $match: { userId } },
+      { $match: { userId, ...NOT_DISMISSED } },
       // Solo de títulos activos (los de baja no se ven en el perfil), como /calificaciones/mias.
       {
         $lookup: {
