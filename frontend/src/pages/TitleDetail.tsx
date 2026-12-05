@@ -10,7 +10,7 @@
 //   6. Calificaciones de la comunidad (promedio, distribución y reseñas).
 import { skipToken } from "@reduxjs/toolkit/query";
 import { useRef, type ReactNode } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router";
+import { useLocation, useNavigate, useParams } from "react-router";
 import { CommunityRatings } from "../components/CommunityRatings";
 import { CopyId } from "../components/CopyId";
 import { MyRatingSection } from "../components/MyRatingSection";
@@ -24,6 +24,7 @@ import { EyeIcon } from "../components/ui/icons";
 import { Poster } from "../components/ui/Poster";
 import { SectionTitle } from "../components/ui/SectionTitle";
 import { Skeleton } from "../components/ui/Skeleton";
+import { useGoBack } from "../hooks/useGoBack";
 import { useRatingSummary } from "../hooks/useRatingSummary";
 import { getErrorMessage, getErrorStatus } from "../lib/api";
 import { formatDate, formatDuration, formatYear } from "../lib/format";
@@ -130,12 +131,13 @@ export const TitleDetail = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const myRatingRef = useRef<HTMLHeadingElement>(null);
-  // "Volver" regresa a la lista de la que se vino (con sus filtros); si se entró directo, al catálogo.
-  const from = (location.state as { from?: string } | null)?.from ?? "/titulos";
+  // "Volver" = atrás en el historial, así la lista queda como estaba. Sin historial: a `from` (la lista de origen
+  // que mandan las tarjetas) o al catálogo.
+  const goBack = useGoBack((location.state as { from?: string } | null)?.from ?? "/titulos");
   const backLink = (
-    <Link to={from} className="self-start text-sm text-muted underline hover:text-text">
+    <button type="button" onClick={goBack} className="self-start text-sm text-muted underline hover:text-text">
       ← Volver
-    </Link>
+    </button>
   );
 
   // Cada id es una entrada distinta en la caché. skipToken = no pedir nada si no hay id.

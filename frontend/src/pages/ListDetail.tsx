@@ -22,6 +22,7 @@ import {
 } from "../components/ui/icons";
 import { Poster } from "../components/ui/Poster";
 import { Skeleton } from "../components/ui/Skeleton";
+import { useGoBack } from "../hooks/useGoBack";
 import { useShare } from "../hooks/useShare";
 import { useToast } from "../hooks/useToast";
 import { getErrorMessage, getErrorStatus } from "../lib/api";
@@ -149,6 +150,8 @@ const VisibilityBadge = ({ isPublic }: { isPublic: boolean }) =>
 
 const ListContent = ({ list, owner }: { list: ListDetailData; owner: boolean }) => {
   const navigate = useNavigate();
+  // "Volver": a donde se estaba (listas, perfil...); si se entró directo, a /listas.
+  const goBack = useGoBack("/listas");
   const { showToast } = useToast();
   const share = useShare();
   const [reorderItems] = useReorderListItemsMutation();
@@ -198,9 +201,9 @@ const ListContent = ({ list, owner }: { list: ListDetailData; owner: boolean }) 
 
   return (
     <div className="flex flex-col gap-5">
-      <Link to="/listas" className="self-start text-sm text-muted hover:text-gold">
-        ← Listas
-      </Link>
+      <button type="button" onClick={goBack} className="self-start text-sm text-muted hover:text-gold">
+        ← Volver
+      </button>
 
       {!list.active && (
         <p

@@ -4,13 +4,14 @@
 // reseñas. Sin episodios. Una película, una temporada que no existe o un :n inválido → 404 de la app.
 import { skipToken } from "@reduxjs/toolkit/query";
 import { useRef } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import { CommunityRatings } from "../components/CommunityRatings";
 import { MyRatingSection } from "../components/MyRatingSection";
 import { SeasonChips } from "../components/SeasonChips";
 import { ErrorState } from "../components/ui/ErrorState";
 import { Poster } from "../components/ui/Poster";
 import { Skeleton } from "../components/ui/Skeleton";
+import { useGoBack } from "../hooks/useGoBack";
 import { getErrorMessage, getErrorStatus } from "../lib/api";
 import { formatDate } from "../lib/format";
 import { plural, seasonLabel } from "../lib/ratings";
@@ -36,7 +37,6 @@ const SeasonSkeleton = () => (
 
 export const TitleSeason = () => {
   const { id, n } = useParams<{ id: string; n: string }>();
-  const navigate = useNavigate();
   const myRatingRef = useRef<HTMLHeadingElement>(null);
   const {
     data: title,
@@ -46,10 +46,8 @@ export const TitleSeason = () => {
     refetch,
   } = useGetTitleByIdQuery(id ?? skipToken);
 
-  // "Volver" = atrás en el historial si se llegó navegando; si se entró directo (link compartido), al detalle.
-  // React Router guarda en history.state.idx la posición dentro de la app.
-  const canGoBack = ((window.history.state as { idx?: number } | null)?.idx ?? 0) > 0;
-  const goBack = () => (canGoBack ? navigate(-1) : navigate(`/titulos/${id}`));
+  // "Volver" = atrás en el historial; si se entró directo (link compartido), al detalle.
+  const goBack = useGoBack(`/titulos/${id}`);
   const backButton = (
     <button type="button" onClick={goBack} className="text-muted underline hover:text-text">
       ← Volver
