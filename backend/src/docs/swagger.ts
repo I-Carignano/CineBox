@@ -781,10 +781,9 @@ const homePaths = {
   "/api/inicio/tmdb-tendencias": {
     get: op({
       tag: "Inicio",
-      summary: "Tendencias de TMDB (reemplazada por /estrenos)",
-      deprecated: true,
+      summary: "Tendencias de la semana",
       description:
-        "**Reemplazada por `/api/inicio/estrenos` (DF47)**; se saca cuando el front deje de usarla. F9, DF46. Lo que es tendencia en TMDB hoy (`window=day`) o en la semana (`week`), en es-MX y en el orden de TMDB. Lo que no está en el catálogo **se importa** (carga bajo demanda); los títulos dados de baja no salen. " +
+        "F9, DF46 y DF48. Fuente de la sección **\"Tendencias de la semana\"** del inicio, que la pide con `window=week`. Lo que es tendencia en TMDB en la semana (`week`) o en el día (`day`, el valor por defecto si no se manda `window`), en es-MX y en el orden de TMDB. Lo que no está en el catálogo **se importa** (carga bajo demanda); los títulos dados de baja no salen. " +
         "La lista se guarda **en memoria 1 hora** por `window` y `type`. " +
         "**Respaldo:** si TMDB falla o tarda más de 8 s, responde igual 200 con las **destacadas** (`featured`, por puntaje) y `meta.source = \"featured\"` (se reintenta al minuto); con TMDB, `\"tmdb\"`. `data` puede venir vacío si no hay destacadas.",
       parameters: zodToQueryParams(tmdbTrendingQuerySchema, {
@@ -1321,7 +1320,7 @@ export const swaggerSpec = {
     { name: "Títulos", description: "Modelo 1: películas y series (TMDB y altas manuales)" },
     { name: "Calificaciones", description: "Modelo 2: puntaje, La vi, Me gusta, Para ver y reseñas" },
     { name: "Listas", description: "Modelo 3: listas públicas y privadas de títulos" },
-    { name: "Inicio", description: "Secciones de la home (F9). Las destacadas (featured) son el respaldo del carrusel de estrenos" },
+    { name: "Inicio", description: "Secciones de la home (F9). Las destacadas (featured) son el respaldo de los estrenos y de las tendencias de la semana" },
     { name: "TMDB", description: "Búsqueda e import desde The Movie Database" },
     { name: "Sesiones", description: "Las propias y, para el admin, las de otro usuario (F6). Sin tokens" },
     { name: "Perfil" },
