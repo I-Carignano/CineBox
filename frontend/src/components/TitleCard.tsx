@@ -2,13 +2,14 @@
 // - TitleCard: un título del catálogo. Toda la card es un <Link> al detalle; `from` viaja en el state para que
 //   "Volver" del detalle regrese a la misma lista (con sus filtros).
 // - HomeTitleCard: la misma card, para las tarjetas resumidas del inicio (HomeCard).
-// - TmdbResultCard: un resultado de TMDB. Si ya está en el catálogo (localId) es un link al detalle local;
-//   si no, es un botón que avisa con onOpen (la página lo trae de TMDB y navega).
+// - SearchResultCard: un resultado de /buscar. Si está en el catálogo (localId) es un link a su detalle; si no, es
+//   un botón que avisa con onOpen (la página lo trae al catálogo y navega).
 import { Link } from "react-router";
 import { formatYear } from "../lib/format";
+import type { SearchItem } from "../lib/search";
 import { GENRE_LABELS, TYPE_LABELS, type TitleType } from "../lib/titles";
 import type { HomeCard } from "../types/home";
-import type { Title, TmdbSearchResult } from "../types/title";
+import type { Title } from "../types/title";
 import { Poster } from "./ui/Poster";
 import { Skeleton } from "./ui/Skeleton";
 
@@ -86,29 +87,30 @@ export const HomeTitleCard = ({ card, from }: { card: HomeCard; from: string }) 
   </Link>
 );
 
-interface TmdbResultCardProps {
-  result: TmdbSearchResult;
+interface SearchResultCardProps {
+  item: SearchItem;
   from: string;
   busy: boolean;
-  onOpen: (result: TmdbSearchResult) => void;
+  onOpen: (item: SearchItem) => void;
 }
 
-export const TmdbResultCard = ({ result, from, busy, onOpen }: TmdbResultCardProps) => {
-  const details = [result.releaseDate?.slice(0, 4), TYPE_LABELS[result.type]].filter(Boolean).join(" · ");
+// Todas se ven igual (año · tipo), estén o no en el catálogo: solo cambia qué pasa al tocarlas.
+export const SearchResultCard = ({ item, from, busy, onOpen }: SearchResultCardProps) => {
+  const details = [item.releaseDate?.slice(0, 4), TYPE_LABELS[item.type]].filter(Boolean).join(" · ");
   const body = (
     <CardBody
-      name={result.title}
-      type={result.type}
-      posterUrl={result.posterUrl}
-      score={result.tmdbRating}
+      name={item.title}
+      type={item.type}
+      posterUrl={item.posterUrl}
+      score={item.tmdbRating}
       details={details}
       busy={busy}
     />
   );
 
-  if (result.localId) {
+  if (item.localId) {
     return (
-      <Link to={`/titulos/${result.localId}`} state={{ from }} className={cardClass}>
+      <Link to={`/titulos/${item.localId}`} state={{ from }} className={cardClass}>
         {body}
       </Link>
     );
@@ -117,10 +119,10 @@ export const TmdbResultCard = ({ result, from, busy, onOpen }: TmdbResultCardPro
   return (
     <button
       type="button"
-      onClick={() => onOpen(result)}
+      onClick={() => onOpen(item)}
       disabled={busy}
       aria-busy={busy || undefined}
-      aria-label={busy ? `Abriendo ${result.title}...` : undefined}
+      aria-label={busy ? `Abriendo ${item.title}...` : undefined}
       className={`${cardClass} cursor-pointer disabled:cursor-wait`}
     >
       {body}
