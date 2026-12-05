@@ -1,6 +1,6 @@
-// Los dos accesos grandes del inicio (F9). Todavía no existen (llegan en otros PRs): son tarjetas informativas con
-// "Próximamente", sin link, así nada lleva a una página rota.
-import { LayersIcon, SparklesIcon } from "./ui/icons";
+// Accesos grandes del inicio a funciones que todavía no existen (F9): tarjetas informativas con "Próximamente", sin
+// link, así nada lleva a una página rota. Hoy solo "Modo deslizar": ¿Qué veo hoy? tiene su banner (HomeQuizBanner).
+import { LayersIcon } from "./ui/icons";
 
 const SHORTCUTS = [
   {
@@ -8,15 +8,10 @@ const SHORTCUTS = [
     description: "Un póster por vez: calificá o guardá lo que ves y descubrí qué te falta.",
     icon: LayersIcon,
   },
-  {
-    title: "¿Qué veo hoy?",
-    description: "Contanos qué ganas tenés y cuánto tiempo, y te sugerimos algo.",
-    icon: SparklesIcon,
-  },
 ];
 
 export const HomeShortcuts = () => (
-  <ul aria-label="Próximas funciones" className="grid gap-3 md:grid-cols-2">
+  <ul aria-label="Próximas funciones" className="grid gap-3">
     {SHORTCUTS.map(({ title, description, icon: Icon }) => (
       <li
         key={title}

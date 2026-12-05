@@ -44,43 +44,43 @@ export const TitleRowSkeleton = ({ label }: { label: string }) => (
   </div>
 );
 
-interface TitleRowProps {
+interface CardRowProps {
   // Nombre del carrusel
   label: string;
-  // undefined mientras no llegó lo que se pidió
-  titles: Title[] | undefined;
+  // Una card por ítem; undefined mientras no llegó lo que se pidió
+  cards: ReactNode[] | undefined;
   error: unknown;
   retrying: boolean;
   onRetry: () => void;
-  // Ruta a la que vuelve el "Volver" del detalle
-  from: string;
   // Qué mostrar si llega sin títulos
   empty: ReactNode;
 }
 
-export const TitleRow = ({
-  label,
-  titles,
-  error,
-  retrying,
-  onRetry,
-  from,
-  empty,
-}: TitleRowProps) => {
-  if (!titles) {
+export const CardRow = ({ label, cards, error, retrying, onRetry, empty }: CardRowProps) => {
+  if (!cards) {
     return error ? (
       <ErrorState message={getErrorMessage(error)} onRetry={onRetry} retrying={retrying} />
     ) : (
       <TitleRowSkeleton label={label} />
     );
   }
-  if (titles.length === 0) return empty;
+  if (cards.length === 0) return empty;
 
-  return (
-    <Carousel label={label}>
-      {titles.map((title) => (
-        <TitleCard key={title._id} title={title} from={from} />
-      ))}
-    </Carousel>
-  );
+  return <Carousel label={label}>{cards}</Carousel>;
 };
+
+type TitleRowProps = Omit<CardRowProps, "cards"> & {
+  titles: Title[] | undefined;
+  // Ruta a la que vuelve el "Volver" del detalle
+  from: string;
+};
+
+// La tira de títulos completos del catálogo.
+export const TitleRow = ({ titles, from, ...row }: TitleRowProps) => (
+  <CardRow
+    {...row}
+    cards={titles?.map((title) => (
+      <TitleCard key={title._id} title={title} from={from} />
+    ))}
+  />
+);

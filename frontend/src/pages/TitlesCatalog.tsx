@@ -22,10 +22,10 @@ export const TitlesCatalog = () => {
   // `data` conserva el último resultado mientras se pide otro (isFetching): la grilla no parpadea al paginar.
   const { data, isLoading, isFetching, error, refetch } = useGetTitlesQuery(filters);
 
-  // Al cambiar de página, volver arriba.
+  // Al cambiar de página o de género, volver arriba (los links de géneros del pie no cambian de ruta).
   useEffect(() => {
     window.scrollTo({ top: 0 });
-  }, [filters.page]);
+  }, [filters.page, filters.genre]);
 
   const titles = data?.data ?? [];
   const noun = filters.type ? TYPE_PLURAL_LABELS[filters.type].toLowerCase() : "títulos";
