@@ -20,7 +20,7 @@ export type HomeTrending = HomeSection & {
   meta: { days: number; fromRatings: number; filled: number };
 };
 
-// ---- Carrusel grande: estrenos (DF47) y tendencias de TMDB (DF46) ----
+// ---- Tarjetas de TMDB: estrenos del carrusel grande (DF47) y tendencias de la semana (DF46, DF48) ----
 
 const OVERVIEW_MAX = 200;
 
@@ -36,7 +36,7 @@ export interface HomeCard {
   tmdbRating: number | null;
 }
 
-// La respuesta de los dos endpoints del carrusel. source: de TMDB, o el respaldo con las destacadas.
+// La respuesta de los estrenos y de las tendencias de la semana. source: de TMDB, o el respaldo con las destacadas.
 export interface HomeCarousel {
   data: HomeCard[];
   meta: { source: "tmdb" | "featured" };
