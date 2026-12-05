@@ -16,6 +16,7 @@ interface SwipeState {
   history: HistoryEntry[]; // las tarjetas pasadas, la última al final; valen para los tres chips
   saving: number; // cambios que todavía se están guardando
   asked: string; // "chip:pendientes" del último pedido de más tarjetas, para no repetirlo
+  exclude: string[]; // ids que ese pedido mandó para que no vuelvan
 }
 
 const initialState: SwipeState = {
@@ -23,6 +24,7 @@ const initialState: SwipeState = {
   history: [],
   saving: 0,
   asked: "",
+  exclude: [],
 };
 
 const swipeSlice = createSlice({
@@ -35,8 +37,9 @@ const swipeSlice = createSlice({
       const known = new Set(queue.map((card) => card.id));
       queue.push(...payload.cards.filter((card) => !known.has(card.id)));
     },
-    moreAsked: (state, { payload }: PayloadAction<string>) => {
-      state.asked = payload;
+    moreAsked: (state, { payload }: PayloadAction<{ key: string; exclude: string[] }>) => {
+      state.asked = payload.key;
+      state.exclude = payload.exclude;
     },
     cardPassed: (state, { payload }: PayloadAction<HistoryEntry>) => {
       state.history.push(payload);
