@@ -7,7 +7,8 @@ export const SWIPE_EXCLUDE_MAX = 200;
 const OBJECT_ID = /^[0-9a-fA-F]{24}$/;
 
 // "id1,id2,id3": los títulos que no tienen que volver (las tarjetas que ya se pasaron). Vacío = ninguno.
-const excludeIds = z
+// Lo usa también "¿Qué veo hoy?" (DF54).
+export const excludeIds = z
   .string({ error: "exclude tiene que ser una lista de ids separados por coma" })
   .transform((value) => value.split(",").map((id) => id.trim()).filter(Boolean))
   .pipe(
