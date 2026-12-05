@@ -113,6 +113,33 @@ export function findDeckTitles({
   return Title.find(filter).sort({ popularity: -1, releaseDate: -1, _id: 1 }).limit(limit).lean<TitleLean[]>();
 }
 
+// Candidatos de "¿Qué veo hoy?" (DF54): activos, con póster y ya estrenados, del tipo pedido y, si vienen, de esos
+// géneros y con esa condición de duración. Los más populares primero.
+export function findQuizTitles({
+  type,
+  genres,
+  length,
+  excludeIds,
+  limit,
+}: {
+  type: TitleType;
+  genres?: TitleGenre[];
+  length?: QueryFilter<ITitleDocument>;
+  excludeIds: string[];
+  limit: number;
+}): Promise<TitleLean[]> {
+  const filter: QueryFilter<ITitleDocument> = {
+    ...length,
+    ...ACTIVE_ONLY,
+    type,
+    _id: { $nin: excludeIds },
+    posterUrl: { $type: "string", $ne: "" },
+    releaseDate: { $not: { $gt: new Date() } },
+  };
+  if (genres) filter.genres = { $in: genres };
+  return Title.find(filter).sort({ popularity: -1, tmdbRating: -1, _id: 1 }).limit(limit).lean<TitleLean[]>();
+}
+
 // Los mejor puntuados de TMDB, opcionalmente de ciertos géneros o tipo y sin los ids que se excluyan.
 export function findTopTitles({
   genres,

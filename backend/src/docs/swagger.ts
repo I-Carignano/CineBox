@@ -35,6 +35,7 @@ import { setPasswordSchema } from "../schemas/profile.schema.js";
 import { chatSchema } from "../schemas/agent.schema.js";
 import { homeSectionQuerySchema, releasesQuerySchema, tmdbTrendingQuerySchema } from "../schemas/home.schema.js";
 import { SWIPE_EXCLUDE_MAX, swipeQuerySchema } from "../schemas/swipe.schema.js";
+import { quizQuerySchema } from "../schemas/quiz.schema.js";
 
 // ---- Piezas reutilizables ----
 
@@ -770,6 +771,44 @@ const swipePaths = {
   },
 };
 
+const quizPaths = {
+  "/api/que-veo-hoy": {
+    get: op({
+      tag: "¿Qué veo hoy?",
+      summary: "Elegir qué ver según 3 respuestas",
+      description:
+        "F10, DF54. Un título **principal** y hasta 3 **alternativas** del catálogo (activos, con póster y ya estrenados). No guarda nada y es **determinístico**. " +
+        "**Ánimo** (`mood`, alcanza con uno de los géneros): `reir` = comedia; `emocionarme` = drama o romance; `accion` = acción, aventura, bélico o western; `intriga` = suspenso, misterio, crimen o terror; `otro_mundo` = ciencia ficción o fantasía. " +
+        "**Tiempo** (`time`): en películas, `corto` hasta 105 min, `normal` 106 a 135 y `largo` más de 135; en series, `corto` 1 temporada, `normal` 2 o 3 y `largo` 4 o más. " +
+        "De lo que cumple se toman los 40 más populares y se ordenan por afinidad con tus gustos (con sesión, sin lo que ya viste) y después por puntaje. " +
+        "Si no llegan a 4, se completa aflojando de a un filtro: primero `time` y después `mood` (`meta.relaxed`). " +
+        "**\"Dame otra\":** volvé a pedir con los ids ya mostrados en `exclude`.",
+      auth: "optional",
+      parameters: zodToQueryParams(quizQuerySchema, {
+        type: "¿Película o serie?",
+        mood: "¿Qué ganas tenés?",
+        time: "¿Cuánto tiempo tenés?",
+        exclude: `Ids de títulos que no tienen que venir, separados por coma (hasta ${SWIPE_EXCLUDE_MAX})`,
+      }),
+      responses: {
+        200: {
+          ...ok("El principal y las alternativas", ref("QuizPick")),
+          examples: {
+            "application/json": {
+              data: {
+                main: cardExample({ genre: "comedia", runtimeMinutes: 98, seasonsCount: null }),
+                alternatives: [cardExample({ genre: "comedia", runtimeMinutes: 101, seasonsCount: null })],
+              },
+              meta: { exact: 2, relaxed: [], basedOn: { genres: ["comedia"] } },
+            },
+          },
+        },
+        ...otherErrors(400),
+      },
+    }),
+  },
+};
+
 const homePaths = {
   "/api/inicio/estrenos": {
     get: op({
@@ -1352,6 +1391,7 @@ export const swaggerSpec = {
     { name: "Listas", description: "Modelo 3: listas públicas y privadas de títulos" },
     { name: "Inicio", description: "Secciones de la home (F9). Las destacadas (featured) son el respaldo de los estrenos y de las tendencias de la semana" },
     { name: "Deslizar", description: "Modo deslizar (F10): el mazo de tarjetas. Las marcas se guardan como calificaciones" },
+    { name: "¿Qué veo hoy?", description: "El cuestionario de 3 preguntas (F10). No guarda nada" },
     { name: "TMDB", description: "Búsqueda e import desde The Movie Database" },
     { name: "Sesiones", description: "Las propias y, para el admin, las de otro usuario (F6). Sin tokens" },
     { name: "Perfil" },
@@ -1365,6 +1405,7 @@ export const swaggerSpec = {
     ...titlesPaths,
     ...homePaths,
     ...swipePaths,
+    ...quizPaths,
     ...ratingsPaths,
     ...listsPaths,
     ...tmdbPaths,

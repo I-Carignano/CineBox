@@ -277,6 +277,7 @@ Base: `/api`. Respuestas de error con el formato `{ success: false, error: { mes
 | GET | `/api/inicio/tendencias` | Público | 200 `{ data, meta }`: lo más puntuado en CineBox en los últimos 7 días; si no alcanza, se completa con los mejor puntuados. 400 |
 | GET | `/api/inicio/populares` | Público | 200 `{ data }`: por popularidad de TMDB guardada en la base (películas y series intercaladas). 400 |
 | GET | `/api/deslizar` | Logueado | 200 `{ data, meta }`: próximo lote del Modo deslizar, sobre todo estrenos y sin lo que ya marcaste o tenés en una lista (`type`: `all`, `movie` o `series`; `limit` 1–20; `exclude`: ids de títulos separados por coma, hasta 200, para que no vuelvan). Cada marca se guarda con el `PUT` de calificaciones; 400; 401 |
+| GET | `/api/que-veo-hoy` | Público (sesión opcional) | 200 `{ data: { main, alternatives }, meta }`: un título para ver hoy y hasta 3 alternativas según `type` (`movie`, `series`), `mood` (`reir`, `emocionarme`, `accion`, `intriga`, `otro_mundo`) y `time` (`corto`, `normal`, `largo`), con `exclude` opcional; con sesión, sin lo que ya viste y según tus gustos; 400 |
 | POST | `/api/titulos` | admin, superadmin | 201 (`createdBy` = el admin); 400 validación o `tmdbId` repetido; 401 sin sesión; 403 `user` |
 | PUT | `/api/titulos/:id` | admin, superadmin | 200 (reemplazo completo); 400; 401; 403; 404 |
 | PATCH | `/api/titulos/:id` | admin, superadmin | 200 (parcial; `{ "featured": true }` destaca); 400; 401; 403; 404 |
@@ -340,7 +341,7 @@ Las rutas de `/api/peliculas` (deprecadas) siguen en el backend, pero el front y
 
 ### Documentación de la API (Swagger)
 
-Especificación **Swagger 2.0** de todos los endpoints (títulos, inicio, deslizar, calificaciones, listas, TMDB, sesiones, perfil, agente, sistema, películas deprecadas y los de Better Auth que usa la app), servida por el backend:
+Especificación **Swagger 2.0** de todos los endpoints (títulos, inicio, deslizar, ¿Qué veo hoy?, calificaciones, listas, TMDB, sesiones, perfil, agente, sistema, películas deprecadas y los de Better Auth que usa la app), servida por el backend:
 
 | Entorno | Swagger UI | JSON |
 |---|---|---|
