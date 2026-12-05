@@ -1,11 +1,13 @@
 // Cards de póster (presentacionales): no saben nada de axios ni de estado.
 // - TitleCard: un título del catálogo. Toda la card es un <Link> al detalle; `from` viaja en el state para que
 //   "Volver" del detalle regrese a la misma lista (con sus filtros).
+// - HomeTitleCard: la misma card, para las tarjetas resumidas del inicio (HomeCard).
 // - TmdbResultCard: un resultado de TMDB. Si ya está en el catálogo (localId) es un link al detalle local;
 //   si no, es un botón que avisa con onOpen (la página lo trae de TMDB y navega).
 import { Link } from "react-router";
 import { formatYear } from "../lib/format";
 import { GENRE_LABELS, TYPE_LABELS, type TitleType } from "../lib/titles";
+import type { HomeCard } from "../types/home";
 import type { Title, TmdbSearchResult } from "../types/title";
 import { Poster } from "./ui/Poster";
 import { Skeleton } from "./ui/Skeleton";
@@ -68,6 +70,18 @@ export const TitleCard = ({ title, from }: TitleCardProps) => (
       posterUrl={title.posterUrl}
       score={title.tmdbRating}
       details={titleDetails(title)}
+    />
+  </Link>
+);
+
+export const HomeTitleCard = ({ card, from }: { card: HomeCard; from: string }) => (
+  <Link to={`/titulos/${card.id}`} state={{ from }} className={cardClass}>
+    <CardBody
+      name={card.title}
+      type={card.type}
+      posterUrl={card.posterUrl}
+      score={card.tmdbRating}
+      details={[card.year, card.genre && GENRE_LABELS[card.genre]].filter(Boolean).join(" · ")}
     />
   </Link>
 );

@@ -89,6 +89,11 @@ export const cineboxApi = createApi({
       query: () => ({ url: "/inicio/estrenos" }),
       providesTags: ["Titles"],
     }),
+    // "Tendencias de la semana" (DF46, DF48). Mismo formato que los estrenos.
+    getTmdbTrending: build.query<HomeCarousel, void>({
+      query: () => ({ url: "/inicio/tmdb-tendencias", params: { window: "week" } }),
+      providesTags: ["Titles"],
+    }),
     // Del usuario de la sesión (401 sin ella).
     getHomeRecommended: build.query<HomeRecommended, void>({
       query: () => ({ url: "/inicio/recomendados" }),
@@ -346,6 +351,7 @@ export const {
   useUploadAvatarMutation,
   useDeleteAvatarMutation,
   useGetHomeReleasesQuery,
+  useGetTmdbTrendingQuery,
   useGetHomeRecommendedQuery,
   useGetHomeTrendingQuery,
   useGetHomePopularQuery,

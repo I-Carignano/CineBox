@@ -2,7 +2,7 @@
 import type { Genre, TitleType } from "../lib/titles";
 import type { Title } from "./title";
 
-// Tarjeta del carrusel grande. Lo que el título no tiene viene en null.
+// Tarjeta de los estrenos y de las tendencias de la semana. Lo que el título no tiene viene en null.
 export interface HomeCard {
   id: string;
   title: string;
@@ -15,7 +15,7 @@ export interface HomeCard {
   tmdbRating: number | null;
 }
 
-// source "featured" = respaldo con las destacadas; el carrusel se ve igual.
+// source "featured" = respaldo con las destacadas.
 export interface HomeCarousel {
   data: HomeCard[];
   meta: { source: "tmdb" | "featured" };
