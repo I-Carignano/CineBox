@@ -1,35 +1,22 @@
-// Accesos grandes del inicio a funciones que todavía no existen (F9): tarjetas informativas con "Próximamente", sin
-// link, así nada lleva a una página rota. Hoy solo "Modo deslizar": ¿Qué veo hoy? tiene su banner (HomeQuizBanner).
-import { LayersIcon } from "./ui/icons";
-
-const SHORTCUTS = [
-  {
-    title: "Modo deslizar",
-    description: "Un póster por vez: calificá o guardá lo que ves y descubrí qué te falta.",
-    icon: LayersIcon,
-  },
-];
+// Acceso grande del inicio al Modo deslizar (F10, DF52). Sin sesión, la ruta manda a /login y después vuelve.
+// ¿Qué veo hoy? tiene su banner (HomeQuizBanner).
+import { Link } from "react-router";
+import { ChevronRightIcon, LayersIcon } from "./ui/icons";
 
 export const HomeShortcuts = () => (
-  <ul aria-label="Próximas funciones" className="grid gap-3">
-    {SHORTCUTS.map(({ title, description, icon: Icon }) => (
-      <li
-        key={title}
-        className="flex items-center gap-4 rounded-xl border border-gold/40 bg-surface p-4"
-      >
-        <span className="flex size-12 shrink-0 items-center justify-center rounded-[10px] bg-gold text-on-gold">
-          <Icon className="size-6" />
-        </span>
-        <div className="flex min-w-0 flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <h2 className="font-semibold">{title}</h2>
-            <span className="rounded-full bg-gold-soft px-2 py-0.5 text-xs font-medium text-gold">
-              Próximamente
-            </span>
-          </div>
-          <p className="text-sm text-muted">{description}</p>
-        </div>
-      </li>
-    ))}
-  </ul>
+  <Link
+    to="/deslizar"
+    className="group flex items-center gap-4 rounded-xl border border-gold/40 bg-surface p-4 transition hover:border-gold hover:bg-surface-2"
+  >
+    <span className="flex size-12 shrink-0 items-center justify-center rounded-[10px] bg-gold text-on-gold">
+      <LayersIcon className="size-6" />
+    </span>
+    <div className="flex min-w-0 flex-1 flex-col gap-1">
+      <h2 className="font-semibold group-hover:text-gold">Modo deslizar</h2>
+      <p className="text-sm text-muted">
+        Un póster por vez: marcá lo que te gusta, lo que ya viste y lo que querés ver.
+      </p>
+    </div>
+    <ChevronRightIcon className="size-5 shrink-0 text-gold" />
+  </Link>
 );
