@@ -93,6 +93,7 @@ Lo que cada usuario hace con un título. Una por usuario, título y temporada.
 | `season` | número o vacío | vacío = la película o serie completa; un número = esa temporada (solo series, y tiene que existir) |
 | `score` | número | opcional, de 0,5 a 5 en pasos de 0,5; puntuar marca "La vi" |
 | `watched` / `liked` / `watchlist` | booleanos | "La vi", "Me gusta" y "Para ver"; por defecto `false` |
+| `dismissed` | booleano | "No me interesa" del Modo deslizar; por defecto `false`. No es una calificación (no se muestra ni se cuenta) y no convive con ninguna marca |
 | `review` | texto | opcional, hasta 2.000 caracteres |
 | `hasSpoilers` | booleano | por defecto `false` |
 | `watchedAt` | fecha o vacío | cuándo la vio; hoy por defecto al marcar "La vi"; no puede ser futura |
@@ -274,6 +275,7 @@ Base: `/api`. Respuestas de error con el formato `{ success: false, error: { mes
 | GET | `/api/inicio/recomendados` | Logueado | 200 `{ data, basedOn }`: títulos de los géneros que calificaste alto y todavía no viste. `type` y `limit` (1–20) opcionales; 400; 401 |
 | GET | `/api/inicio/tendencias` | Público | 200 `{ data, meta }`: lo más puntuado en CineBox en los últimos 7 días; si no alcanza, se completa con los mejor puntuados. 400 |
 | GET | `/api/inicio/populares` | Público | 200 `{ data }`: por popularidad de TMDB guardada en la base (películas y series intercaladas). 400 |
+| GET | `/api/deslizar` | Logueado | 200 `{ data, meta }`: próximo lote del Modo deslizar, sobre todo estrenos y sin lo que ya marcaste o tenés en una lista (`type`: `all`, `movie` o `series`; `limit` 1–20). Cada gesto se guarda con el `PUT` de calificaciones; 400; 401 |
 | POST | `/api/titulos` | admin, superadmin | 201 (`createdBy` = el admin); 400 validación o `tmdbId` repetido; 401 sin sesión; 403 `user` |
 | PUT | `/api/titulos/:id` | admin, superadmin | 200 (reemplazo completo); 400; 401; 403; 404 |
 | PATCH | `/api/titulos/:id` | admin, superadmin | 200 (parcial; `{ "featured": true }` destaca); 400; 401; 403; 404 |
@@ -288,10 +290,10 @@ Base: `/api`. Respuestas de error con el formato `{ success: false, error: { mes
 | GET | `/api/tmdb/buscar?q=&type=&page=` | Público | 200 `{ data, meta }` con películas y series de TMDB (`type`: `movie`, `series` o `all`); cada resultado trae `localId` si ya está en el catálogo; 400 sin `q` |
 | POST | `/api/tmdb/importar` | admin, superadmin | 200 con el resumen (creados, actualizados, salteados, fallidos). Body `{ movies, series }`, hasta 200 de cada uno; 400; 401; 403 `user` |
 | GET | `/api/calificaciones` | Público | 200 `{ data, meta }` con las **reseñas** activas (más recientes primero), con datos públicos del autor y del título; filtros `titleId`, `userId`, `season`; 400 query inválida |
-| GET | `/api/calificaciones/mias` | Logueado | 200 `{ data, meta }` con las propias; filtros `watched`, `liked`, `watchlist`, `titleId` y `type` (`movie` o `series`); 401 sin sesión |
+| GET | `/api/calificaciones/mias` | Logueado | 200 `{ data, meta }` con las propias (sin los "No me interesa"); filtros `watched`, `liked`, `watchlist`, `titleId` y `type` (`movie` o `series`); 401 sin sesión |
 | GET | `/api/calificaciones/titulo/:titleId/resumen` | Público | 200 con promedio de la comunidad, cantidad de calificaciones, de "la vi", de "me gusta", de reseñas y distribución por estrellas; con sesión suma `mia`; `?season=N` para una temporada; 400; 404 título inexistente o dado de baja |
-| PUT | `/api/calificaciones/titulo/:titleId` | Logueado | Crea (201) o actualiza (200) la propia; 400 validación (puntaje fuera de los pasos de 0,5, temporada en una película); 401; 404 título inexistente o dado de baja |
-| GET | `/api/calificaciones/:id` | Público | 200; 400 id mal formado; 404 no existe u oculta (el dueño y el admin sí la ven) |
+| PUT | `/api/calificaciones/titulo/:titleId` | Logueado | Crea (201) o actualiza (200) la propia; 400 validación (puntaje fuera de los pasos de 0,5, temporada en una película); 401; 404 título inexistente o dado de baja. `{ "dismissed": true }` = "No me interesa" (400 si el título ya tiene una marca) |
+| GET | `/api/calificaciones/:id` | Público | 200; 400 id mal formado; 404 no existe, oculta o "No me interesa" (el dueño y el admin sí la ven) |
 | PATCH | `/api/calificaciones/:id` | Dueño, admin, superadmin | 200; 400; 401; **403 `user` sobre una ajena**; 404 |
 | DELETE | `/api/calificaciones/:id` | Dueño, admin, superadmin | Dueño: **baja física**, 204. Admin sobre una ajena: **baja lógica** (la oculta), 200; con `?permanente=true`, **baja física**, 204; 401; 403; 404 |
 | PATCH | `/api/calificaciones/:id/restaurar` | admin, superadmin | 200 con la calificación visible de nuevo; 401; 403 `user`; 404 |
@@ -337,7 +339,7 @@ Las rutas de `/api/peliculas` (deprecadas) siguen en el backend, pero el front y
 
 ### Documentación de la API (Swagger)
 
-Especificación **Swagger 2.0** de todos los endpoints (títulos, inicio, calificaciones, listas, TMDB, sesiones, perfil, agente, sistema, películas deprecadas y los de Better Auth que usa la app), servida por el backend:
+Especificación **Swagger 2.0** de todos los endpoints (títulos, inicio, deslizar, calificaciones, listas, TMDB, sesiones, perfil, agente, sistema, películas deprecadas y los de Better Auth que usa la app), servida por el backend:
 
 | Entorno | Swagger UI | JSON |
 |---|---|---|

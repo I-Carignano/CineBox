@@ -198,10 +198,12 @@ Lo que la auditoría encontró y no estaba explícito en el plan. Lo ya cubierto
 ### F10 — Descubrir ⏳ (producto)
 - Los accesos van en la home (F9): la tarjeta de Modo deslizar y el banner de ¿Qué veo hoy?.
 - **Modo deslizar:** un póster por vez con La vi / Me gusta / puntaje / Para ver / Pasar; texto corto que explique para qué sirve (calificar lo que ya viste para mejorar tus recomendaciones). Excluye lo ya calificado.
+  - ✅ Backend (DF51, `feat/f10-deslizar-backend`): `GET /api/deslizar` (sobre todo estrenos) y "No me interesa" como `dismissed` en `Rating` (es el "Pasar"); los demás gestos usan el `PUT` de calificaciones.
+  - ⏳ Front.
 - **¿Qué veo hoy?:** película o serie, con quién, qué ganas, cuánto tiempo → filtros de género y duración, excluye lo visto, resultados que se pueden ir pasando.
 - **Descubrir:** filtros por tipo, género, año, plataforma y orden.
 - **Recomendaciones** por contenido: puntaje por géneros, directores y actores de lo que calificaste alto (≥ 4) y penalización de lo que calificaste bajo.
-- **PRs:** `feat/f10-deslizar`, `feat/f10-que-veo-hoy`, `feat/f10-descubrir`, `feat/f10-recomendaciones`.
+- **PRs:** `feat/f10-deslizar-backend`, `feat/f10-deslizar-frontend`, `feat/f10-que-veo-hoy`, `feat/f10-descubrir`, `feat/f10-recomendaciones`.
 
 ### F11 — Perfil ⏳ (producto)
 - Perfil público `/u/:username`: avatar (foto de F7 o inicial, DF33), nivel con barra de puntos, contadores (vistas, reseñas, seguidores, siguiendo), redes (Instagram, LinkedIn, Letterboxd).
