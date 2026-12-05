@@ -50,7 +50,7 @@ function shortText(text: string | undefined): string | null {
   return `${cut.slice(0, cut.lastIndexOf(" ")).replace(/[.,;:]+$/, "")}…`;
 }
 
-function toCard(title: Omit<TitleLean, "_id"> & { _id: unknown }): HomeCard {
+export function toCard(title: Omit<TitleLean, "_id"> & { _id: unknown }): HomeCard {
   return {
     id: String(title._id),
     title: title.title,
@@ -71,7 +71,7 @@ async function activeInOrder(ids: string[]): Promise<TitleLean[]> {
 }
 
 // Película, serie, película…; si de un tipo hay menos, sigue el otro. Cada tipo conserva su orden.
-function interleave(titles: TitleLean[]): TitleLean[] {
+export function interleave(titles: TitleLean[]): TitleLean[] {
   const movies = titles.filter((title) => title.type === "movie");
   const series = titles.filter((title) => title.type === "series");
   return Array.from({ length: Math.max(movies.length, series.length) }, (_, i) => [movies[i], series[i]])

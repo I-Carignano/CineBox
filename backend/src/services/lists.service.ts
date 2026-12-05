@@ -184,6 +184,12 @@ export async function listLists(
   };
 }
 
+// Los títulos que el usuario tiene en cualquiera de sus listas: el Modo deslizar no los muestra (DF51).
+export async function listTitleIdsInListsOf(ownerId: string): Promise<string[]> {
+  const ids = await List.distinct("items.titleId", { ownerId });
+  return ids.map(String);
+}
+
 // GET /api/listas/mias: todas las del usuario, públicas y privadas (también las que el admin ocultó: siguen
 // siendo suyas). Con `contiene`, cada una dice si ya tiene ese título.
 // Al eliminar un usuario (DF36): sus listas PRIVADAS se borran (nadie más las puede ver ni moderar, DF35). Las

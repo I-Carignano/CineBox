@@ -89,6 +89,30 @@ export function findActiveTitlesByIds(ids: string[]): Promise<TitleLean[]> {
   return Title.find({ _id: { $in: ids }, ...ACTIVE_ONLY }).lean<TitleLean[]>();
 }
 
+// Candidatos del Modo deslizar (DF51): activos, con póster y ya estrenados, por popularidad (los que no la tienen,
+// al final) y a igualdad el más nuevo. `since` = estrenados desde esa fecha; sin ella, cualquiera.
+export function findDeckTitles({
+  type,
+  since,
+  excludeIds,
+  limit,
+}: {
+  type: TitleType;
+  since: Date | null;
+  excludeIds: string[];
+  limit: number;
+}): Promise<TitleLean[]> {
+  const filter: QueryFilter<ITitleDocument> = {
+    ...ACTIVE_ONLY,
+    type,
+    _id: { $nin: excludeIds },
+    posterUrl: { $type: "string", $ne: "" },
+    // $not $gt: deja pasar a los que no tienen fecha (solo cuando no hay `since`).
+    releaseDate: since ? { $gte: since, $lte: new Date() } : { $not: { $gt: new Date() } },
+  };
+  return Title.find(filter).sort({ popularity: -1, releaseDate: -1, _id: 1 }).limit(limit).lean<TitleLean[]>();
+}
+
 // Los mejor puntuados de TMDB, opcionalmente de ciertos géneros o tipo y sin los ids que se excluyan.
 export function findTopTitles({
   genres,
