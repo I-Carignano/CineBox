@@ -186,20 +186,20 @@ Lo que la auditoría encontró y no estaba explícito en el plan. Lo ya cubierto
 
 ### F9 — Home estilo Glynbox ⏳ (producto, DF31 y DF45 a DF48) · inicio ✅
 - **Sin sesión (portada propia, no entró en el inicio):** hero con el logo de CineBox grande y una descripción, "Cómo funciona" (calificá, armá listas, descubrí), **carrusel infinito de pósters en movimiento** (respeta `prefers-reduced-motion`), últimas reseñas de la comunidad (F4) y CTA a registrarse. Hoy sin sesión se ve el mismo inicio, con la invitación a registrarse en "Recomendados para vos". A decidir.
-- ✅ **Inicio (DF45 y DF46):** carrusel grande con los **estrenos populares** (DF47; de respaldo, las destacadas), acceso a **Modo deslizar** ("Próximamente"), **Tendencias de la semana** (DF48), **Recomendados para vos** (con sesión), el banner **"¿No sabés qué ver?"** ("Próximamente", hasta ¿Qué veo hoy?), **Tendencias en CineBox** y **Populares**.
+- ✅ **Inicio (DF45 y DF46):** carrusel grande con los **estrenos populares** (DF47; de respaldo, las destacadas), acceso a **Modo deslizar** (habilitado en F10, DF52), **Tendencias de la semana** (DF48), **Recomendados para vos** (con sesión), el banner **"¿No sabés qué ver?"** ("Próximamente", hasta ¿Qué veo hoy?), **Tendencias en CineBox** y **Populares**.
 - ✅ Backend del inicio: `GET /api/inicio/recomendados`, `/tendencias` y `/populares` (un endpoint por sección) y `popularity` en `Title`. Las últimas reseñas usan un endpoint que ya existía. Quedaron fuera los estrenos (DF45).
 - ✅ Backend del carrusel grande: `GET /api/inicio/tmdb-tendencias` (DF46), con importación bajo demanda, caché de 1 hora y respaldo en las destacadas.
 - **Carrusel de estrenos (DF47, reemplaza a las tendencias):** ✅ backend `GET /api/inicio/estrenos` y front a todo el ancho con "+ Quiero verla". `/api/inicio/tmdb-tendencias` se queda para "Tendencias de la semana" (DF48).
 - ✅ **Footer** en todas las páginas, en columnas: marca, CineBox, Géneros (catálogo filtrado) y Ayuda (Privacidad, documentación de la API, repositorio; Términos y Contacto "Próximamente"), con la atribución de TMDB abajo. Sin columna de Plataformas (el catálogo no filtra por plataforma) y sin página de **Términos** (a decidir).
-- **Pendiente de F9:** **Modo deslizar** y **¿Qué veo hoy?** en PRs aparte (su detalle está abajo, en F10).
+- **Pendiente de F9:** **¿Qué veo hoy?** en un PR aparte (el Modo deslizar ya está; el detalle de los dos está abajo, en F10).
 - **Fuera de alcance:** guías / top 100, cumpleaños y actividad de amigos.
 - **PRs:** `feat/f9-inicio-backend`, `feat/f9-tendencias-tmdb-backend`, `feat/f9-inicio-frontend` (incluye el footer), `feat/f9-carrusel-estrenos-backend`, `feat/f9-carrusel-estrenos-frontend`, `feat/f9-inicio-secciones-frontend`.
 
 ### F10 — Descubrir ⏳ (producto)
 - Los accesos van en la home (F9): la tarjeta de Modo deslizar y el banner de ¿Qué veo hoy?.
 - **Modo deslizar:** un póster por vez con La vi / Me gusta / puntaje / Para ver / Pasar; texto corto que explique para qué sirve (calificar lo que ya viste para mejorar tus recomendaciones). Excluye lo ya calificado.
-  - ✅ Backend (DF51, `feat/f10-deslizar-backend`): `GET /api/deslizar` (sobre todo estrenos) y "No me interesa" como `dismissed` en `Rating` (es el "Pasar"); los demás gestos usan el `PUT` de calificaciones.
-  - ⏳ Front.
+  - ✅ Backend (DF51, `feat/f10-deslizar-backend`): `GET /api/deslizar` (sobre todo estrenos) y "No me interesa" como `dismissed` en `Rating` (el front no lo usa, DF52: se saca en el próximo PR de backend); las marcas usan el `PUT` de calificaciones.
+  - ✅ Front (DF52, `feat/f10-deslizar-frontend`): página `/deslizar`; en cada tarjeta se marca (La vi, Quiero verla, Me gusta, Agregar a lista) y se avanza con Siguiente (botón, arrastre o flechas), con Deshacer hacia atrás; "Pasar" es Siguiente y no guarda nada; acceso desde el inicio y el menú.
 - **¿Qué veo hoy?:** película o serie, con quién, qué ganas, cuánto tiempo → filtros de género y duración, excluye lo visto, resultados que se pueden ir pasando.
 - **Descubrir:** filtros por tipo, género, año, plataforma y orden.
 - **Recomendaciones** por contenido: puntaje por géneros, directores y actores de lo que calificaste alto (≥ 4) y penalización de lo que calificaste bajo.
