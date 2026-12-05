@@ -114,6 +114,13 @@ export const definitions: Record<string, SwaggerSchema> = {
     }),
   }),
 
+  SwipeDeck: object({
+    data: { type: "array", items: ref("HomeCard") },
+    meta: object({
+      rangeDays: { type: "integer", "x-nullable": true, description: "El rango de estreno más amplio que hizo falta (90, 365 o 1095 días); null = todo el catálogo" },
+    }),
+  }),
+
   HomeSection: object({ data: { type: "array", items: ref("Title") } }),
 
   HomeRecommended: object({
