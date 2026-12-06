@@ -180,7 +180,7 @@ Lo que la auditoría encontró y no estaba explícito en el plan. Lo ya cubierto
 
 ### F8 — Agente LLM ✅ (+1)
 - **Groq** con `openai/gpt-oss-20b` por su API compatible con OpenAI y `fetch`, **sin LangChain** (DF43, reemplaza a DF20; las clases 14–15 quedan como referencia de estructura).
-- ✅ Backend: `POST /api/agente/chat` (con sesión, 20 por minuto, sin streaming y sin guardar conversaciones) con herramientas sobre **nuestra base**: `buscar_titulos`, `detalle_titulo`, `mis_calificaciones`, `mis_listas`, `recomendar`. Responde texto y los títulos mencionados. Swagger, sección "Agente". `que_veo_hoy` pasa a F10.
+- ✅ Backend: `POST /api/agente/chat` (con sesión, 20 por minuto, sin streaming y sin guardar conversaciones) con herramientas sobre **nuestra base**: `buscar_titulos`, `detalle_titulo`, `mis_calificaciones`, `mis_listas`, `recomendar`. Responde texto y los títulos mencionados. Swagger, sección "Agente". `que_veo_hoy` como herramienta del asistente no se hace (DF58): la pantalla ya existe en F10.
 - ✅ Frontend (DF44): página `/asistente` (en lugar de la burbuja flotante) con el historial solo en memoria, que se manda en cada pedido, tarjetas de los títulos, requiere sesión, estados de carga y error, y aviso de Groq en el chat y en `/privacidad`.
 - **PRs:** `feat/f8-agente-backend`, `feat/f8-agente-frontend`.
 
@@ -195,18 +195,19 @@ Lo que la auditoría encontró y no estaba explícito en el plan. Lo ya cubierto
 - **Fuera de alcance:** guías / top 100, cumpleaños y actividad de amigos.
 - **PRs:** `feat/f9-inicio-backend`, `feat/f9-tendencias-tmdb-backend`, `feat/f9-inicio-frontend` (incluye el footer), `feat/f9-carrusel-estrenos-backend`, `feat/f9-carrusel-estrenos-frontend`, `feat/f9-inicio-secciones-frontend`.
 
-### F10 — Descubrir ⏳ (producto)
+### F10 — Descubrir ⏳ (producto; solo faltan las recomendaciones mejoradas)
 - Los accesos van en la home (F9): la tarjeta de Modo deslizar y el banner de ¿Qué veo hoy?.
 - **Modo deslizar:** un póster por vez con La vi / Me gusta / puntaje / Para ver / Pasar; texto corto que explique para qué sirve (calificar lo que ya viste para mejorar tus recomendaciones). Excluye lo ya calificado.
   - ✅ Backend (DF51, `feat/f10-deslizar-backend`): `GET /api/deslizar` (sobre todo estrenos); las marcas usan el `PUT` de calificaciones.
   - ✅ Front (DF52, `feat/f10-deslizar-frontend`): página `/deslizar`; en cada tarjeta se marca (La vi, Quiero verla, Me gusta, Agregar a lista) y se avanza con Siguiente (botón, arrastre o flechas), con Deshacer hacia atrás; "Pasar" es Siguiente y no guarda nada; acceso desde el inicio y el menú.
   - ✅ Ajuste (DF53, `fix/f10-deslizar-backend`): sale "No me interesa" (`dismissed`) del backend, `GET /api/deslizar` recibe `exclude` con lo que ya se pasó y `npm run limpiar:dismissed` limpia los datos viejos.
 - **¿Qué veo hoy?:** 3 preguntas (película o serie, qué ganas, cuánto tiempo) → un título principal y hasta 3 alternativas, sin lo visto, con "Dame otra".
-  - ✅ Backend (DF54, `feat/f10-que-veo-backend`): `GET /api/que-veo-hoy`, público con sesión opcional. Sin la herramienta `que_veo_hoy` del asistente (pendiente de decidir).
+  - ✅ Backend (DF54, `feat/f10-que-veo-backend`): `GET /api/que-veo-hoy`, público con sesión opcional. Sin la herramienta `que_veo_hoy` del asistente: decidido que no se hace (DF58).
   - ✅ Front (DF55, `feat/f10-que-veo-frontend`): la página `/que-veo-hoy` con las preguntas y el resultado, y el banner del inicio habilitado.
 - **Descubrir:** filtros por tipo, género, año, plataforma y orden, con paginado real.
   - ✅ Backend (DF56, `feat/f10-descubrir-backend`): `GET /api/titulos` suma `genre` con varios valores, `yearFrom`, `yearTo`, `provider` y `sort` (`popular`, `puntaje`, `recientes`, `titulo`), con `limit` de hasta 60; nuevo `GET /api/titulos/filtros` (géneros por tipo, años y plataformas). La plataforma entra: `providersAR` ya está en Mongo.
   - ✅ Front (DF57, `feat/f10-descubrir-frontend`): la página `/descubrir` con pestañas Todo / Películas / Series, géneros (varios), plataforma con logo, años y orden, "Filtros (n)" en celular, el estado en la URL y paginación numerada con "Mostrando X–Y de Z" (opcional de paginación, backend y front). "Recientes" manda `yearTo` con el año en curso.
+  - ✅ Ajustes (DF58, `fix/f10-ajustes-backend`): `sort=recientes` filtra lo ya estrenado (hasta hoy, hora de Argentina) y el asistente habla de "puntaje" sin nombrar TMDB.
 - **Recomendaciones** por contenido: puntaje por géneros, directores y actores de lo que calificaste alto (≥ 4) y penalización de lo que calificaste bajo.
 - **PRs:** `feat/f10-deslizar-backend`, `feat/f10-deslizar-frontend`, `feat/f10-que-veo-backend`, `feat/f10-que-veo-frontend`, `feat/f10-descubrir-backend`, `feat/f10-descubrir-frontend`, `feat/f10-recomendaciones`.
 
