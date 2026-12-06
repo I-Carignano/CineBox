@@ -56,20 +56,33 @@ const ratingFields = {
   watchedAt: watchedAtSchema.optional(),
 };
 
+// season y titleId son la clave de la calificación, no un dato: solos no alcanzan para crear o actualizar.
 const atLeastOneField = (obj: Record<string, unknown>) =>
-  Object.keys(obj).some((key) => key !== "season" && obj[key] !== undefined);
+  Object.keys(obj).some((key) => key !== "season" && key !== "titleId" && obj[key] !== undefined);
+
+// season: null u omitido = el título completo; un número = esa temporada (solo series, y tiene que existir).
+const seasonSchema = z
+  .number({ error: "La temporada tiene que ser un número" })
+  .int("La temporada tiene que ser un número entero")
+  .min(0, "La temporada no puede ser negativa")
+  .nullable()
+  .optional();
 
 // PUT /api/calificaciones/titulo/:titleId: crea o actualiza la calificación propia de ese título (y temporada).
-// season: null u omitido = el título completo; un número = esa temporada (solo series, y tiene que existir).
 export const upsertRatingSchema = z
+  .strictObject({ season: seasonSchema, ...ratingFields }, { error: unknownFieldError })
+  .refine(atLeastOneField, { error: "Hay que mandar al menos un dato de la calificación" });
+
+// POST /api/calificaciones (DF59): crea la calificación propia. Lo mismo que el upsert, pero el título va en el body
+// (la ruta REST estándar de crear) y si ya existe la de ese título y temporada responde 409 en vez de actualizarla.
+export const createRatingSchema = z
   .strictObject(
     {
-      season: z
-        .number({ error: "La temporada tiene que ser un número" })
-        .int("La temporada tiene que ser un número entero")
-        .min(0, "La temporada no puede ser negativa")
-        .nullable()
-        .optional(),
+      titleId: z
+        .string({ error: (issue) => (issue.input === undefined ? "titleId es obligatorio" : "titleId tiene que ser texto") })
+        .trim()
+        .regex(/^[0-9a-fA-F]{24}$/, "titleId no es un id válido"),
+      season: seasonSchema,
       ...ratingFields,
     },
     { error: unknownFieldError }
@@ -121,6 +134,7 @@ export const summaryQuerySchema = z.object({ season: seasonParam });
 export const deleteRatingQuerySchema = z.object({ permanente: booleanParam("permanente") });
 
 export type UpsertRatingInput = z.infer<typeof upsertRatingSchema>;
+export type CreateRatingInput = z.infer<typeof createRatingSchema>;
 export type UpdateRatingInput = z.infer<typeof updateRatingSchema>;
 export type ListRatingsInput = z.infer<typeof listRatingsQuerySchema>;
 export type MyRatingsInput = z.infer<typeof myRatingsQuerySchema>;

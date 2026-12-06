@@ -6,6 +6,7 @@ import { PipelineStage, QueryFilter, Types } from "mongoose";
 import Rating, { IRating, IRatingDocument } from "../models/Rating.js";
 import Title, { ITitleDocument } from "../models/Title.js";
 import {
+  CreateRatingInput,
   ListRatingsInput,
   MyRatingsInput,
   RatingStatus,
@@ -321,6 +322,34 @@ export async function upsertRating(
         applyChanges(saved, changes);
         return { rating: await saved.save(), created: false };
       }
+    }
+    throw error;
+  }
+}
+
+// POST /: crea la calificación del usuario para ese título y temporada (DF59). Si ya existe NO la toca: devuelve la
+// que había con created = false, y el controller responde 409. El admin crea a su nombre, igual que cualquiera.
+export async function createRating(
+  userId: string,
+  title: ITitleDocument,
+  input: CreateRatingInput
+): Promise<{ rating: IRatingDocument; created: boolean }> {
+  // El título ya se resolvió en el controller: el titleId del body no es un dato de la calificación.
+  const { titleId: _titleId, season: rawSeason, ...changes } = input;
+  const season = rawSeason ?? null;
+
+  const existing = await findOwnRating(userId, String(title._id), season);
+  if (existing) return { rating: existing, created: false };
+
+  const rating = new Rating({ userId, titleId: title._id, season });
+  applyChanges(rating, changes);
+  try {
+    return { rating: await rating.save(), created: true };
+  } catch (error) {
+    // Dos pedidos a la vez: el segundo choca con el índice único. Tampoco pisa el que quedó.
+    if (isDuplicateKeyError(error)) {
+      const saved = await findOwnRating(userId, String(title._id), season);
+      if (saved) return { rating: saved, created: false };
     }
     throw error;
   }

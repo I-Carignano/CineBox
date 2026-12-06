@@ -3,6 +3,8 @@
 // Reglas:
 //   - Leer: público. Una calificación oculta (baja lógica) o de un título dado de baja es 404, salvo para su
 //     dueño y para el admin.
+//   - Crear (POST): siempre a nombre de quien pide (el admin también: contenido editorial de CineBox). Si ya existe
+//     la de ese título y temporada, 409.
 //   - Escribir la propia: cualquier usuario logueado. Sobre una ajena: 403, salvo admin/superadmin.
 //   - Borrar: el dueño la borra para siempre; el admin modera (DELETE = ocultar, ?permanente=true = borrar).
 import { Request, Response } from "express";
@@ -14,6 +16,7 @@ import { isAdmin } from "../lib/roles.js";
 import { IRatingDocument } from "../models/Rating.js";
 import { ITitleDocument } from "../models/Title.js";
 import {
+  CreateRatingInput,
   DeleteRatingQuery,
   ListRatingsInput,
   MyRatingsInput,
@@ -129,6 +132,28 @@ export async function upsertRating(req: Request<{ titleId: string }, {}, UpsertR
 
   const { rating, created } = await ratingsService.upsertRating(req.user!.id, title, req.body);
   res.status(created ? 201 : 200).json(await ratingsService.toView(rating));
+}
+
+// POST /api/calificaciones (DF59): crea la calificación propia (userId sale de la sesión, nunca del body).
+// 201 si la creó; 409 si ya tenía una para ese título y temporada (no la pisa: para cambiarla, PUT o PATCH).
+export async function createRating(req: Request<{}, {}, CreateRatingInput>, res: Response): Promise<void> {
+  // Solo se califica lo que está en el catálogo: un título dado de baja da 404 también para el admin.
+  const title = await findTitleOrReply(req.body.titleId, res, false);
+  if (!title) return;
+  if (!seasonIsValidOrReply(title, req.body.season, res)) return;
+  if (!watchedAtIsValidOrReply(req.body, res)) return;
+
+  const { rating, created } = await ratingsService.createRating(req.user!.id, title, req.body);
+  if (!created) {
+    sendError(
+      res,
+      409,
+      `Ya tenés una calificación de este título${req.body.season != null ? ` para la temporada ${req.body.season}` : ""} (id ${rating._id}). ` +
+        "Para cambiarla usá PUT /api/calificaciones/titulo/:titleId o PATCH /api/calificaciones/:id"
+    );
+    return;
+  }
+  res.status(201).json(await ratingsService.toView(rating));
 }
 
 // GET /api/calificaciones/:id
