@@ -4,11 +4,13 @@
 //     Google solo aparece si el backend lo tiene habilitado (GET /api/config -> googleEnabled).
 //   - Email y contraseña ("credential"): modal que llama a POST /api/perfil/contrasena. Sirve para quien se
 //     registró con GitHub o Google y quiere poder entrar también con email y contraseña.
+//   - Si la cuenta YA tiene email y contraseña: "Cambiar contraseña" (ChangePasswordModal, DF60).
 import { useEffect, useState } from "react";
 import { authClient, useSession } from "../lib/auth-client";
 import { authErrorMessage } from "../lib/auth-errors";
 import { useGetAuthProvidersQuery } from "../store/api";
 import { AddPasswordModal } from "./AddPasswordModal";
+import { ChangePasswordModal } from "./ChangePasswordModal";
 import { ProviderIcon, SocialButton, type SocialProvider } from "./SocialButton";
 
 const PROVIDER_LABELS: Record<string, string> = {
@@ -41,6 +43,7 @@ export const LinkedAccounts = () => {
   const [linked, setLinked] = useState<string[] | null>(null);
   const [linkError, setLinkError] = useState<string | null>(null);
   const [addingPassword, setAddingPassword] = useState(false);
+  const [changingPassword, setChangingPassword] = useState(false);
 
   useEffect(() => {
     authClient.listAccounts().then(({ data }) => setLinked((data ?? []).map((a) => a.providerId)));
@@ -71,7 +74,22 @@ export const LinkedAccounts = () => {
             {linked.map((id) => (
               <li key={id} className="flex items-center gap-2">
                 {isSocial(id) ? <ProviderIcon provider={id} /> : <EmailIcon />}
-                {PROVIDER_LABELS[id] ?? id}
+                <span>
+                  {PROVIDER_LABELS[id] ?? id}
+                  {id === "credential" && (
+                    <>
+                      {" "}
+                      —{" "}
+                      <button
+                        type="button"
+                        onClick={() => setChangingPassword(true)}
+                        className="font-medium text-gold underline"
+                      >
+                        Cambiar contraseña
+                      </button>
+                    </>
+                  )}
+                </span>
               </li>
             ))}
             {!linked.includes("credential") && (
@@ -110,6 +128,8 @@ export const LinkedAccounts = () => {
           {linkError}
         </p>
       )}
+
+      {changingPassword && <ChangePasswordModal onClose={() => setChangingPassword(false)} />}
 
       {addingPassword && session && (
         <AddPasswordModal

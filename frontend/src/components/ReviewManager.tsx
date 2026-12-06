@@ -1,8 +1,10 @@
-// Moderación de reseñas del panel de admin (/admin/resenas). La ruta ya exige admin/superadmin y el backend
-// responde 403 a un user. Pestañas Activas / Ocultas / Todas (?estado= en la URL, como en títulos) y filtro por
-// título: se busca el título por nombre (GET /titulos?search=) y se filtra por su id (?titleId=).
-//   Fila activa:  Ocultar (baja lógica, modal ámbar: deja de verse en lo público y se puede restaurar).
-//   Fila oculta:  Restaurar · Eliminar definitivamente (baja física, modal rojo).
+// ABM de reseñas del panel de admin (/admin/resenas). La ruta ya exige admin/superadmin y el backend responde 403 a un
+// user. Pestañas Activas / Ocultas / Todas (?estado= en la URL, como en títulos) y filtro por título: se busca el título
+// por nombre (GET /titulos?search=) y se filtra por su id (?titleId=).
+// Alta y modificación (DF60, consigna §4.4 y §6.5): "+ Nueva reseña" (a nombre del admin, DF59) y "Editar" en cada fila,
+// de cualquier usuario, con el mismo formulario (ReviewFormModal).
+//   Fila activa:  Editar · Ocultar (baja lógica, modal ámbar: deja de verse en lo público y se puede restaurar).
+//   Fila oculta:  Editar · Restaurar · Eliminar definitivamente (baja física, modal rojo).
 // Reseñas PROPIAS del admin: el backend siempre las borra físicamente (el DELETE del dueño es definitivo, aunque
 // sea admin), así que no se ofrece "Ocultar": solo "Eliminar definitivamente".
 import { skipToken } from "@reduxjs/toolkit/query";
@@ -19,12 +21,15 @@ import {
   useGetReviewsQuery,
   useGetTitleByIdQuery,
   useGetTitlesQuery,
+  useLazyGetMyRatingsQuery,
   useRestoreRatingMutation,
 } from "../store/api";
 import type { RatingView } from "../types/rating";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { Pagination } from "./Pagination";
+import { ReviewFormModal } from "./ReviewFormModal";
 import { Avatar } from "./ui/Avatar";
+import { Button } from "./ui/Button";
 import { Skeleton } from "./ui/Skeleton";
 import { Stars } from "./ui/Stars";
 
@@ -90,6 +95,9 @@ export const ReviewManager = () => {
   const [restoreRating] = useRestoreRatingMutation();
   const [moderating, setModerating] = useState<Moderation | null>(null);
   const [restoringId, setRestoringId] = useState<string | null>(null);
+  // Formulario de alta ("new") o edición (la reseña); null = cerrado.
+  const [editing, setEditing] = useState<RatingView | "new" | null>(null);
+  const [fetchMine] = useLazyGetMyRatingsQuery();
 
   // Búsqueda de títulos con debounce para elegir el filtro.
   const [text, setText] = useState("");
@@ -140,6 +148,18 @@ export const ReviewManager = () => {
     }
   };
 
+  // El 409 del alta: abre la reseña propia que ya existe para ese título y temporada.
+  const handleEditExisting = async (existingTitleId: string, season: number | null) => {
+    try {
+      const mine = await fetchMine({ page: 1, limit: 50, titleId: existingTitleId }).unwrap();
+      const found = mine.data.find((rating) => rating.season === season);
+      if (!found) throw new Error("No se encontró la reseña");
+      setEditing(found);
+    } catch {
+      showToast("No se pudo abrir la reseña existente. Buscala en la lista y tocá Editar.", "error");
+    }
+  };
+
   const handleRestore = async (review: RatingView) => {
     setRestoringId(review._id);
     try {
@@ -161,7 +181,10 @@ export const ReviewManager = () => {
 
   return (
     <section className="flex flex-col gap-4">
-      <h2 className="text-2xl font-semibold">Moderar reseñas</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-2xl font-semibold">Administrar reseñas</h2>
+        <Button onClick={() => setEditing("new")}>+ Nueva reseña</Button>
+      </div>
 
       <div
         role="tablist"
@@ -394,6 +417,14 @@ export const ReviewManager = () => {
                       </td>
                       <td className="px-3 py-2">
                         <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setEditing(review)}
+                            aria-label={`Editar la reseña de ${authorName(review.author)} sobre ${subject}`}
+                            className={`${actionClass} border-border text-text hover:bg-surface-2`}
+                          >
+                            Editar
+                          </button>
                           {review.active && !own && (
                             <button
                               type="button"
@@ -439,6 +470,16 @@ export const ReviewManager = () => {
             onChange={(next) => setFilters({ page: next })}
           />
         </>
+      )}
+
+      {editing && (
+        <ReviewFormModal
+          // key: al abrir la existente desde el 409 el formulario arranca de cero con sus datos.
+          key={editing === "new" ? "new" : editing._id}
+          review={editing === "new" ? undefined : editing}
+          onClose={() => setEditing(null)}
+          onEditExisting={handleEditExisting}
+        />
       )}
 
       {moderating && (

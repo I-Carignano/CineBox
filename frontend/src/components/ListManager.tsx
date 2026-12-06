@@ -1,10 +1,12 @@
-// Moderación de listas del panel de admin (/admin/listas, F5, DF35). La ruta ya exige admin/superadmin y el
-// backend responde 403 a un user. Pestañas Activas / Ocultas / Todas y búsqueda por nombre (?estado=&q=&page= en
-// la URL). No edita listas ajenas (el backend da 403): solo modera, y solo las PÚBLICAS (lo privado es del usuario).
-//   Pública ajena activa:  Ocultar (baja lógica, modal ámbar: deja de verse en /listas y se puede restaurar).
-//   Pública ajena oculta:  Restaurar · Eliminar definitivamente (baja física, modal rojo; admin y superadmin).
-//   Privada ajena:         llega con lo mínimo (nombre, dueño, cantidad, estado), sin link ni acciones.
-//   Propia del admin:      sin acciones acá (la gestiona desde su lista, como dueño).
+// ABM de listas del panel de admin (/admin/listas, F5, DF35, DF60). La ruta ya exige admin/superadmin y el backend
+// responde 403 a un user. Pestañas Activas / Ocultas / Todas y búsqueda por nombre (?estado=&q=&page= en la URL).
+// Alta y modificación (consigna §4.4 y §6.5): "+ Nueva lista" (a nombre del admin, DF59) y "Editar" (AdminListFormModal:
+// nombre, descripción, visibilidad y títulos). Se edita la propia y cualquier PÚBLICA ajena; lo privado es del usuario
+// (DF35): en una privada ajena "Editar" está deshabilitado y no hay ninguna acción.
+//   Pública ajena activa:  Editar · Ocultar (baja lógica, modal ámbar: deja de verse en /listas y se puede restaurar).
+//   Pública ajena oculta:  Editar · Restaurar · Eliminar definitivamente (baja física, modal rojo; admin y superadmin).
+//   Privada ajena:         llega con lo mínimo (nombre, dueño, cantidad, estado), sin link; "Editar" deshabilitado.
+//   Propia del admin:      Editar · Eliminar definitivamente (el dueño siempre borra para siempre); Restaurar si la ocultaron.
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useToast } from "../hooks/useToast";
@@ -19,9 +21,11 @@ import {
   useRestoreListMutation,
 } from "../store/api";
 import type { ListSummary } from "../types/list";
+import { AdminListFormModal } from "./AdminListFormModal";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { ListOwnerTag } from "./ListCard";
 import { Pagination } from "./Pagination";
+import { Button } from "./ui/Button";
 import { LockIcon } from "./ui/icons";
 import { Skeleton } from "./ui/Skeleton";
 
@@ -95,6 +99,8 @@ export const ListManager = () => {
   const [restoreList] = useRestoreListMutation();
   const [moderating, setModerating] = useState<Moderation | null>(null);
   const [restoringId, setRestoringId] = useState<string | null>(null);
+  // Formulario de alta ("new") o edición (la lista); null = cerrado.
+  const [editing, setEditing] = useState<ListSummary | "new" | null>(null);
 
   // Si se sacó lo último de la última página, volver a la última que tenga datos.
   useEffect(() => {
@@ -146,7 +152,10 @@ export const ListManager = () => {
 
   return (
     <section className="flex flex-col gap-4">
-      <h2 className="text-2xl font-semibold">Moderar listas</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-2xl font-semibold">Administrar listas</h2>
+        <Button onClick={() => setEditing("new")}>+ Nueva lista</Button>
+      </div>
 
       <div
         role="tablist"
@@ -175,7 +184,7 @@ export const ListManager = () => {
       )}
       <p className="text-sm text-muted">
         Las listas privadas son de su dueño: acá solo ves el nombre, el dueño y la cantidad, y no se
-        moderan.
+        editan ni se moderan. Las públicas las podés editar, ocultar y eliminar.
       </p>
 
       <form
@@ -307,16 +316,33 @@ export const ListManager = () => {
                       </td>
                       <td className="px-3 py-2">
                         {!full ? (
-                          <span className="inline-flex items-center gap-1 text-xs whitespace-nowrap text-muted">
-                            <LockIcon className="size-3.5" /> Privada · solo el dueño
-                          </span>
-                        ) : own ? (
-                          <span className="text-xs whitespace-nowrap text-muted">
-                            Tuya · se gestiona desde la lista
-                          </span>
+                          <div className="flex flex-col items-start gap-1">
+                            {/* El span lleva el tooltip: un botón deshabilitado no siempre muestra el suyo. */}
+                            <span title="Las listas privadas solo las edita su dueño">
+                              <button
+                                type="button"
+                                disabled
+                                aria-label={`Editar la lista "${list.name}" (no disponible: las listas privadas solo las edita su dueño)`}
+                                className={`${actionClass} border-border text-muted`}
+                              >
+                                Editar
+                              </button>
+                            </span>
+                            <span className="inline-flex items-center gap-1 text-xs whitespace-nowrap text-muted">
+                              <LockIcon className="size-3.5" /> Privada · solo el dueño
+                            </span>
+                          </div>
                         ) : (
                           <div className="flex gap-2">
-                            {list.active && (
+                            <button
+                              type="button"
+                              onClick={() => setEditing(list)}
+                              aria-label={`Editar la lista "${list.name}"`}
+                              className={`${actionClass} border-border text-text hover:bg-surface-2`}
+                            >
+                              Editar
+                            </button>
+                            {list.active && !own && (
                               <button
                                 type="button"
                                 onClick={() => setModerating({ list, mode: "hide" })}
@@ -337,7 +363,7 @@ export const ListManager = () => {
                                 {restoringId === list._id ? "Restaurando..." : "Restaurar"}
                               </button>
                             )}
-                            {!list.active && (
+                            {(!list.active || own) && (
                               <button
                                 type="button"
                                 onClick={() => setModerating({ list, mode: "permanent" })}
@@ -362,6 +388,14 @@ export const ListManager = () => {
             onChange={(next) => setFilters({ page: next })}
           />
         </>
+      )}
+
+      {editing && (
+        <AdminListFormModal
+          list={editing === "new" ? undefined : editing}
+          isOwn={editing === "new" || editing.owner.id === session?.user.id}
+          onClose={() => setEditing(null)}
+        />
       )}
 
       {moderating && (

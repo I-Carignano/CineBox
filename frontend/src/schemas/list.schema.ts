@@ -40,9 +40,10 @@ export const toListFormValues = (list: ListDetail | ListSummary): ListFormValues
   visibility: list.isPublic ? "public" : "private",
 });
 
-// Descripción vacía = null (en una edición, la borra).
-export const toListPayload = (values: ListFormValues): ListPayload => ({
+// Descripción vacía = null (en una edición, la borra). Sin visibilidad (`withVisibility: false`) no se manda isPublic:
+// el admin que edita una lista ajena no cambia si es pública o privada (DF60: eso lo decide su dueño).
+export const toListPayload = (values: ListFormValues, withVisibility = true): ListPayload => ({
   name: values.name,
   description: values.description || null,
-  isPublic: values.visibility === "public",
+  ...(withVisibility ? { isPublic: values.visibility === "public" } : {}),
 });

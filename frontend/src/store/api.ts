@@ -19,6 +19,7 @@ import type {
   MyListsParams,
 } from "../types/list";
 import type {
+  CreateRatingPayload,
   MyRatingsFilters,
   Rating,
   RatingPayload,
@@ -225,11 +226,23 @@ export const cineboxApi = createApi({
       }),
       providesTags: ["Ratings"],
     }),
+    // Una calificación por id (el panel de admin la abre para editarla). 404 si no existe.
+    getRatingById: build.query<RatingView, string>({
+      query: (id) => ({ url: `/calificaciones/${id}` }),
+      providesTags: ["Ratings"],
+    }),
+    // POST (DF59): crea la propia, siempre a nombre de quien pide (también el admin). 409 si ya existe la de ese título
+    // y temporada: el formulario del admin lo muestra y ofrece editarla. El front público usa el upsert de abajo.
+    createRating: build.mutation<RatingView, CreateRatingPayload>({
+      query: (data) => ({ url: "/calificaciones", method: "POST", data }),
+      invalidatesTags: ["Ratings"],
+    }),
     // PUT = upsert de la propia: 201 si la crea, 200 si la actualiza (por título y temporada).
     upsertRating: build.mutation<RatingView, { titleId: string; data: RatingPayload }>({
       query: ({ titleId, data }) => ({ url: `/calificaciones/titulo/${titleId}`, method: "PUT", data }),
       invalidatesTags: ["Ratings"],
     }),
+    // PATCH: el dueño, o un admin sobre cualquiera (DF59).
     updateRating: build.mutation<RatingView, { id: string; data: Omit<RatingPayload, "season"> }>({
       query: ({ id, data }) => ({ url: `/calificaciones/${id}`, method: "PATCH", data }),
       invalidatesTags: ["Ratings"],
@@ -276,7 +289,7 @@ export const cineboxApi = createApi({
       query: (data) => ({ url: "/listas", method: "POST", data }),
       invalidatesTags: ["Lists"],
     }),
-    // Solo el dueño: nombre, descripción y visibilidad.
+    // El dueño, o un admin sobre una lista PÚBLICA ajena (DF59): nombre, descripción y visibilidad.
     updateList: build.mutation<ListDetail, { id: string; data: Omit<ListPayload, "items"> }>({
       query: ({ id, data }) => ({ url: `/listas/${id}`, method: "PATCH", data }),
       invalidatesTags: ["Lists"],
@@ -295,7 +308,7 @@ export const cineboxApi = createApi({
       query: (id) => ({ url: `/listas/${id}/restaurar`, method: "PATCH" }),
       invalidatesTags: ["Lists"],
     }),
-    // Títulos de la lista (solo el dueño). Agregar va al final; 400 si ya estaba.
+    // Títulos de la lista (el dueño, o un admin sobre una pública ajena). Agregar va al final; 400 si ya estaba.
     addListItem: build.mutation<ListDetail, { id: string; titleId: string; note?: string }>({
       query: ({ id, titleId, note }) => ({
         url: `/listas/${id}/items`,
@@ -411,6 +424,9 @@ export const {
   useGetReviewsQuery,
   useGetMyRatingsQuery,
   useGetRatingSummaryQuery,
+  useLazyGetMyRatingsQuery,
+  useLazyGetRatingByIdQuery,
+  useCreateRatingMutation,
   useUpsertRatingMutation,
   useUpdateRatingMutation,
   useDeleteRatingMutation,
