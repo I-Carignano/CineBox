@@ -1,11 +1,12 @@
-// Títulos de una lista dentro del formulario del admin (DF60): buscador para agregar (con una nota opcional) y la
-// lista de lo que ya tiene, con "Quitar". No sabe de dónde salen los datos: al CREAR una lista el padre los guarda
-// en memoria hasta el "Crear lista"; al EDITAR, el padre llama a la API en cada agregar o quitar (se ve enseguida).
-import { useId, useState } from "react";
+// Títulos de una lista dentro de un formulario (DF60, DF62): el botón "+ Agregar títulos" (ARRIBA de la lista) abre el
+// selector con pósters en modo múltiple (TitlePicker) y debajo van los títulos que ya tiene, con "Quitar". No sabe de
+// dónde salen los datos: al CREAR una lista el padre los guarda en memoria hasta el "Crear lista" (y, con onNoteChange,
+// se les puede escribir una nota); al EDITAR, el padre llama a la API (se ve enseguida).
+import { useState } from "react";
 import { ITEM_NOTE_MAX, itemsLabel } from "../lib/lists";
 import { TYPE_LABELS, type TitleType } from "../lib/titles";
 import type { Title } from "../types/title";
-import { TitleSearch } from "./TitleSearch";
+import { TitlePicker } from "./TitlePicker";
 import { Button } from "./ui/Button";
 import { Poster } from "./ui/Poster";
 
@@ -21,23 +22,15 @@ interface ListItemsEditorProps {
   items: EditorItem[];
   // true mientras se guarda un cambio: no se puede tocar nada más.
   busy?: boolean;
-  // false = no se pudo agregar: el título elegido queda para reintentar.
-  onAdd: (title: Title, note: string) => boolean | Promise<boolean>;
+  // Al confirmar el selector, con TODOS los títulos marcados. El selector se cierra cuando termina.
+  onAddMany: (titles: Title[]) => void | Promise<void>;
   onRemove: (item: EditorItem) => void | Promise<void>;
+  // Solo cuando la lista todavía no existe: la nota de un título que se arma en memoria.
+  onNoteChange?: (titleId: string, note: string) => void;
 }
 
-export const ListItemsEditor = ({ items, busy = false, onAdd, onRemove }: ListItemsEditorProps) => {
-  const noteId = useId();
-  // Título elegido que todavía no se agregó: se le puede poner una nota.
-  const [pending, setPending] = useState<Title | null>(null);
-  const [note, setNote] = useState("");
-
-  const handleAdd = async () => {
-    if (!pending) return;
-    if ((await onAdd(pending, note.trim())) === false) return;
-    setPending(null);
-    setNote("");
-  };
+export const ListItemsEditor = ({ items, busy = false, onAddMany, onRemove, onNoteChange }: ListItemsEditorProps) => {
+  const [picking, setPicking] = useState(false);
 
   return (
     <section aria-label="Títulos de la lista" className="flex flex-col gap-3">
@@ -45,50 +38,11 @@ export const ListItemsEditor = ({ items, busy = false, onAdd, onRemove }: ListIt
         Títulos <span className="text-muted">({itemsLabel(items.length)})</span>
       </h3>
 
-      {pending ? (
-        <div className="flex flex-col gap-2 rounded-xl border border-border bg-surface-2 p-3 text-sm">
-          <p>
-            Agregar <strong className="break-words">{pending.title}</strong>{" "}
-            <span className="text-muted">({TYPE_LABELS[pending.type]})</span>
-          </p>
-          <div className="flex flex-col gap-1">
-            <label htmlFor={noteId} className="text-muted">
-              Nota (opcional, {note.length}/{ITEM_NOTE_MAX})
-            </label>
-            <input
-              id={noteId}
-              type="text"
-              value={note}
-              onChange={(event) => setNote(event.target.value)}
-              maxLength={ITEM_NOTE_MAX}
-              placeholder="Ej: la de arranque"
-              className="rounded border border-border bg-surface px-3 py-2"
-            />
-          </div>
-          <div className="flex justify-end gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={busy}
-              onClick={() => {
-                setPending(null);
-                setNote("");
-              }}
-            >
-              Cancelar
-            </Button>
-            <Button size="sm" loading={busy} onClick={handleAdd}>
-              {busy ? "Agregando..." : "Agregar"}
-            </Button>
-          </div>
-        </div>
-      ) : (
-        <TitleSearch
-          label="Agregar un título"
-          excludeIds={items.map((item) => item.titleId)}
-          onPick={setPending}
-        />
-      )}
+      <div>
+        <Button variant="secondary" size="sm" disabled={busy} onClick={() => setPicking(true)}>
+          + Agregar títulos
+        </Button>
+      </div>
 
       {items.length === 0 ? (
         <p className="rounded-xl border border-dashed border-border p-4 text-center text-sm text-muted">
@@ -107,8 +61,19 @@ export const ListItemsEditor = ({ items, busy = false, onAdd, onRemove }: ListIt
                 <p className="font-medium break-words">{item.title}</p>
                 <p className="text-xs text-muted">
                   {TYPE_LABELS[item.type]}
-                  {item.note && ` · ${item.note}`}
+                  {!onNoteChange && item.note && ` · ${item.note}`}
                 </p>
+                {onNoteChange && (
+                  <input
+                    type="text"
+                    value={item.note ?? ""}
+                    onChange={(event) => onNoteChange(item.titleId, event.target.value)}
+                    maxLength={ITEM_NOTE_MAX}
+                    aria-label={`Nota para ${item.title} (opcional)`}
+                    placeholder="Nota (opcional). Ej: la de arranque"
+                    className="mt-1 w-full rounded border border-border bg-surface px-2 py-1 text-xs"
+                  />
+                )}
               </div>
               <Button
                 variant="secondary"
@@ -123,6 +88,20 @@ export const ListItemsEditor = ({ items, busy = false, onAdd, onRemove }: ListIt
             </li>
           ))}
         </ul>
+      )}
+
+      {picking && (
+        <TitlePicker
+          mode="multiple"
+          heading="Agregar títulos a la lista"
+          disabledIds={items.map((item) => item.titleId)}
+          disabledLabel="Ya en la lista"
+          onConfirm={async (titles) => {
+            await onAddMany(titles);
+            setPicking(false);
+          }}
+          onClose={() => setPicking(false)}
+        />
       )}
     </section>
   );
