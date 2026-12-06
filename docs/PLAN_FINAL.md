@@ -217,6 +217,11 @@ Salió de la auditoría del 06/12: la consigna (§4.3, §4.4, §6.5) pide CRUD c
 - ✅ Front (DF60, `feat/admin-crud-calificaciones-listas-frontend`): en `/admin/resenas` y `/admin/listas`, alta y edición además de la moderación (formularios RHF + Zod, modales de baja ya existentes; 409 con "Editarla"; privadas ajenas con Editar deshabilitado) y "Cambiar contraseña" en el perfil (`authClient.changePassword` con `revokeOtherSessions`).
 - ⏳ Fuera del código: cambiar las contraseñas de prod (admin, user, superadmin).
 
+### Selector de títulos (DF61) ⏳
+Un selector con pósters para elegir títulos al crear o editar reseñas y listas (admin y usuario).
+- ✅ Backend (DF61, `feat/selector-titulos-backend`): `GET /api/titulos?search=` sin distinguir tildes y por título original (`prisoners` → "Intriga"); `PATCH /api/calificaciones/:id` con `titleId` y `season` (404 / 400 / 409).
+- ⏳ Frontend: el selector con pósters y la edición del título de una reseña (PR siguiente).
+
 ### F11 — Perfil ⏳ (producto)
 - Perfil público `/u/:username`: avatar (foto de F7 o inicial, DF33), nivel con barra de puntos, contadores (vistas, reseñas, seguidores, siguiendo), redes (Instagram, LinkedIn, Letterboxd).
 - Pestañas: Perfil (actividad reciente), Ya vi, Para ver, Me gusta, Listas, Reseñas, Estadísticas; vista en grilla o carrusel. **Sin favoritas fijadas.**
