@@ -2,6 +2,7 @@
 // - TitleCard: un título del catálogo. Toda la card es un <Link> al detalle; `from` viaja en el state para que
 //   "Volver" del detalle regrese a la misma lista (con sus filtros).
 // - HomeTitleCard: la misma card, para las tarjetas resumidas del inicio (HomeCard).
+// - PickerTitleCard: un título dentro del selector de títulos (DF62). No navega: se marca y se desmarca.
 // - SearchResultCard: un resultado de /buscar. Si está en el catálogo (localId) es un link a su detalle; si no, es
 //   un botón que avisa con onOpen (la página lo trae al catálogo y navega).
 import { Link } from "react-router";
@@ -10,6 +11,7 @@ import type { SearchItem } from "../lib/search";
 import { GENRE_LABELS, TYPE_LABELS, type TitleType } from "../lib/titles";
 import type { HomeCard } from "../types/home";
 import type { Title } from "../types/title";
+import { CheckIcon } from "./ui/icons";
 import { Poster } from "./ui/Poster";
 import { Skeleton } from "./ui/Skeleton";
 
@@ -86,6 +88,69 @@ export const HomeTitleCard = ({ card, from }: { card: HomeCard; from: string }) 
     />
   </Link>
 );
+
+interface PickerTitleCardProps {
+  title: Title;
+  selected: boolean;
+  // Bloqueado (ej.: "Ya en la lista"): no se puede marcar.
+  disabledLabel?: string;
+  // Aviso que NO bloquea (ej.: "Ya reseñado").
+  noteLabel?: string;
+  onToggle: () => void;
+}
+
+// Mientras se elige, la tarjeta no muestra el puntaje ni la etiqueta Película/Serie (distraen del póster): arriba a la
+// derecha hay un círculo vacío que se llena con un tilde al marcarla. Marcada: borde dorado con un leve brillo.
+// Todo el botón marca y desmarca (aria-pressed), también con el teclado (Enter o Espacio).
+export const PickerTitleCard = ({ title, selected, disabledLabel, noteLabel, onToggle }: PickerTitleCardProps) => {
+  const disabled = !!disabledLabel;
+  const label = disabledLabel ?? noteLabel;
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      disabled={disabled}
+      aria-pressed={selected}
+      className={`${cardClass} text-left ${disabled ? "cursor-not-allowed" : "cursor-pointer"}`}
+    >
+      <div className="relative w-full">
+        <Poster
+          title={title.title}
+          src={title.posterUrl}
+          placeholder={TYPE_LABELS[title.type]}
+          className={`w-full transition ${
+            selected
+              ? "ring-2 ring-gold shadow-[0_0_14px_rgba(232,173,51,0.5)]"
+              : disabled
+                ? "opacity-40"
+                : "ring-gold group-hover:ring-2"
+          }`}
+        />
+        <span
+          aria-hidden="true"
+          className={`absolute top-2 right-2 flex size-6 items-center justify-center rounded-full border-2 transition ${
+            selected ? "border-gold bg-gold text-on-gold" : "border-white/80 bg-black/40"
+          } ${disabled ? "opacity-0" : ""}`}
+        >
+          {selected && <CheckIcon className="size-3.5" />}
+        </span>
+        {label && (
+          <span
+            className={`absolute inset-x-0 bottom-0 rounded-b-[10px] bg-black/80 px-1 py-1 text-center text-[11px] font-semibold ${
+              disabled ? "text-text" : "text-gold"
+            }`}
+          >
+            {label}
+          </span>
+        )}
+      </div>
+      <span className="flex flex-1 flex-col gap-0.5">
+        <span className={`line-clamp-2 text-sm font-semibold ${selected ? "text-gold" : ""}`}>{title.title}</span>
+        <span className="text-xs text-muted">{titleDetails(title)}</span>
+      </span>
+    </button>
+  );
+};
 
 interface SearchResultCardProps {
   item: SearchItem;

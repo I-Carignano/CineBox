@@ -1,14 +1,16 @@
 // Alta y edición de una lista desde el panel de admin (DF60, consigna §4.4 y §6.5), con sus títulos.
-//   - Nueva: nombre, descripción, visibilidad y títulos (con nota) → POST /listas, a nombre del admin (DF59). Los
-//     títulos se arman en memoria y viajan en el mismo POST.
-//   - Editar: PATCH /listas/:id con nombre, descripción y visibilidad; los títulos se agregan y quitan al instante
-//     (POST y DELETE /listas/:id/items). Una lista PÚBLICA ajena también se edita (DF59); su visibilidad no, que es de su
+//   - Nueva: nombre, descripción, visibilidad y títulos → POST /listas, a nombre del admin (DF59). Los títulos se
+//     eligen en el selector con pósters (DF62), se arman en memoria (con una nota opcional cada uno) y viajan en el
+//     mismo POST.
+//   - Editar: PATCH /listas/:id con nombre, descripción y visibilidad; los títulos se agregan (varios de una vez, desde
+//     el selector) y se quitan al instante (POST y DELETE /listas/:id/items). Una lista PÚBLICA ajena también se edita (DF59); su visibilidad no, que es de su
 //     dueño. Las privadas ajenas no llegan acá (el botón "Editar" está deshabilitado, DF35).
 // React Hook Form + Zod (schemas/list.schema.ts, los mismos topes que el backend). Invalida "Lists": el cambio se ve
 // en /listas, en el detalle y en "Mis listas".
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useId, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
+import { useAddTitlesToList } from "../hooks/useAddTitlesToList";
 import { useToast } from "../hooks/useToast";
 import { getErrorMessage } from "../lib/api";
 import { LIST_DESCRIPTION_MAX, LIST_NAME_MAX } from "../lib/lists";
@@ -20,7 +22,6 @@ import {
   type ListFormValues,
 } from "../schemas/list.schema";
 import {
-  useAddListItemMutation,
   useCreateListMutation,
   useGetListByIdQuery,
   useRemoveListItemMutation,
@@ -48,7 +49,7 @@ export const AdminListFormModal = ({ list, isOwn = true, onClose }: AdminListFor
   const { showToast } = useToast();
   const [createList] = useCreateListMutation();
   const [updateList] = useUpdateListMutation();
-  const [addListItem] = useAddListItemMutation();
+  const addTitles = useAddTitlesToList();
   const [removeListItem] = useRemoveListItemMutation();
   // Al editar, los títulos salen del detalle (se refresca solo con cada agregar o quitar).
   const { data: detail, isLoading: loadingDetail, error: detailError } = useGetListByIdQuery(list?._id ?? "", {
@@ -90,7 +91,7 @@ export const AdminListFormModal = ({ list, isOwn = true, onClose }: AdminListFor
       } else {
         const created = await createList({
           ...toListPayload(values),
-          items: staged.map((item) => ({ titleId: item.titleId, ...(item.note ? { note: item.note } : {}) })),
+          items: staged.map((item) => ({ titleId: item.titleId, ...(item.note?.trim() ? { note: item.note.trim() } : {}) })),
         }).unwrap();
         showToast(`Creaste la lista "${created.name}".`);
       }
@@ -100,26 +101,33 @@ export const AdminListFormModal = ({ list, isOwn = true, onClose }: AdminListFor
     }
   };
 
-  const handleAdd = async (title: Title, note: string): Promise<boolean> => {
+  // Lo marcado en el selector (todos juntos). Al crear se suma al formulario; al editar se agrega a la lista.
+  const handleAddMany = async (titles: Title[]) => {
     if (!list) {
       setStaged((current) => [
         ...current,
-        { titleId: title._id, title: title.title, type: title.type, posterUrl: title.posterUrl ?? null, note: note || null },
+        ...titles
+          .filter((title) => !current.some((item) => item.titleId === title._id))
+          .map((title) => ({
+            titleId: title._id,
+            title: title.title,
+            type: title.type,
+            posterUrl: title.posterUrl ?? null,
+            note: null,
+          })),
       ]);
-      return true;
+      return;
     }
     setItemBusy(true);
     try {
-      await addListItem({ id: list._id, titleId: title._id, note: note || undefined }).unwrap();
-      showToast(`Agregaste "${title.title}" a la lista.`);
-      return true;
-    } catch (err) {
-      showToast(`No se pudo agregar el título: ${getErrorMessage(err)}`, "error");
-      return false;
+      await addTitles(list._id, titles);
     } finally {
       setItemBusy(false);
     }
   };
+
+  const handleNoteChange = (titleId: string, note: string) =>
+    setStaged((current) => current.map((item) => (item.titleId === titleId ? { ...item, note: note || null } : item)));
 
   const handleRemove = async (item: EditorItem) => {
     if (!list) {
@@ -189,7 +197,13 @@ export const AdminListFormModal = ({ list, isOwn = true, onClose }: AdminListFor
               No se pudieron cargar los títulos: {getErrorMessage(detailError)}
             </p>
           ) : (
-            <ListItemsEditor items={items} busy={itemBusy} onAdd={handleAdd} onRemove={handleRemove} />
+            <ListItemsEditor
+              items={items}
+              busy={itemBusy}
+              onAddMany={handleAddMany}
+              onRemove={handleRemove}
+              onNoteChange={list ? undefined : handleNoteChange}
+            />
           )}
         </div>
 

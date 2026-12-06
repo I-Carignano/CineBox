@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { ListFormModal } from "../components/ListFormModal";
+import { TitlePicker } from "../components/TitlePicker";
 import { ListOwnerTag } from "../components/ListCard";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
@@ -22,6 +23,7 @@ import {
 } from "../components/ui/icons";
 import { Poster } from "../components/ui/Poster";
 import { Skeleton } from "../components/ui/Skeleton";
+import { useAddTitlesToList } from "../hooks/useAddTitlesToList";
 import { useGoBack } from "../hooks/useGoBack";
 import { useShare } from "../hooks/useShare";
 import { useToast } from "../hooks/useToast";
@@ -30,6 +32,7 @@ import { useSession } from "../lib/auth-client";
 import { formatDate, formatYear } from "../lib/format";
 import { itemsLabel } from "../lib/lists";
 import { TYPE_LABELS } from "../lib/titles";
+import type { Title } from "../types/title";
 import {
   useDeleteListMutation,
   useGetListByIdQuery,
@@ -158,6 +161,9 @@ const ListContent = ({ list, owner }: { list: ListDetailData; owner: boolean }) 
   const [removeItem] = useRemoveListItemMutation();
   const [deleteList, { isLoading: deleting }] = useDeleteListMutation();
   const [editing, setEditing] = useState(false);
+  // El selector de títulos con pósters (DF62): "+ Agregar títulos".
+  const [picking, setPicking] = useState(false);
+  const addTitles = useAddTitlesToList();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   // Un cambio de títulos a la vez: el orden siempre sale del servidor.
   const [busy, setBusy] = useState(false);
@@ -185,6 +191,17 @@ const ListContent = ({ list, owner }: { list: ListDetailData; owner: boolean }) 
       showToast(`No se pudo quitar: ${getErrorMessage(err)}`, "error");
     } finally {
       setBusy(false);
+    }
+  };
+
+  // Lo marcado en el selector, todo junto: se agregan de a uno, en orden, y se avisa cuántos entraron y cuáles no.
+  const addMany = async (titles: Title[]) => {
+    setBusy(true);
+    try {
+      await addTitles(list._id, titles);
+    } finally {
+      setBusy(false);
+      setPicking(false);
     }
   };
 
@@ -252,17 +269,26 @@ const ListContent = ({ list, owner }: { list: ListDetailData; owner: boolean }) 
           icon={<ListIcon className="size-6" />}
           title="Esta lista todavía no tiene títulos."
           description={
-            owner ? 'Entrá a cualquier película o serie y tocá "Agregar a lista".' : undefined
+            owner ? 'Tocá "+ Agregar títulos" o entrá a cualquier película o serie y tocá "Agregar a lista".' : undefined
           }
           action={
             owner ? (
-              <Link to="/titulos" className="text-sm text-gold underline">
-                Ir al catálogo
-              </Link>
+              <Button size="sm" onClick={() => setPicking(true)}>
+                + Agregar títulos
+              </Button>
             ) : undefined
           }
         />
       ) : (
+        <>
+        {owner && (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-semibold">Títulos</h2>
+            <Button size="sm" disabled={busy} onClick={() => setPicking(true)}>
+              + Agregar títulos
+            </Button>
+          </div>
+        )}
         <ol
           aria-label={`Títulos de ${list.name}`}
           className={`flex flex-col gap-3 transition-opacity ${busy ? "opacity-60" : ""}`}
@@ -280,8 +306,19 @@ const ListContent = ({ list, owner }: { list: ListDetailData; owner: boolean }) 
             />
           ))}
         </ol>
+        </>
       )}
 
+      {picking && (
+        <TitlePicker
+          mode="multiple"
+          heading="Agregar títulos a la lista"
+          disabledIds={list.items.map((item) => item.titleId)}
+          disabledLabel="Ya en la lista"
+          onConfirm={addMany}
+          onClose={() => setPicking(false)}
+        />
+      )}
       {editing && <ListFormModal list={list} onClose={() => setEditing(false)} />}
       {confirmingDelete && (
         <ConfirmDialog

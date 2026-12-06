@@ -108,6 +108,8 @@ export interface DiscoverFilters {
 }
 
 export interface DiscoverQuery {
+  // Texto del selector de títulos (DF62): busca en el título y en el original, sin distinguir tildes (DF61).
+  search?: string;
   type?: TitleType;
   genre?: string; // varios, separados por coma
   yearFrom?: number;
