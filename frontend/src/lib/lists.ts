@@ -4,6 +4,7 @@ import { plural } from "./ratings";
 
 export const LIST_NAME_MAX = 80;
 export const LIST_DESCRIPTION_MAX = 500;
+export const ITEM_NOTE_MAX = 280;
 
 // "1 título" / "12 títulos"
 export const itemsLabel = (count: number): string => plural(count, "título", "títulos");

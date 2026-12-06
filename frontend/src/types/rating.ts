@@ -66,6 +66,12 @@ export interface RatingPayload {
   watchedAt?: string | null; // AAAA-MM-DD
 }
 
+// Body de POST /calificaciones (DF59): lo mismo que el upsert, con el título en el body. 409 si ya existe la de ese
+// título y temporada.
+export interface CreateRatingPayload extends RatingPayload {
+  titleId: string;
+}
+
 // GET /calificaciones (reseñas públicas; estado solo cuenta para el admin).
 export interface ReviewFilters {
   page: number;
