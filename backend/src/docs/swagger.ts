@@ -216,12 +216,27 @@ const titlesPaths = {
     get: op({
       tag: "Títulos",
       summary: "Catálogo paginado de películas y series",
-      description: "Solo títulos activos, salvo que un admin pida `estado`.",
+      description:
+        "Solo títulos activos, salvo que un admin pida `estado`. Es el listado del catálogo y de **Descubrir** (F10, DF56): todos los filtros son opcionales y se combinan (Y entre filtros). " +
+        "**Orden:** `sort` = `popular` (por defecto), `puntaje`, `recientes` (estreno más nuevo primero) o `titulo` (A-Z). El par viejo `sortBy` + `sortOrder` (catálogo, panel y búsqueda) sigue andando, pero no se puede mezclar con `sort` (400). " +
+        "Los que no tienen el dato del orden (ej.: sin puntaje) quedan al final y el desempate es siempre por `_id`: las páginas no repiten títulos. " +
+        "**Paginado:** `page` desde 1 y `limit` de 1 a 60 (24 por defecto); `meta` trae `total` y `totalPages`, y una página más allá de la última da `data` vacío. " +
+        "Las opciones para armar los filtros salen de `GET /api/titulos/filtros`.",
       auth: "optional",
       parameters: zodToQueryParams(listTitlesQuerySchema, {
-        search: "Busca en el título y el título original",
+        page: "Página, desde 1. Ej.: `1`",
+        limit: "Resultados por página, de 1 a 60 (por defecto 24). Ej.: `24`",
+        search: "Busca en el título y el título original. Ej.: `padrino`",
+        type: "Solo películas (`movie`) o solo series (`series`)",
+        genre: "Uno o varios géneros separados por coma; alcanza con que el título tenga uno. Ej.: `accion,comedia`",
+        yearFrom: "Año de estreno mínimo (incluido). Ej.: `2000`",
+        yearTo: "Año de estreno máximo (incluido). Ej.: `2020`",
+        provider: "Plataforma en Argentina, con el nombre exacto de `GET /api/titulos/filtros`. Ej.: `Netflix`. Una que no existe da `data` vacío",
         featured: "true = solo destacados",
         estado: ESTADO_HELP,
+        sort: "Orden de Descubrir: `popular` (por defecto si no se manda ningún orden), `puntaje`, `recientes` o `titulo`",
+        sortBy: "Orden viejo (catálogo, panel y búsqueda): campo por el que ordenar. No se combina con `sort`",
+        sortOrder: "Sentido del orden viejo (`desc` por defecto). Solo junto con `sortBy`",
       }),
       responses: { 200: ok("Página de títulos", page("Title")), ...titleErrors(400) },
     }),
@@ -234,6 +249,40 @@ const titlesPaths = {
       responses: {
         201: ok("Título creado", ref("Title")),
         ...titleErrors([400, "Zod, o ya hay un título con ese tipo y tmdbId (\"Ya existe un título con ese id de TMDB\")"], 401, [403, "Rol `user`"]),
+      },
+    }),
+  },
+  "/api/titulos/filtros": {
+    get: op({
+      tag: "Títulos",
+      summary: "Opciones para los filtros de Descubrir",
+      description:
+        "F10, DF56. Lo que hay para elegir **hoy** en el catálogo (solo títulos activos): los géneros de películas y de series con su cantidad, el rango de años de estreno y las plataformas con suscripción en Argentina. " +
+        "Los valores se usan tal cual en `genre`, `yearFrom`, `yearTo` y `provider` de `GET /api/titulos`. Sin parámetros.",
+      auth: "none",
+      responses: {
+        200: {
+          ...ok("Opciones de filtro", ref("TitleFilterOptions")),
+          examples: {
+            "application/json": {
+              genres: {
+                movie: [
+                  { genre: "accion", count: 38 },
+                  { genre: "comedia", count: 21 },
+                ],
+                series: [
+                  { genre: "drama", count: 53 },
+                  { genre: "fantasia", count: 21 },
+                ],
+              },
+              years: { min: 1964, max: 2026 },
+              providers: [
+                { provider: "Netflix", logoUrl: "https://image.tmdb.org/t/p/w92/rK1KljqmbvO9HQa1PBFLILWah72.png", count: 31 },
+                { provider: "HBO Max", logoUrl: null, count: 31 },
+              ],
+            },
+          },
+        },
       },
     }),
   },
