@@ -211,10 +211,10 @@ Lo que la auditoría encontró y no estaba explícito en el plan. Lo ya cubierto
 - **Recomendaciones** por contenido: puntaje por géneros, directores y actores de lo que calificaste alto (≥ 4) y penalización de lo que calificaste bajo.
 - **PRs:** `feat/f10-deslizar-backend`, `feat/f10-deslizar-frontend`, `feat/f10-que-veo-backend`, `feat/f10-que-veo-frontend`, `feat/f10-descubrir-backend`, `feat/f10-descubrir-frontend`, `feat/f10-recomendaciones`.
 
-### Cierre de obligatorios (DF59) ⏳
+### Cierre de obligatorios (DF59, DF60) ⏳
 Salió de la auditoría del 06/12: la consigna (§4.3, §4.4, §6.5) pide CRUD completo de **cada modelo** desde el panel de admin y `POST /api/<recurso>` para crear.
 - ✅ Backend (DF59, `feat/admin-crud-calificaciones-listas-backend`): `POST /api/calificaciones` (201, 409 si ya existe; el `PUT` de upsert se mantiene); el admin y el superadmin crean a su nombre y editan listas **públicas** ajenas (`PATCH` y títulos de la lista; las privadas siguen siendo del usuario, 403); Swagger y README sin contraseñas.
-- ⏳ Front (`feat/admin-crud-calificaciones-listas-frontend`): en `/admin/resenas` y `/admin/listas`, alta y edición además de la moderación (formulario RHF + Zod, modales de baja ya existentes).
+- ✅ Front (DF60, `feat/admin-crud-calificaciones-listas-frontend`): en `/admin/resenas` y `/admin/listas`, alta y edición además de la moderación (formularios RHF + Zod, modales de baja ya existentes; 409 con "Editarla"; privadas ajenas con Editar deshabilitado) y "Cambiar contraseña" en el perfil (`authClient.changePassword` con `revokeOtherSessions`).
 - ⏳ Fuera del código: cambiar las contraseñas de prod (admin, user, superadmin).
 
 ### F11 — Perfil ⏳ (producto)
