@@ -74,9 +74,27 @@ export const addPasswordSchema = z
     path: ["confirmPassword"],
   });
 
+// Cambiar la contraseña (DF60): la actual, la nueva (mismas reglas que el registro; Better Auth admite hasta 128) y
+// repetirla. La nueva tiene que ser distinta de la actual.
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, { error: "Ingresá tu contraseña actual" }),
+    newPassword: newPassword.max(128, { error: "La contraseña admite hasta 128 caracteres" }),
+    confirmPassword: z.string().min(1, { error: "Repetí la contraseña nueva" }),
+  })
+  .refine((values) => values.newPassword === values.confirmPassword, {
+    error: "Las contraseñas no coinciden",
+    path: ["confirmPassword"],
+  })
+  .refine((values) => values.newPassword !== values.currentPassword, {
+    error: "La contraseña nueva tiene que ser distinta de la actual",
+    path: ["newPassword"],
+  });
+
 export type LoginFormValues = z.infer<typeof loginSchema>;
 export type RegisterFormValues = z.infer<typeof registerSchema>;
 export type ProfileFormValues = z.infer<typeof profileSchema>;
 export type UsernameFormValues = z.infer<typeof usernameFormSchema>;
 export type NameFormValues = z.infer<typeof nameFormSchema>;
 export type AddPasswordFormValues = z.infer<typeof addPasswordSchema>;
+export type ChangePasswordFormValues = z.infer<typeof changePasswordSchema>;
