@@ -68,6 +68,12 @@ const seasonSchema = z
   .nullable()
   .optional();
 
+// Id de un título en el body (POST y PATCH).
+const titleIdSchema = z
+  .string({ error: (issue) => (issue.input === undefined ? "titleId es obligatorio" : "titleId tiene que ser texto") })
+  .trim()
+  .regex(/^[0-9a-fA-F]{24}$/, "titleId no es un id válido");
+
 // PUT /api/calificaciones/titulo/:titleId: crea o actualiza la calificación propia de ese título (y temporada).
 export const upsertRatingSchema = z
   .strictObject({ season: seasonSchema, ...ratingFields }, { error: unknownFieldError })
@@ -78,10 +84,7 @@ export const upsertRatingSchema = z
 export const createRatingSchema = z
   .strictObject(
     {
-      titleId: z
-        .string({ error: (issue) => (issue.input === undefined ? "titleId es obligatorio" : "titleId tiene que ser texto") })
-        .trim()
-        .regex(/^[0-9a-fA-F]{24}$/, "titleId no es un id válido"),
+      titleId: titleIdSchema,
       season: seasonSchema,
       ...ratingFields,
     },
@@ -89,10 +92,13 @@ export const createRatingSchema = z
   )
   .refine(atLeastOneField, { error: "Hay que mandar al menos un dato de la calificación" });
 
-// PATCH /api/calificaciones/:id: cualquier subconjunto, sin season (cambiar de temporada = otra calificación).
+// PATCH /api/calificaciones/:id: cualquier subconjunto. DF61: también se puede mover la calificación a otro título
+// (titleId) y/u otra temporada (season; null = el título completo). Si cambia el título y no viene season, pasa al
+// título completo (la temporada de un título no vale en otro). El controller valida que exista, que la temporada
+// sea coherente y que no choque con otra del mismo dueño (409).
 export const updateRatingSchema = z
-  .strictObject(ratingFields, { error: unknownFieldError })
-  .refine(atLeastOneField, { error: "Hay que mandar al menos un campo" });
+  .strictObject({ titleId: titleIdSchema.optional(), season: seasonSchema, ...ratingFields }, { error: unknownFieldError })
+  .refine((obj) => Object.values(obj).some((value) => value !== undefined), { error: "Hay que mandar al menos un campo" });
 
 const pagination = {
   page: z.coerce.number().int().min(1).default(1),

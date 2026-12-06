@@ -230,7 +230,7 @@ const titlesPaths = {
       parameters: zodToQueryParams(listTitlesQuerySchema, {
         page: "Página, desde 1. Ej.: `1`",
         limit: "Resultados por página, de 1 a 60 (por defecto 24). Ej.: `24`",
-        search: "Busca en el título y el título original. Ej.: `padrino`",
+        search: "Busca en el título y en el título original, sin distinguir mayúsculas ni tildes (DF61). Ej.: `padrino`, `prisoners` o `nino`",
         type: "Solo películas (`movie`) o solo series (`series`)",
         genre: "Uno o varios géneros separados por coma; alcanza con que el título tenga uno. Ej.: `accion,comedia`",
         yearFrom: "Año de estreno mínimo (incluido). Ej.: `2000`",
@@ -491,12 +491,38 @@ const ratingsPaths = {
     patch: op({
       tag: "Calificaciones",
       summary: "Editar una calificación",
-      description: "La propia, cualquier rol. Una ajena, solo admin y superadmin (DF59). Sin `season`: cambiar de temporada es otra calificación.",
+      description:
+        "La propia, cualquier rol. Una ajena, solo admin y superadmin (DF59). Cualquier subconjunto de campos, con al menos uno. " +
+        "**Cambiar de título o temporada (DF61):** `titleId` mueve la calificación a otro título y `season` a otra temporada (`null` = el título completo). " +
+        "Si cambia el título y no mandás `season`, pasa al título completo. El destino tiene que ser un título activo (**404** si no existe o está dado de baja), " +
+        "la temporada tiene que ser de una serie y existir (**400**) y el dueño no puede tener ya otra calificación de ese título y temporada (**409**). " +
+        "Si no mandás `titleId` ni `season` (o mandás los mismos), no se valida nada de eso.",
       auth: "required",
-      parameters: [idParam("la calificación"), body(zodToSwagger(updateRatingSchema), "Al menos un campo")],
+      parameters: [
+        idParam("la calificación"),
+        body(
+          withExample(zodToSwagger(updateRatingSchema), {
+            titleId: "ID_DE_OTRO_TITULO",
+            season: null,
+            score: 4,
+            review: "La puse en el título equivocado; esta es la que quería reseñar.",
+            watched: true,
+            liked: false,
+            watchlist: false,
+            hasSpoilers: false,
+          }),
+          "Reemplazá ID_DE_OTRO_TITULO por el `_id` de un título (se obtiene con `GET /api/titulos?search=`). Borrá `titleId` y `season` si solo editás los datos"
+        ),
+      ],
       responses: {
-        200: ok("Actualizada", ref("Rating")),
-        ...ratingErrors(400, 401, [403, "`user` sobre una ajena", RATING_OF_OTHER], 404),
+        200: ok("Actualizada (con el título nuevo si se movió)", ref("Rating")),
+        ...ratingErrors(
+          [400, "Zod (campo no permitido, titleId mal formado, puntaje fuera de rango, ningún campo) o temporada inválida (en una película o inexistente)"],
+          401,
+          [403, "`user` sobre una ajena", RATING_OF_OTHER],
+          [404, "La calificación no existe (o está oculta y no sos dueño ni admin), o el título de destino no existe o está dado de baja", "Título no encontrado"],
+          [409, "El dueño ya tiene otra calificación de ese título y temporada", "Ya tenés una calificación de ese título (id 665f1c2ab1d4e8a9f0c12345). Editá esa o eliminala antes de mover esta"]
+        ),
       },
     }),
     delete: op({

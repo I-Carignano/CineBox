@@ -355,10 +355,39 @@ export async function createRating(
   }
 }
 
-// PATCH /:id (el dueño o un admin).
-export function updateRating(rating: IRatingDocument, input: UpdateRatingInput): Promise<IRatingDocument> {
-  applyChanges(rating, input);
-  return rating.save();
+// ¿Ya hay otra calificación del mismo dueño para ese título y temporada? (la propia no cuenta)
+export function findOtherRatingOfOwner(
+  rating: IRatingDocument,
+  titleId: string,
+  season: number | null
+): Promise<IRatingDocument | null> {
+  return Rating.findOne({ userId: rating.userId, titleId, season, _id: { $ne: rating._id } });
+}
+
+// A dónde queda la calificación después de un PATCH: el título y la temporada que vienen en el body; lo que no
+// viene se queda como estaba. Salvo que cambie el título sin decir la temporada: pasa al título completo (null).
+export function resolveTarget(rating: IRatingDocument, input: UpdateRatingInput): { titleId: string; season: number | null } {
+  const titleId = input.titleId !== undefined ? input.titleId : String(rating.titleId);
+  const titleChanges = titleId !== String(rating.titleId);
+  const season = input.season !== undefined ? input.season : titleChanges ? null : (rating.season ?? null);
+  return { titleId, season };
+}
+
+// PATCH /:id (el dueño o un admin). Con titleId o season la mueve a otro título u otra temporada (DF61): el controller
+// ya validó el destino. Devuelve null si justo en ese momento otro pedido ocupó el lugar (índice único): el
+// controller responde 409.
+export async function updateRating(rating: IRatingDocument, input: UpdateRatingInput): Promise<IRatingDocument | null> {
+  const { titleId, season } = resolveTarget(rating, input);
+  const { titleId: _titleId, season: _season, ...changes } = input;
+  if (titleId !== String(rating.titleId)) rating.set("titleId", new Types.ObjectId(titleId));
+  rating.set("season", season);
+  applyChanges(rating, changes);
+  try {
+    return await rating.save();
+  } catch (error) {
+    if (isDuplicateKeyError(error)) return null;
+    throw error;
+  }
 }
 
 // Baja lógica (moderación del admin): oculta la calificación. Repetirla no cambia la fecha de la primera baja.
