@@ -8,7 +8,9 @@ import { escapeRegex } from "../lib/escape-regex.js";
 import {
   CreateTitleInput,
   ListTitlesInput,
+  TITLE_GENRES,
   TitleGenre,
+  TitleSort,
   TitleStatus,
   TitleType,
   UpdateTitleInput,
@@ -28,20 +30,18 @@ function statusFilter(status: TitleStatus): QueryFilter<ITitleDocument> {
   return { ...ACTIVE_ONLY };
 }
 
-// Los filtros de la API más el rango de años, que por ahora solo pide el asistente (no es un query param público).
-export type TitleSearchInput = ListTitlesInput & { yearFrom?: number; yearTo?: number };
-
 // El filtro se arma campo por campo desde input ya validado por Zod: nunca se pasa el input crudo a Mongo.
 // `estado` solo cuenta si quien pide puede ver inactivos (admin); si no, siempre "activas".
 function buildFilter(
-  { search, type, genre, featured, estado, yearFrom, yearTo }: TitleSearchInput,
+  { search, type, genre, provider, featured, estado, yearFrom, yearTo }: ListTitlesInput,
   canSeeInactive: boolean
 ): QueryFilter<ITitleDocument> {
   const filter = statusFilter(canSeeInactive ? (estado ?? "activas") : "activas");
   if (type) filter.type = type;
-  if (genre) filter.genres = genre; // en un array, igualdad = "contiene"
+  if (genre) filter.genres = { $in: genre }; // con varios géneros alcanza con uno
+  if (provider) filter["providersAR.name"] = provider; // en un array de subdocumentos, igualdad = "alguno es"
   if (featured !== undefined) filter.featured = featured;
-  // Año de estreno (lo usa el asistente, F8). Las fechas se guardan en UTC.
+  // Año de estreno (Descubrir y el asistente). Las fechas se guardan en UTC.
   if (yearFrom !== undefined || yearTo !== undefined) {
     filter.releaseDate = {
       ...(yearFrom !== undefined ? { $gte: new Date(Date.UTC(yearFrom, 0, 1)) } : {}),
@@ -59,20 +59,73 @@ function buildFilter(
   return filter;
 }
 
-export async function listTitles(input: TitleSearchInput, canSeeInactive = false): Promise<Paginated<ITitleDocument>> {
+// Los órdenes de Descubrir (?sort=). Los que no tienen el dato (ej.: sin popularidad) quedan al final.
+// _id de desempate en todos: si no, títulos con el mismo valor de orden podrían repetirse entre páginas.
+const SORTS: Record<TitleSort, Record<string, 1 | -1>> = {
+  popular: { popularity: -1, _id: 1 },
+  puntaje: { tmdbRating: -1, _id: 1 },
+  recientes: { releaseDate: -1, _id: 1 },
+  titulo: { title: 1, _id: 1 },
+};
+
+export async function listTitles(input: ListTitlesInput, canSeeInactive = false): Promise<Paginated<ITitleDocument>> {
   const { page, limit, sortBy, sortOrder } = input;
+  const sort = input.sort ?? "popular";
   const filter = buildFilter(input, canSeeInactive);
 
-  const [data, total] = await Promise.all([
-    Title.find(filter)
-      // _id como desempate: si no, títulos con el mismo valor de orden podrían repetirse entre páginas.
-      .sort({ [sortBy]: sortOrder === "asc" ? 1 : -1, _id: 1 })
-      .skip((page - 1) * limit)
-      .limit(limit),
-    Title.countDocuments(filter),
-  ]);
+  // Con sortBy manda el orden viejo; si no, ?sort= (por defecto, popular).
+  const order: Record<string, 1 | -1> = sortBy ? { [sortBy]: sortOrder === "asc" ? 1 : -1, _id: 1 } : SORTS[sort];
+  const query = Title.find(filter)
+    .sort(order)
+    .skip((page - 1) * limit)
+    .limit(limit);
+  // A-Z en castellano: sin mayúsculas ni acentos de por medio ("Ángeles" va con la A).
+  if (!sortBy && sort === "titulo") query.collation({ locale: "es", strength: 1 });
+
+  const [data, total] = await Promise.all([query, Title.countDocuments(filter)]);
 
   return { data, meta: { total, page, limit, totalPages: Math.ceil(total / limit) } };
+}
+
+// Lo que se puede elegir en los filtros de Descubrir (GET /api/titulos/filtros): solo títulos activos.
+export interface TitleFilterOptions {
+  genres: Record<TitleType, { genre: TitleGenre; count: number }[]>;
+  years: { min: number | null; max: number | null };
+  providers: { provider: string; logoUrl: string | null; count: number }[];
+}
+
+export async function getFilterOptions(): Promise<TitleFilterOptions> {
+  const [genreRows, yearRows, providerRows] = await Promise.all([
+    Title.aggregate<{ _id: { type: TitleType; genre: TitleGenre }; count: number }>([
+      { $match: ACTIVE_ONLY },
+      { $unwind: "$genres" },
+      { $group: { _id: { type: "$type", genre: "$genres" }, count: { $sum: 1 } } },
+    ]),
+    // $year trabaja en UTC, igual que el filtro de años.
+    Title.aggregate<{ min: number; max: number }>([
+      { $match: { ...ACTIVE_ONLY, releaseDate: { $type: "date" } } },
+      { $group: { _id: null, min: { $min: { $year: "$releaseDate" } }, max: { $max: { $year: "$releaseDate" } } } },
+    ]),
+    Title.aggregate<{ _id: string; logoUrl: string | null; count: number }>([
+      { $match: ACTIVE_ONLY },
+      { $unwind: "$providersAR" },
+      { $group: { _id: "$providersAR.name", logoUrl: { $first: "$providersAR.logoUrl" }, count: { $sum: 1 } } },
+      { $sort: { count: -1, _id: 1 } },
+    ]),
+  ]);
+
+  // Los géneros salen en el orden de nuestra lista (el front los ordena por nombre si quiere).
+  const byGenre = (type: TitleType) =>
+    genreRows
+      .filter((row) => row._id.type === type)
+      .map((row) => ({ genre: row._id.genre, count: row.count }))
+      .sort((a, b) => TITLE_GENRES.indexOf(a.genre) - TITLE_GENRES.indexOf(b.genre));
+
+  return {
+    genres: { movie: byGenre("movie"), series: byGenre("series") },
+    years: { min: yearRows[0]?.min ?? null, max: yearRows[0]?.max ?? null },
+    providers: providerRows.map((row) => ({ provider: row._id, logoUrl: row.logoUrl ?? null, count: row.count })),
+  };
 }
 
 // Sin includeInactive (público y user), un título dado de baja es como si no existiera (el controller responde 404).

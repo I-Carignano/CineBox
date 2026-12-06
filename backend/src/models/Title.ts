@@ -121,6 +121,13 @@ titleSchema.index(
   { unique: true, partialFilterExpression: { tmdbId: { $type: "number" } } }
 );
 
+// Los tres órdenes de Descubrir (popular, puntaje y recientes, DF56) con _id de desempate: el sort sale del índice. Y
+// las plataformas, para el filtro ?provider=.
+titleSchema.index({ popularity: -1, _id: 1 });
+titleSchema.index({ tmdbRating: -1, _id: 1 });
+titleSchema.index({ releaseDate: -1, _id: 1 });
+titleSchema.index({ "providersAR.name": 1 });
+
 // Índice de texto en título y título original. default_language "none": sin stemming ni palabras vacías,
 // porque hay títulos en varios idiomas. La búsqueda del listado usa regex (encuentra palabras a medias, como
 // "padri"); este índice queda para búsquedas por palabra completa ($text) cuando el catálogo crezca con TMDB.

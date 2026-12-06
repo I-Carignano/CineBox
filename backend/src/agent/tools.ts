@@ -158,7 +158,7 @@ const TOOLS: Record<string, Tool> = {
         page: 1,
         limit,
         search: query,
-        genre,
+        genre: genre && [genre],
         type,
         yearFrom: anioDesde,
         yearTo: anioHasta,

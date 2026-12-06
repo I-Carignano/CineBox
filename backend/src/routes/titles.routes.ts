@@ -4,6 +4,7 @@
 import { Router } from "express";
 import {
   listTitles,
+  getTitleFilters,
   getTitleById,
   createTitle,
   replaceTitle,
@@ -34,6 +35,8 @@ const onlyAdmin = [authMiddleware, requireRole(...ADMIN_ROLES)];
 
 // optionalAuth en las lecturas: sin sesión (o con user) se ven solo los activos; el admin puede pedir más.
 router.get("/", optionalAuth, validateQuery(listTitlesQuerySchema), listTitles);
+// Opciones de los filtros de Descubrir (DF56): pública y antes de "/:id", que si no lo leería como un id.
+router.get("/filtros", getTitleFilters);
 // Alta bajo demanda desde TMDB (DF13): pública porque guardar en caché es una operación del sistema (DF14),
 // no el CRUD. Va antes de "/:id" para que se lea primero.
 router.get("/tmdb/:type/:tmdbId", optionalAuth, getOrImportTmdbTitle);
