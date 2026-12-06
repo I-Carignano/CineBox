@@ -206,7 +206,7 @@ Lo que la auditoría encontró y no estaba explícito en el plan. Lo ya cubierto
   - ✅ Front (DF55, `feat/f10-que-veo-frontend`): la página `/que-veo-hoy` con las preguntas y el resultado, y el banner del inicio habilitado.
 - **Descubrir:** filtros por tipo, género, año, plataforma y orden, con paginado real.
   - ✅ Backend (DF56, `feat/f10-descubrir-backend`): `GET /api/titulos` suma `genre` con varios valores, `yearFrom`, `yearTo`, `provider` y `sort` (`popular`, `puntaje`, `recientes`, `titulo`), con `limit` de hasta 60; nuevo `GET /api/titulos/filtros` (géneros por tipo, años y plataformas). La plataforma entra: `providersAR` ya está en Mongo.
-  - ⏳ Front: la página `/descubrir` (hoy "Próximamente") con pestañas por tipo, filtros y paginado.
+  - ✅ Front (DF57, `feat/f10-descubrir-frontend`): la página `/descubrir` con pestañas Todo / Películas / Series, géneros (varios), plataforma con logo, años y orden, "Filtros (n)" en celular, el estado en la URL y paginación numerada con "Mostrando X–Y de Z" (opcional de paginación, backend y front). "Recientes" manda `yearTo` con el año en curso.
 - **Recomendaciones** por contenido: puntaje por géneros, directores y actores de lo que calificaste alto (≥ 4) y penalización de lo que calificaste bajo.
 - **PRs:** `feat/f10-deslizar-backend`, `feat/f10-deslizar-frontend`, `feat/f10-que-veo-backend`, `feat/f10-que-veo-frontend`, `feat/f10-descubrir-backend`, `feat/f10-descubrir-frontend`, `feat/f10-recomendaciones`.
 

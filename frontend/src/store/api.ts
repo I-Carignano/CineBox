@@ -27,9 +27,11 @@ import type {
   ReviewFilters,
 } from "../types/rating";
 import type {
+  DiscoverQuery,
   ImportSummary,
   Paginated,
   Title,
+  TitleFilterOptions,
   TitleFilters,
   TitleImageKind,
   TitlePayload,
@@ -137,6 +139,16 @@ export const cineboxApi = createApi({
     // `estado` (activas / inactivas / todas) solo lo respeta el backend si quien pide es admin.
     getTitles: build.query<Paginated<Title>, TitleFilters>({
       query: (filters) => ({ url: "/titulos", params: filters }),
+      providesTags: ["Titles"],
+    }),
+    // Descubrir (DF56, DF57): el mismo listado con los filtros nuevos (varios géneros, años, plataforma y orden).
+    getDiscoverTitles: build.query<Paginated<Title>, DiscoverQuery>({
+      query: (params) => ({ url: "/titulos", params }),
+      providesTags: ["Titles"],
+    }),
+    // Lo que hay para elegir en los filtros de Descubrir: géneros por tipo, rango de años y plataformas.
+    getTitleFilterOptions: build.query<TitleFilterOptions, void>({
+      query: () => ({ url: "/titulos/filtros" }),
       providesTags: ["Titles"],
     }),
     // GET /titulos/:id devuelve el título sin envelope (400 si el id es inválido, 404 si no existe o está inactivo).
@@ -381,6 +393,8 @@ export const {
   useGetDeckQuery,
   useGetQuizPickQuery,
   useGetTitlesQuery,
+  useGetDiscoverTitlesQuery,
+  useGetTitleFilterOptionsQuery,
   useGetTitleByIdQuery,
   useLazyGetTitleByIdQuery,
   useCreateTitleMutation,

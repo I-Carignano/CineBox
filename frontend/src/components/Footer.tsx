@@ -1,7 +1,6 @@
 // Pie de página de toda la app (Layout, login / registro y completar perfil): columna de marca, columnas CineBox,
 // Géneros y Ayuda y, abajo, el copyright y la atribución obligatoria de TMDB (logo oficial + texto en inglés, tal como
 // lo pide TMDB). Lo que todavía no existe va como texto "Próximamente", sin link.
-// No hay columna de plataformas porque el catálogo no filtra por plataforma.
 // Va con mt-auto dentro de un contenedor flex en columna, así queda pegado al fondo de la ventana cuando el
 // contenido es corto.
 import type { ReactNode } from "react";
@@ -84,6 +83,7 @@ export const Footer = () => {
           <nav aria-label="Pie de página" className="contents">
             <Column title="CineBox">
               <RouteItem to="/titulos">Catálogo</RouteItem>
+              <RouteItem to="/descubrir">Descubrir</RouteItem>
               <RouteItem to="/listas">Listas</RouteItem>
               <RouteItem to="/asistente">Asistente</RouteItem>
               <RouteItem to="/deslizar">Modo deslizar</RouteItem>

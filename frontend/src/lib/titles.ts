@@ -74,6 +74,16 @@ export const SORT_OPTIONS: { value: `${SortField}:${SortOrder}`; label: string }
   { value: "title:desc", label: "Título (Z-A)" },
 ];
 
+// Orden de Descubrir (?sort=, DF56): lo que acepta el backend, con el nombre que se ve.
+export const DISCOVER_SORTS = ["popular", "puntaje", "recientes", "titulo"] as const;
+export type DiscoverSort = (typeof DISCOVER_SORTS)[number];
+export const DISCOVER_SORT_LABELS: Record<DiscoverSort, string> = {
+  popular: "Populares",
+  puntaje: "Mejor puntaje",
+  recientes: "Recientes",
+  titulo: "A–Z",
+};
+
 // Filtro de baja lógica del listado (?estado=). Solo cuenta para admin; sin él, el backend devuelve activas.
 export const TITLE_STATUSES = ["activas", "inactivas", "todas"] as const;
 export type TitleStatus = (typeof TITLE_STATUSES)[number];

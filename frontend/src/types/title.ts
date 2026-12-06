@@ -1,5 +1,5 @@
 // Misma forma que ITitle en el backend (backend/src/models/Title.ts). El JSON no trae tipos: los declaramos a mano.
-import type { Genre, SortField, SortOrder, TitleStatus, TitleType } from "../lib/titles";
+import type { DiscoverSort, Genre, SortField, SortOrder, TitleStatus, TitleType } from "../lib/titles";
 
 export interface CastMember {
   name: string;
@@ -94,6 +94,35 @@ export interface TitleFilters {
   sortBy: SortField;
   sortOrder: SortOrder;
   estado?: TitleStatus;
+}
+
+// Descubrir (DF56, DF57): filtros que viven en la URL y query params de GET /api/titulos para ese listado.
+export interface DiscoverFilters {
+  type?: TitleType;
+  genre: Genre[];
+  yearFrom?: number;
+  yearTo?: number;
+  provider?: string;
+  sort: DiscoverSort;
+  page: number;
+}
+
+export interface DiscoverQuery {
+  type?: TitleType;
+  genre?: string; // varios, separados por coma
+  yearFrom?: number;
+  yearTo?: number;
+  provider?: string;
+  sort: DiscoverSort;
+  page: number;
+  limit: number;
+}
+
+// GET /api/titulos/filtros: lo que hay para elegir en Descubrir (solo títulos activos).
+export interface TitleFilterOptions {
+  genres: Record<TitleType, { genre: Genre; count: number }[]>;
+  years: { min: number | null; max: number | null };
+  providers: { provider: string; logoUrl: string | null; count: number }[];
 }
 
 // Resultado de GET /api/tmdb/buscar: localId es el _id si ya está en el catálogo (y activo).
