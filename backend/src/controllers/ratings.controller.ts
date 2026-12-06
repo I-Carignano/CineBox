@@ -95,6 +95,14 @@ function watchedAtIsValidOrReply(input: UpdateRatingInput, res: Response): boole
   return true;
 }
 
+// 409 al mover una calificación a un título y temporada donde el dueño ya tiene otra. Para el admin que edita la de
+// otro usuario, el mensaje habla del usuario y no de "vos".
+function sendRatingConflict(res: Response, ownerIsMe: boolean, season: number | null, existingId: string | null): void {
+  const where = `de ese título${season !== null ? ` para la temporada ${season}` : ""}`;
+  const who = ownerIsMe ? `Ya tenés una calificación ${where}` : `Ese usuario ya tiene una calificación ${where}`;
+  sendError(res, 409, `${who}${existingId ? ` (id ${existingId})` : ""}. Editá esa o eliminala antes de mover esta`);
+}
+
 // ---- Handlers ----
 
 // GET /api/calificaciones: reseñas públicas. ?estado= solo lo respeta el service si quien pide es admin.
@@ -162,12 +170,34 @@ export async function getRatingById(req: Request<{ id: string }>, res: Response)
   if (rating) res.status(200).json(await ratingsService.toView(rating));
 }
 
-// PATCH /api/calificaciones/:id: el dueño o un admin.
+// PATCH /api/calificaciones/:id: el dueño o un admin. Puede cambiar los datos y también mover la calificación a otro
+// título o temporada (DF61): 404 si el título no existe o está de baja, 400 si la temporada no corresponde, 409 si ya hay otra.
 export async function updateRating(req: Request<{ id: string }, {}, UpdateRatingInput>, res: Response): Promise<void> {
   const rating = await findWritableOrReply(req, res);
   if (!rating) return;
   if (!watchedAtIsValidOrReply(req.body, res)) return;
-  res.status(200).json(await ratingsService.toView(await ratingsService.updateRating(rating, req.body)));
+
+  // DF61: si cambia el título o la temporada, el destino tiene que existir, ser coherente y estar libre.
+  const target = ratingsService.resolveTarget(rating, req.body);
+  const moves = target.titleId !== String(rating.titleId) || target.season !== (rating.season ?? null);
+  if (moves) {
+    // Solo se mueve a lo que está en el catálogo: un título dado de baja da 404 también para el admin.
+    const title = await findTitleOrReply(target.titleId, res, false);
+    if (!title) return;
+    if (!seasonIsValidOrReply(title, target.season, res)) return;
+    const other = await ratingsService.findOtherRatingOfOwner(rating, target.titleId, target.season);
+    if (other) {
+      sendRatingConflict(res, isOwner(req, rating), target.season, String(other._id));
+      return;
+    }
+  }
+
+  const saved = await ratingsService.updateRating(rating, req.body);
+  if (!saved) {
+    sendRatingConflict(res, isOwner(req, rating), target.season, null);
+    return;
+  }
+  res.status(200).json(await ratingsService.toView(saved));
 }
 
 // DELETE /api/calificaciones/:id
