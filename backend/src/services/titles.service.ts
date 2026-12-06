@@ -5,7 +5,7 @@
 import { QueryFilter, Types } from "mongoose";
 import Title, { ITitle, ITitleDocument } from "../models/Title.js";
 import { startOfTomorrowArgentina } from "../lib/argentina-date.js";
-import { escapeRegex } from "../lib/escape-regex.js";
+import { accentInsensitiveRegex } from "../lib/escape-regex.js";
 import {
   CreateTitleInput,
   ListTitlesInput,
@@ -58,7 +58,8 @@ function buildFilter(
   }
   if (search) {
     // Regex escapada (no $text): encuentra palabras a medias mientras se escribe ("padri" → "El padrino").
-    const safe = escapeRegex(search);
+    // Busca en el título traducido y en el original ("prisoners" → "Intriga"), sin distinguir mayúsculas ni tildes (DF61).
+    const safe = accentInsensitiveRegex(search);
     filter.$or = [
       { title: { $regex: safe, $options: "i" } },
       { originalTitle: { $regex: safe, $options: "i" } },
