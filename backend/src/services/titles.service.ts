@@ -4,6 +4,7 @@
 // Baja lógica (DF27): lo público solo ve activos; el admin puede pedir inactivos o todos (?estado, como películas).
 import { QueryFilter, Types } from "mongoose";
 import Title, { ITitle, ITitleDocument } from "../models/Title.js";
+import { startOfTomorrowArgentina } from "../lib/argentina-date.js";
 import { escapeRegex } from "../lib/escape-regex.js";
 import {
   CreateTitleInput,
@@ -33,8 +34,9 @@ function statusFilter(status: TitleStatus): QueryFilter<ITitleDocument> {
 // El filtro se arma campo por campo desde input ya validado por Zod: nunca se pasa el input crudo a Mongo.
 // `estado` solo cuenta si quien pide puede ver inactivos (admin); si no, siempre "activas".
 function buildFilter(
-  { search, type, genre, provider, featured, estado, yearFrom, yearTo }: ListTitlesInput,
-  canSeeInactive: boolean
+  { search, type, genre, provider, featured, estado, yearFrom, yearTo, sort }: ListTitlesInput,
+  canSeeInactive: boolean,
+  now: Date = new Date()
 ): QueryFilter<ITitleDocument> {
   const filter = statusFilter(canSeeInactive ? (estado ?? "activas") : "activas");
   if (type) filter.type = type;
@@ -42,10 +44,16 @@ function buildFilter(
   if (provider) filter["providersAR.name"] = provider; // en un array de subdocumentos, igualdad = "alguno es"
   if (featured !== undefined) filter.featured = featured;
   // Año de estreno (Descubrir y el asistente). Las fechas se guardan en UTC.
-  if (yearFrom !== undefined || yearTo !== undefined) {
+  // sort=recientes (DF58): sin estrenos futuros. Hasta el fin del día de hoy en Argentina; los que no tienen fecha
+  // tampoco entran, como con cualquier filtro de años. Si también hay yearTo, vale el tope más bajo.
+  const upTo = [
+    ...(yearTo !== undefined ? [new Date(Date.UTC(yearTo + 1, 0, 1))] : []),
+    ...(sort === "recientes" ? [startOfTomorrowArgentina(now)] : []),
+  ].sort((a, b) => a.getTime() - b.getTime())[0];
+  if (yearFrom !== undefined || upTo) {
     filter.releaseDate = {
       ...(yearFrom !== undefined ? { $gte: new Date(Date.UTC(yearFrom, 0, 1)) } : {}),
-      ...(yearTo !== undefined ? { $lt: new Date(Date.UTC(yearTo + 1, 0, 1)) } : {}),
+      ...(upTo ? { $lt: upTo } : {}),
     };
   }
   if (search) {
@@ -59,7 +67,8 @@ function buildFilter(
   return filter;
 }
 
-// Los órdenes de Descubrir (?sort=). Los que no tienen el dato (ej.: sin popularidad) quedan al final.
+// Los órdenes de Descubrir (?sort=). Los que no tienen el dato (ej.: sin popularidad) quedan al final. "recientes"
+// además filtra: solo lo ya estrenado (ver buildFilter).
 // _id de desempate en todos: si no, títulos con el mismo valor de orden podrían repetirse entre páginas.
 const SORTS: Record<TitleSort, Record<string, 1 | -1>> = {
   popular: { popularity: -1, _id: 1 },
