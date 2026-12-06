@@ -218,7 +218,7 @@ const titlesPaths = {
       summary: "Catálogo paginado de películas y series",
       description:
         "Solo títulos activos, salvo que un admin pida `estado`. Es el listado del catálogo y de **Descubrir** (F10, DF56): todos los filtros son opcionales y se combinan (Y entre filtros). " +
-        "**Orden:** `sort` = `popular` (por defecto), `puntaje`, `recientes` (estreno más nuevo primero) o `titulo` (A-Z). El par viejo `sortBy` + `sortOrder` (catálogo, panel y búsqueda) sigue andando, pero no se puede mezclar con `sort` (400). " +
+        "**Orden:** `sort` = `popular` (por defecto), `puntaje`, `recientes` (estreno más nuevo primero, **solo lo ya estrenado**: hasta el fin del día de hoy en Argentina; los que no tienen fecha tampoco entran, y `total` cuenta solo esos) o `titulo` (A-Z). Los demás órdenes no filtran por fecha. El par viejo `sortBy` + `sortOrder` (catálogo, panel y búsqueda) sigue andando, pero no se puede mezclar con `sort` (400). " +
         "Los que no tienen el dato del orden (ej.: sin puntaje) quedan al final y el desempate es siempre por `_id`: las páginas no repiten títulos. " +
         "**Paginado:** `page` desde 1 y `limit` de 1 a 60 (24 por defecto); `meta` trae `total` y `totalPages`, y una página más allá de la última da `data` vacío. " +
         "Las opciones para armar los filtros salen de `GET /api/titulos/filtros`.",
@@ -234,7 +234,7 @@ const titlesPaths = {
         provider: "Plataforma en Argentina, con el nombre exacto de `GET /api/titulos/filtros`. Ej.: `Netflix`. Una que no existe da `data` vacío",
         featured: "true = solo destacados",
         estado: ESTADO_HELP,
-        sort: "Orden de Descubrir: `popular` (por defecto si no se manda ningún orden), `puntaje`, `recientes` o `titulo`",
+        sort: "Orden de Descubrir: `popular` (por defecto si no se manda ningún orden), `puntaje`, `recientes` (más nuevos primero y sin estrenos futuros: hasta hoy, hora de Argentina) o `titulo`. Ej.: `recientes`",
         sortBy: "Orden viejo (catálogo, panel y búsqueda): campo por el que ordenar. No se combina con `sort`",
         sortOrder: "Sentido del orden viejo (`desc` por defecto). Solo junto con `sortBy`",
       }),
