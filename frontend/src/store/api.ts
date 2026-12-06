@@ -26,6 +26,7 @@ import type {
   RatingSummary,
   RatingView,
   ReviewFilters,
+  UpdateRatingPayload,
 } from "../types/rating";
 import type {
   DiscoverQuery,
@@ -242,8 +243,8 @@ export const cineboxApi = createApi({
       query: ({ titleId, data }) => ({ url: `/calificaciones/titulo/${titleId}`, method: "PUT", data }),
       invalidatesTags: ["Ratings"],
     }),
-    // PATCH: el dueño, o un admin sobre cualquiera (DF59).
-    updateRating: build.mutation<RatingView, { id: string; data: Omit<RatingPayload, "season"> }>({
+    // PATCH: el dueño, o un admin sobre cualquiera (DF59). Con titleId y/o season la mueve a otro título (DF61).
+    updateRating: build.mutation<RatingView, { id: string; data: UpdateRatingPayload }>({
       query: ({ id, data }) => ({ url: `/calificaciones/${id}`, method: "PATCH", data }),
       invalidatesTags: ["Ratings"],
     }),

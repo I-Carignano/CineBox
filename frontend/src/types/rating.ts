@@ -72,6 +72,11 @@ export interface CreateRatingPayload extends RatingPayload {
   titleId: string;
 }
 
+// Body de PATCH /calificaciones/:id: lo de siempre y, desde DF61, titleId (y season) para moverla a otro título.
+export interface UpdateRatingPayload extends RatingPayload {
+  titleId?: string;
+}
+
 // GET /calificaciones (reseñas públicas; estado solo cuenta para el admin).
 export interface ReviewFilters {
   page: number;
