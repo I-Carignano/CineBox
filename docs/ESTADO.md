@@ -1,6 +1,6 @@
 # ESTADO — CineBox (TP Final)
 
-_Actualizado: 05/12/2026_
+_Actualizado: 06/12/2026_
 
 > **CineBox** es el nombre nuevo de Cinema 24 (DF28). Las URLs de Render no cambian.
 
@@ -20,6 +20,7 @@ _Actualizado: 05/12/2026_
 | F8 · Agente LLM | ✅ **Completa** (opcional +1; DF43 y DF44): PR #31 (backend: `POST /api/agente/chat` con Groq y 5 herramientas sobre nuestra base) y PR #32 `feat/f8-agente-frontend` (página `/asistente` con chat, sugerencias, tarjetas de títulos, errores con "Reintentar" y aviso de Groq en `/privacidad`). Probado contra `peliculas-dev`. **F8 cerrada** |
 | F9 · Home estilo Glynbox | ⏳ **Inicio hecho**: backend (DF45, PR #33; DF46, PR #34) y front (PR `feat/f9-inicio-frontend`): home en `/` con el carrusel de tendencias de TMDB, recomendados, tendencias en CineBox, populares y footer nuevo. Probado contra `peliculas-dev` a 375 px y en escritorio, con y sin sesión. Después: PR #36 (textos de la interfaz sin nombrar TMDB) y PR `feat/f9-carrusel-estrenos-backend` (DF47: `GET /api/inicio/estrenos`, PR #37) y PR `feat/f9-carrusel-estrenos-frontend` (carrusel de estrenos a todo el ancho con "+ Quiero verla"). PR `feat/f9-inicio-secciones-frontend` (DF48: vuelve "Tendencias de la semana", banner "¿No sabés qué ver?", sin saludo en el carrusel y footer en columnas, PR #39). PR #40: Swagger y comentarios del backend describen `/api/inicio/tmdb-tendencias` como la fuente de "Tendencias de la semana" (ya no figura como reemplazada). PR #41: `/buscar` en una sola grilla (DF49). PR #42: al volver atrás se queda donde se estaba, en toda la app (DF50). El Modo deslizar sigue en F10; falta ¿Qué veo hoy? (hoy "Próximamente") |
 | F10 · Descubrir | ⏳ (solo faltan las recomendaciones mejoradas) PR #43: backend del Modo deslizar (DF51: `GET /api/deslizar` y `dismissed` en Rating). PR #44: página `/deslizar` (DF52, sin "No me interesa"). PR #45: DF53, sale `dismissed` y `GET /api/deslizar` recibe `exclude`. PR #46: `GET /api/que-veo-hoy` (DF54). PR #47: página `/que-veo-hoy` (DF55). PR #48: `GET /api/titulos` con más filtros, orden `sort` y `limit` hasta 60, y `GET /api/titulos/filtros` (DF56). PR #49: página `/descubrir` con pestañas, filtros (géneros, plataforma, años, orden), "Filtros (n)" en celular, estado en la URL y paginación numerada (opcional de paginación en el front, DF57). Rama `fix/f10-ajustes-backend` (DF58): "Recientes" sin estrenos futuros (hasta hoy, hora de Argentina), el asistente no nombra TMDB y se descarta la herramienta `que_veo_hoy`. **F10 completa salvo las recomendaciones mejoradas** |
+| Cierre de obligatorios (DF59) | ⏳ **Backend hecho** (rama `feat/admin-crud-calificaciones-listas-backend`): `POST /api/calificaciones` (201 / 409 si ya existe), el admin edita listas públicas ajenas y crea a su nombre, README sin contraseñas. **Falta el front:** alta y edición de reseñas y listas en el panel `/admin` (PR siguiente) y cambiar las contraseñas de prod |
 | F11–F13 | ⏳ |
 
 ### Plan de F2 (orden de PRs) ✅
@@ -47,7 +48,7 @@ _Actualizado: 05/12/2026_
 
 Renombrar servicios en Render **no** cambia estas URLs. No se crean servicios nuevos (habría que rehacer los callbacks de OAuth).
 
-Usuarios de prueba en producción: `superadmin@peliculas.com`, `admin@peliculas.com`, `user@peliculas.com` (contraseñas en el README del repo hasta F13; después, solo en el mail de entrega).
+Usuarios de prueba en producción: `superadmin@peliculas.com`, `admin@peliculas.com`, `user@peliculas.com` (las contraseñas ya no están en el README, DF59: solo en el mail de entrega; **cambiarlas en producción**, estuvieron en un repo público).
 
 ## Repos locales
 
@@ -85,7 +86,7 @@ Agente de la clase (clase 14, la 15 todavía no salió): `langchain ^1.6.3`, `@l
 | Fecha de la mesa y formato de la defensa | **Apenas la tengas** | Completar abajo; la entrega es por mail una semana antes |
 | Cloudflare R2 (bucket + claves) | ✅ Hecho (F7) | Bucket, token y las 5 `R2_*` cargadas en `.env` local y en Render |
 | Groq (API key) | ✅ Hecho (F8) | `GROQ_API_KEY` y `GROQ_MODEL` cargadas en `.env` local y en Render |
-| Sacar contraseñas de prueba del README | **F13** | Que queden solo en el mail de entrega |
+| Sacar contraseñas de prueba del README | ✅ Hecho (DF59) | Quedan solo en el mail de entrega. **Falta cambiarlas en producción** (siguen en el historial del repo) |
 
 ## Pendientes para completar
 
@@ -93,6 +94,8 @@ Agente de la clase (clase 14, la 15 todavía no salió): `langchain ^1.6.3`, `@l
 - [ ] Qué explicó el profe sobre la mesa y la defensa (promoción, formato): ______
 
 ## Próximo paso
+
+0. **Antes de la entrega (8/12):** cambiar las contraseñas de los 3 usuarios de prueba de producción; mergear el backend de DF59 y hacer el front del admin (alta y edición de reseñas y listas).
 
 1. **F10 · lo que sigue:** después del deploy de DF53, correr `npm run limpiar:dismissed` contra producción (README §3). Luego, las recomendaciones mejoradas. Al desplegar DF56, Mongoose crea 4 índices en `titles` (SPEC §4.2). A decidir si se hacen la portada sin sesión ("Cómo funciona", pósters en movimiento, reseñas) y las páginas de Términos y Contacto (PLAN_FINAL F9).
 2. Correr `npm run resync:tmdb` contra producción si todavía no se hizo (completa `popularity`; unos 5 minutos) y marcar al menos 6 destacadas con imagen de fondo (respaldo del carrusel).

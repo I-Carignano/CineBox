@@ -9,6 +9,7 @@ import { SwaggerSchema, zodToQueryParams, zodToSwagger } from "./zod-to-swagger.
 import { createTitleSchema, deleteTitleQuerySchema, listTitlesQuerySchema, updateTitleSchema } from "../schemas/title.schema.js";
 import { importTmdbSchema, searchTmdbQuerySchema } from "../schemas/tmdb.schema.js";
 import {
+  createRatingSchema,
   deleteRatingQuerySchema,
   listRatingsQuerySchema,
   myRatingsQuerySchema,
@@ -90,6 +91,9 @@ const body = (schema: SwaggerSchema, description?: string): SwaggerSchema => ({
   schema,
   ...(description ? { description } : {}),
 });
+
+// El body de ejemplo que Swagger UI precarga en "Try it out". Los ids son placeholders: se reemplazan por uno real.
+const withExample = (schema: SwaggerSchema, example: SwaggerSchema): SwaggerSchema => ({ ...schema, example });
 
 const page = (item: string): SwaggerSchema => ({
   type: "object",
@@ -398,6 +402,39 @@ const ratingsPaths = {
       }),
       responses: { 200: ok("Página de reseñas", page("Rating")), ...ratingErrors(400) },
     }),
+    post: op({
+      tag: "Calificaciones",
+      summary: "Crear mi calificación de un título",
+      description:
+        "DF59. Cualquier rol, siempre **a nombre de quien pide**: el `userId` sale de la sesión y no se puede mandar (campo no permitido → 400). El admin califica con su propio usuario (contenido editorial de CineBox). " +
+        "`titleId` obligatorio; `season` null u omitido = el título completo, un número = esa temporada (solo series). Además hace falta al menos un dato: `score` (0,5 a 5 en pasos de 0,5), `watched`, `liked`, `watchlist`, `review`, `hasSpoilers` o `watchedAt`. " +
+        "Si ya existe la calificación de ese título y temporada, **409** (no la pisa): para cambiarla, `PUT /api/calificaciones/titulo/{titleId}` o `PATCH /api/calificaciones/{id}`.",
+      auth: "required",
+      parameters: [
+        body(
+          withExample(zodToSwagger(createRatingSchema), {
+            titleId: "ID_DE_UN_TITULO",
+            season: null,
+            score: 4.5,
+            review: "Muy buena: el final no me lo esperaba.",
+            watched: true,
+            liked: true,
+            watchlist: false,
+            hasSpoilers: false,
+          }),
+          "Reemplazá ID_DE_UN_TITULO por el `_id` de un título (se obtiene con `GET /api/titulos`)"
+        ),
+      ],
+      responses: {
+        201: ok("Creada", ref("Rating")),
+        ...ratingErrors(
+          [400, "Zod (titleId inválido, puntaje fuera de rango, campo no permitido, ningún dato) o temporada inválida (en una película o inexistente)"],
+          401,
+          [404, "Título inexistente o dado de baja", "Título no encontrado"],
+          [409, "Ya tenés una calificación de ese título y temporada", "Ya tenés una calificación de este título (id 665f1c2ab1d4e8a9f0c12345). Para cambiarla usá PUT /api/calificaciones/titulo/:titleId o PATCH /api/calificaciones/:id"]
+        ),
+      },
+    }),
   },
   "/api/calificaciones/mias": {
     get: op({
@@ -454,7 +491,7 @@ const ratingsPaths = {
     patch: op({
       tag: "Calificaciones",
       summary: "Editar una calificación",
-      description: "La propia, cualquier rol. Una ajena, solo admin y superadmin. Sin `season`.",
+      description: "La propia, cualquier rol. Una ajena, solo admin y superadmin (DF59). Sin `season`: cambiar de temporada es otra calificación.",
       auth: "required",
       parameters: [idParam("la calificación"), body(zodToSwagger(updateRatingSchema), "Al menos un campo")],
       responses: {
@@ -488,7 +525,8 @@ const ratingsPaths = {
 };
 
 // ---- Listas ----
-const LIST_OWNER_ONLY = "Solo el dueño: sobre una ajena que se puede ver, 403 para cualquier rol (admin incluido); si no se puede ver, 404.";
+const LIST_OWNER_OR_ADMIN =
+  "El dueño, o admin y superadmin sobre una lista PÚBLICA ajena (DF59). Un `user` sobre una ajena que ve: 403; si no la ve, 404. Una PRIVADA ajena no se toca ni siendo admin: 403 (DF35).";
 const LIST_OF_OTHER = "No tenés permisos para modificar una lista de otro usuario";
 const listsPaths = {
   "/api/listas": {
@@ -508,9 +546,20 @@ const listsPaths = {
     post: op({
       tag: "Listas",
       summary: "Crear una lista",
-      description: "Cualquier rol. `isPublic` por defecto true. `items` opcional, sin títulos repetidos.",
+      description:
+        "Cualquier rol, siempre **a nombre de quien pide** (`ownerId` sale de la sesión): el admin crea listas con su usuario (contenido editorial de CineBox). `isPublic` por defecto true. `items` opcional, sin títulos repetidos.",
       auth: "required",
-      parameters: [body(zodToSwagger(createListSchema))],
+      parameters: [
+        body(
+          withExample(zodToSwagger(createListSchema), {
+            name: "Para ver en familia",
+            description: "Películas para un domingo de lluvia.",
+            isPublic: true,
+            items: [{ titleId: "ID_DE_UN_TITULO", note: "La de arranque" }],
+          }),
+          "Reemplazá ID_DE_UN_TITULO por el `_id` de un título, o borrá `items` para crear la lista vacía"
+        ),
+      ],
       responses: {
         201: ok("Lista creada", ref("ListDetail")),
         ...listErrors(400, 401, [404, "Algún título no existe o está dado de baja", "Título no encontrado: 665f1c2ab1d4e8a9f0c12345"]),
@@ -542,12 +591,12 @@ const listsPaths = {
     patch: op({
       tag: "Listas",
       summary: "Editar nombre, descripción o visibilidad",
-      description: `${LIST_OWNER_ONLY} No toca \`active\`: una oculta que pasa a privada sigue oculta.`,
+      description: `${LIST_OWNER_OR_ADMIN} No toca \`active\`: una oculta que pasa a privada sigue oculta.`,
       auth: "required",
       parameters: [idParam("la lista"), body(zodToSwagger(updateListSchema), "Al menos un campo")],
       responses: {
         200: ok("Lista actualizada", ref("ListDetail")),
-        ...listErrors(400, 401, [403, "Una ajena que se puede ver (cualquier rol)", LIST_OF_OTHER], 404),
+        ...listErrors(400, 401, [403, "`user` sobre una ajena que ve; admin o superadmin sobre una PRIVADA ajena", LIST_OF_OTHER], 404),
       },
     }),
     delete: op({
@@ -586,7 +635,7 @@ const listsPaths = {
     post: op({
       tag: "Listas",
       summary: "Agregar un título al final de la lista",
-      description: LIST_OWNER_ONLY,
+      description: LIST_OWNER_OR_ADMIN,
       auth: "required",
       parameters: [idParam("la lista"), body(zodToSwagger(addItemSchema))],
       responses: {
@@ -594,7 +643,7 @@ const listsPaths = {
         ...listErrors(
           [400, "Zod, lista llena o el título ya está", "El título ya está en la lista"],
           401,
-          [403, "Una ajena (cualquier rol)", LIST_OF_OTHER],
+          [403, "`user` sobre una ajena que ve; admin o superadmin sobre una PRIVADA ajena", LIST_OF_OTHER],
           [404, "La lista, o el título (\"Título no encontrado\"), no existe"]
         ),
       },
@@ -604,12 +653,12 @@ const listsPaths = {
     put: op({
       tag: "Listas",
       summary: "Reordenar los títulos",
-      description: `${LIST_OWNER_ONLY} Hay que mandar exactamente los títulos visibles de la lista, en el orden nuevo.`,
+      description: `${LIST_OWNER_OR_ADMIN} Hay que mandar exactamente los títulos visibles de la lista, en el orden nuevo.`,
       auth: "required",
       parameters: [idParam("la lista"), body(zodToSwagger(reorderItemsSchema))],
       responses: {
         200: ok("Lista reordenada", ref("ListDetail")),
-        ...listErrors(400, 401, [403, "Una ajena (cualquier rol)", LIST_OF_OTHER], 404),
+        ...listErrors(400, 401, [403, "`user` sobre una ajena que ve; admin o superadmin sobre una PRIVADA ajena", LIST_OF_OTHER], 404),
       },
     }),
   },
@@ -617,7 +666,7 @@ const listsPaths = {
     delete: op({
       tag: "Listas",
       summary: "Quitar un título de la lista",
-      description: LIST_OWNER_ONLY,
+      description: LIST_OWNER_OR_ADMIN,
       auth: "required",
       parameters: [idParam("la lista"), pathParam("titleId", "Id del título")],
       responses: {
@@ -625,7 +674,7 @@ const listsPaths = {
         ...listErrors(
           BAD_ID,
           401,
-          [403, "Una ajena (cualquier rol)", LIST_OF_OTHER],
+          [403, "`user` sobre una ajena que ve; admin o superadmin sobre una PRIVADA ajena", LIST_OF_OTHER],
           [404, "La lista no existe (\"Lista no encontrada\") o el título no estaba", "El título no está en la lista"]
         ),
       },
