@@ -65,7 +65,7 @@ const brief = (title: TitleLean) => ({
   anio: yearOf(title.releaseDate),
   tipo: typeLabel(title.type),
   generos: title.genres,
-  puntajeTmdb: title.tmdbRating ?? null,
+  puntajeDe10: title.tmdbRating ?? null,
 });
 
 const truncate = (text: string | undefined, max: number) =>
@@ -143,7 +143,7 @@ function tool<T>(
 
 const TOOLS: Record<string, Tool> = {
   buscar_titulos: tool(
-    "Busca películas y series en el catálogo de CineBox, ordenadas por puntaje de TMDB. Sin filtros devuelve las mejor puntuadas.",
+    "Busca películas y series en el catálogo de CineBox, ordenadas por puntaje (de 0 a 10). Sin filtros devuelve las mejor puntuadas.",
     parameters({
       query: optional("string", "Texto del título (o parte). No poner géneros acá"),
       genero: optional("string", `Uno de: ${TITLE_GENRES.join(", ")}`),
