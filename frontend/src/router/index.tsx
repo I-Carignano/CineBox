@@ -6,6 +6,7 @@ import { ADMIN_ROLES } from "../lib/roles";
 import { ProfileGate } from "./ProfileGate";
 import { ProtectedRoute } from "./ProtectedRoute";
 import { ComingSoon } from "../pages/ComingSoon";
+import { Discover } from "../pages/Discover";
 import { CompleteProfile } from "../pages/CompleteProfile";
 import { Home } from "../pages/Home";
 import { ListDetail } from "../pages/ListDetail";
@@ -62,18 +63,11 @@ export const router = createBrowserRouter([
           { path: "peliculas", loader: () => redirect("/titulos") },
           { path: "peliculas/:id", loader: ({ params }) => redirect(`/titulos/${params.id}`) },
 
-          // Secciones del menú que todavía no existen: una sola página "Próximamente" (nada de links rotos).
-          {
-            path: "descubrir",
-            element: (
-              <ComingSoon
-                section="Descubrir"
-                description="Carruseles de destacadas, tendencias y populares para encontrar tu próxima película o serie."
-              />
-            ),
-          },
+          // Descubrir (F10, DF57): los filtros van en la URL.
+          { path: "descubrir", element: <Discover /> },
           // ¿Qué veo hoy? (F10, DF55): las respuestas van en la URL.
           { path: "que-veo-hoy", element: <Tonight /> },
+          // Lo que todavía no existe: una sola página "Próximamente" (nada de links rotos).
           {
             path: "comunidad",
             element: (

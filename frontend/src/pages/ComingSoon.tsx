@@ -1,5 +1,5 @@
-// Page reutilizable para las secciones del menú que todavía no existen (Descubrir, ¿Qué veo hoy?,
-// Comunidad, Buscar): así el menú nunca lleva a un link roto ni a un 404. Cada ruta le pasa su nombre y texto.
+// Page reutilizable para las secciones del menú que todavía no existen (Comunidad): así el menú nunca lleva a un
+// link roto ni a un 404. Cada ruta le pasa su nombre y texto.
 import { Link, useSearchParams } from "react-router";
 import { Card } from "../components/ui/Card";
 import { buttonClasses } from "../components/ui/button-classes";
