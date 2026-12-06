@@ -269,7 +269,8 @@ Base: `/api`. Respuestas de error con el formato `{ success: false, error: { mes
 
 | Método | Ruta | Rol | Respuestas |
 |---|---|---|---|
-| GET | `/api/titulos` | Público | 200 `{ data, meta }` con los títulos **activos**, paginación y filtros; 400 si la query es inválida |
+| GET | `/api/titulos` | Público | 200 `{ data, meta }` con los títulos **activos**, paginación (`page`, `limit` de 1 a 60) y filtros por tipo, género, años, plataforma y texto, con orden; 400 si la query es inválida |
+| GET | `/api/titulos/filtros` | Público | 200 `{ genres, years, providers }`: los géneros (por tipo, con su cantidad), el rango de años y las plataformas que hay para elegir en Descubrir |
 | GET | `/api/titulos/:id` | Público | 200; 400 id mal formado; 404 no existe o está dado de baja (el admin sí lo ve) |
 | GET | `/api/inicio/estrenos` | Público | 200 `{ data, meta }`: los estrenos más populares de los últimos 90 días, intercalando películas y series (`type`: `all`, `movie` o `series`; `limit` 1–10, 6 por defecto), con caché de 1 hora; lo que no está en el catálogo se importa. Si TMDB falla, las destacadas con `meta.source: "featured"`. 400 |
 | GET | `/api/inicio/tmdb-tendencias` | Público | 200 `{ data, meta }`: tendencias de TMDB de hoy o de la semana (`window`: `day` o `week`; `type`: `all`, `movie` o `series`; `limit` 1–20), con caché de 1 hora; lo que no está en el catálogo se importa. Si TMDB falla, las destacadas con `meta.source: "featured"`. 400 |
@@ -335,7 +336,7 @@ Base: `/api`. Respuestas de error con el formato `{ success: false, error: { mes
 
 **Usuarios eliminados:** cuando un admin elimina a un usuario, se borran su cuenta, sus sesiones y sus **listas privadas**. Sus calificaciones y listas públicas quedan, con el autor como "Usuario eliminado", y se siguen pudiendo moderar ([DF36](docs/DECISIONES.md)).
 
-Filtros de `/api/titulos`: `page`, `limit` (máximo 50), `search` (título o título original), `type` (`movie` o `series`), `genre`, `featured` (`true` o `false`), `sortBy` (`createdAt`, `title`, `releaseDate`, `tmdbRating`) y `sortOrder`. Solo para admin: `estado` (`activas`, `inactivas` o `todas`; por defecto `activas`; para cualquier otro rol se ignora). Un valor inválido de `estado` da 400. Misma convención que películas, incluida la baja física con `?permanente=true`.
+Filtros de `/api/titulos` (todos opcionales y combinables): `page` y `limit` (de 1 a 60; 24 por defecto), `search` (título o título original), `type` (`movie` o `series`), `genre` (uno o varios separados por coma, ej.: `accion,comedia`), `yearFrom` y `yearTo` (año de estreno), `provider` (plataforma en Argentina, ej.: `Netflix`) y `featured` (`true` o `false`). Orden: `sort` (`popular` por defecto, `puntaje`, `recientes` o `titulo`) o, como antes, `sortBy` (`createdAt`, `title`, `releaseDate`, `tmdbRating`) con `sortOrder`; no se mezclan. Los valores para armar los filtros salen de `GET /api/titulos/filtros`. Solo para admin: `estado` (`activas`, `inactivas` o `todas`; por defecto `activas`; para cualquier otro rol se ignora). Un valor inválido da 400. Misma convención que películas, incluida la baja física con `?permanente=true`.
 
 Las rutas de `/api/peliculas` (deprecadas) siguen en el backend, pero el front ya usa solo `/api/titulos` (F3); las direcciones viejas `/peliculas` y `/peliculas/:id` del front redirigen a `/titulos`. Filtros: `page`, `limit` (máximo 50), `search` (título o director), `genre`, `available`, `minRating`, `sortBy` y `sortOrder`. Solo para admin: `estado` (`activas`, `inactivas` o `todas`; para cualquier otro rol se ignora).
 

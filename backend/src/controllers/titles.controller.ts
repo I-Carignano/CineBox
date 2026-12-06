@@ -30,6 +30,11 @@ export async function listTitles(req: Request, res: Response): Promise<void> {
   res.status(200).json(await titlesService.listTitles(res.locals.query as ListTitlesInput, isAdmin(req.user)));
 }
 
+// GET /api/titulos/filtros: lo que hay para elegir en Descubrir (géneros por tipo, rango de años y plataformas).
+export async function getTitleFilters(_req: Request, res: Response): Promise<void> {
+  res.status(200).json(await titlesService.getFilterOptions());
+}
+
 // Busca el título por id y responde 400 (id mal formado) o 404 (no existe) si corresponde.
 // includeInactive: si es false, un título dado de baja también da 404 (lo público no lo ve).
 // Devuelve null cuando ya respondió el error.

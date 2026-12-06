@@ -216,7 +216,8 @@ Base: `/api`. Las rutas de la entidad cuelgan de `/api/peliculas` (como pide la 
 | DELETE | `/api/peliculas/:id` | admin o superadmin | **Baja lógica:** 200 con la película (`active: false`, `deletedAt`). Idempotente: si ya estaba inactiva, 200 sin cambios | 400 id mal formado, 401, 403 (`user`), 404 |
 | DELETE | `/api/peliculas/:id?permanente=true` | admin o superadmin | **Baja física:** 204 sin body (activa o inactiva) | 400 (id o `permanente` distinto de `true`/`false`), 401, 403, 404 |
 | PATCH | `/api/peliculas/:id/restaurar` | admin o superadmin | 200 con la película (`active: true`, `deletedAt: null`). Idempotente sobre una activa | 400, 401, 403, 404 |
-| GET | `/api/titulos` | Público (solo activos; el admin puede pedir `estado`) | 200 `{ data, meta }` | 400 query inválida |
+| GET | `/api/titulos` | Público (solo activos; el admin puede pedir `estado`) | 200 `{ data, meta }`: catálogo y **Descubrir** (DF56), con filtros por `type`, `genre` (varios, separados por coma), `yearFrom`, `yearTo`, `provider` y `search`, orden `sort` y paginado `page` / `limit` (1–60, default 24) | 400 query inválida |
+| GET | `/api/titulos/filtros` | Público | 200 `{ genres: { movie, series }, years: { min, max }, providers }`: lo que hay para elegir en Descubrir (§4.2, DF56) | — |
 | GET | `/api/titulos/:id` | Público (el admin ve también los inactivos) | 200 título | 400 id mal formado, 404 no existe **o está inactivo** (salvo para admin) |
 | POST | `/api/titulos` | admin o superadmin | 201 título creado (`createdBy` = el admin) | 400 Zod o `tmdbId` repetido, 401, 403 (`user`) |
 | PUT | `/api/titulos/:id` | admin o superadmin | 200 (reemplazo completo: lo opcional que no venga vuelve a su default; no toca `active`, `deletedAt` ni `createdBy`) | 400, 401, 403, 404 |
@@ -294,7 +295,9 @@ GET y QUERY: el **GET con query params es el obligatorio** (consigna) y es el qu
 
 `mine` (filtro del TP2) **ya no existe** (F1): el schema no es estricto, así que `?mine=true` se ignora (200 con el listado completo, sin 400). `createdBy` no se usa como filtro ni como permiso.
 
-**Query params de `GET /api/titulos`:** `page` (default 1), `limit` (1–50, default 12), `search` (1–100; regex escapada sobre `title` y `originalTitle`), `type` (`movie` / `series`), `genre` (uno de `TITLE_GENRES`; "contiene"), `featured` (`"true"` / `"false"`), `sortBy` (`createdAt`, `title`, `releaseDate`, `tmdbRating`; default `createdAt`, con `_id` de desempate), `sortOrder` (default `desc`) y `estado` (`activas` / `inactivas` / `todas`, sin default en el schema: el service usa `activas`; `inactivas` y `todas` solo para admin y superadmin, para el resto se ignora y se ven las activas; un valor fuera de la lista da 400 para cualquier rol). Misma convención que películas (`estado` y `?permanente=true`). Schema no estricto: un parámetro desconocido se ignora.
+**Query params de `GET /api/titulos`** (`listTitlesQuerySchema`; todos opcionales y se combinan con Y; Descubrir, DF56): `page` (default 1) y `limit` (1–60, default 24); `search` (1–100; regex escapada sobre `title` y `originalTitle`); `type` (`movie` / `series`); `genre` (uno o varios de `TITLE_GENRES` separados por coma, `accion,comedia`: alcanza con que el título tenga uno; uno inexistente, vacío o repetido el parámetro, 400); `yearFrom` y `yearTo` (años enteros de 1888 a 2100, incluidos; `yearFrom` mayor que `yearTo`, 400; un título sin fecha de estreno no entra si se pide alguno); `provider` (nombre exacto de una plataforma de `providersAR`, ej.: `Netflix`; una que no existe da 200 sin resultados); `featured` (`"true"` / `"false"`); y `estado` (`activas` / `inactivas` / `todas`, sin default en el schema: el service usa `activas`; `inactivas` y `todas` solo para admin y superadmin, para el resto se ignora y se ven las activas; un valor fuera de la lista da 400 para cualquier rol).
+
+**Orden.** `sort` = `popular` (por defecto: `popularity` de mayor a menor), `puntaje` (`tmdbRating`), `recientes` (`releaseDate`, el estreno más nuevo primero) o `titulo` (A-Z con collation `es`, sin distinguir mayúsculas ni acentos). Todos con **`_id` como desempate**, así las páginas no repiten títulos; los que no tienen el dato quedan al final. El par `sortBy` (`createdAt`, `title`, `releaseDate`, `tmdbRating`) + `sortOrder` (`desc` por defecto) **sigue andando** (lo mandan el catálogo, el panel y la búsqueda) y, si viene, manda; **no se puede mezclar con `sort`** (400), y `sortOrder` sin `sortBy` tampoco (400). Ninguno tiene default en el schema: sin ningún orden, `popular`.
 
 **Express 5:** `req.query` es un getter de solo lectura. **No se puede reasignar.** `validateQuery` guarda el resultado en `res.locals.query`, y el controller lo lee de ahí.
 
@@ -306,6 +309,12 @@ Respuesta:
   "meta": { "total": 37, "page": 1, "limit": 12, "totalPages": 4 }
 }
 ```
+
+La forma de la respuesta no cambió (`total`, `page`, `limit`, `totalPages`). Una página más allá de la última da `data: []` con el `total` real.
+
+**`GET /api/titulos/filtros`** (público, sin parámetros; va antes de `/:id` en las rutas): las opciones que hay **hoy** en el catálogo, solo con títulos activos. `genres.movie` y `genres.series`: `[{ genre, count }]` en el orden de `TITLE_GENRES` y solo los que tienen algún título; `years`: `{ min, max }` del año de estreno (`null` si no hay fechas); `providers`: `[{ provider, logoUrl, count }]` con las plataformas con suscripción en Argentina, las que más títulos tienen primero. Cada valor se manda tal cual en `genre`, `provider`, `yearFrom` y `yearTo`. Son tres agregaciones (`services/titles.service.ts`, `getFilterOptions`) sobre los activos.
+
+**Índices (DF56).** Además de los de `type`, `genres`, `featured`, `active` y `(type, tmdbId)`: `{ popularity: -1, _id: 1 }`, `{ tmdbRating: -1, _id: 1 }`, `{ releaseDate: -1, _id: 1 }` (los tres órdenes salen del índice, sin ordenar en memoria) y `{ "providersAR.name": 1 }` (el filtro `provider`). Mongoose los crea al conectar, en desarrollo y en producción.
 
 ### 4.3 Formato de errores
 

@@ -37,7 +37,18 @@ export const TITLE_GENRES = [
 ] as const;
 export type TitleGenre = (typeof TITLE_GENRES)[number];
 
+// Orden "viejo" del listado (?sortBy=&sortOrder=): lo usan el catálogo, el panel de admin y la búsqueda.
 export const TITLE_SORT_FIELDS = ["createdAt", "title", "releaseDate", "tmdbRating"] as const;
+
+// Orden de Descubrir (?sort=, DF56): por popularidad, por puntaje, por estreno (el más nuevo primero) o A-Z.
+export const TITLE_SORTS = ["popular", "puntaje", "recientes", "titulo"] as const;
+export type TitleSort = (typeof TITLE_SORTS)[number];
+
+// Tope del listado (DF56). Los años van de la primera película de la historia a un futuro lejano.
+export const TITLES_LIMIT_DEFAULT = 24;
+export const TITLES_LIMIT_MAX = 60;
+const YEAR_MIN = 1888;
+const YEAR_MAX = 2100;
 
 // Estado de baja lógica para el listado, igual que en películas (DF27). Solo lo puede pedir un admin; sin él, "activas".
 export const TITLE_STATUSES = ["activas", "inactivas", "todas"] as const;
@@ -182,23 +193,68 @@ export const booleanParam = (label: string) =>
     .transform((value) => value === "true")
     .optional();
 
+// "accion,comedia": uno o varios géneros separados por coma. Alcanza con que el título tenga uno (OR).
+const genreList = z
+  .string({ error: "genre tiene que ser texto; para varios géneros, separalos con coma (ej.: accion,comedia)" })
+  .transform((value) => [...new Set(value.split(",").map((genre) => genre.trim()))])
+  .pipe(
+    z.array(
+      z.enum(TITLE_GENRES, {
+        error: (issue) => `El género "${String(issue.input)}" no está en la lista: ${TITLE_GENRES.join(", ")}`,
+      })
+    )
+  );
+
+const yearParam = (name: string) =>
+  z.coerce
+    .number({ error: `${name} tiene que ser un año (ej.: 1999)` })
+    .int(`${name} tiene que ser un año entero (ej.: 1999)`)
+    .min(YEAR_MIN, `${name} no puede ser anterior a ${YEAR_MIN}`)
+    .max(YEAR_MAX, `${name} no puede ser posterior a ${YEAR_MAX}`)
+    .optional();
+
 // GET /api/titulos: todo llega como string, así que se coerciona. z.object (no strict): un parámetro
 // desconocido se ignora (200 sin filtrar), igual que en películas.
-export const listTitlesQuerySchema = z.object({
-  page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(50).default(12),
-  search: z.string().trim().min(1).max(100).optional(),
-  type: z.enum(TITLE_TYPES, { error: 'type tiene que ser "movie" o "series"' }).optional(),
-  genre: z.enum(TITLE_GENRES, { error: "El género no está en la lista" }).optional(),
-  featured: booleanParam("featured"),
-  // Sin default acá: el service decide (activas para todos; el admin puede pedir inactivas o todas).
-  // Un valor fuera de la lista da 400 para cualquier rol.
-  estado: z
-    .enum(TITLE_STATUSES, { error: 'estado tiene que ser "activas", "inactivas" o "todas"' })
-    .optional(),
-  sortBy: z.enum(TITLE_SORT_FIELDS).default("createdAt"),
-  sortOrder: z.enum(["asc", "desc"]).default("desc"),
-});
+export const listTitlesQuerySchema = z
+  .object({
+    page: z.coerce.number({ error: "page tiene que ser un número" }).int("page tiene que ser entero").min(1, "page empieza en 1").default(1),
+    limit: z.coerce
+      .number({ error: "limit tiene que ser un número" })
+      .int("limit tiene que ser entero")
+      .min(1, "limit mínimo: 1")
+      .max(TITLES_LIMIT_MAX, `limit máximo: ${TITLES_LIMIT_MAX}`)
+      .default(TITLES_LIMIT_DEFAULT),
+    search: z.string().trim().min(1).max(100).optional(),
+    type: z.enum(TITLE_TYPES, { error: 'type tiene que ser "movie" o "series"' }).optional(),
+    genre: genreList.optional(),
+    yearFrom: yearParam("yearFrom"),
+    yearTo: yearParam("yearTo"),
+    // Nombre exacto de una plataforma de GET /api/titulos/filtros (ej.: Netflix). Una que no existe da 200 sin resultados.
+    provider: z.string().trim().min(1, "provider no puede estar vacío").max(100).optional(),
+    featured: booleanParam("featured"),
+    // Sin default acá: el service decide (activas para todos; el admin puede pedir inactivas o todas).
+    // Un valor fuera de la lista da 400 para cualquier rol.
+    estado: z
+      .enum(TITLE_STATUSES, { error: 'estado tiene que ser "activas", "inactivas" o "todas"' })
+      .optional(),
+    // Dos formas de ordenar, sin default en el schema (el service pone "popular" si no viene ninguna):
+    // `sort` (Descubrir) o el par viejo `sortBy` + `sortOrder` (catálogo, panel y búsqueda). No se mezclan.
+    sort: z.enum(TITLE_SORTS, { error: `sort tiene que ser uno de: ${TITLE_SORTS.join(", ")}` }).optional(),
+    sortBy: z.enum(TITLE_SORT_FIELDS, { error: `sortBy tiene que ser uno de: ${TITLE_SORT_FIELDS.join(", ")}` }).optional(),
+    sortOrder: z.enum(["asc", "desc"], { error: 'sortOrder tiene que ser "asc" o "desc"' }).optional(),
+  })
+  .refine((query) => query.yearFrom === undefined || query.yearTo === undefined || query.yearFrom <= query.yearTo, {
+    error: "yearFrom no puede ser mayor que yearTo",
+    path: ["yearFrom"],
+  })
+  .refine((query) => query.sort === undefined || (query.sortBy === undefined && query.sortOrder === undefined), {
+    error: "Usá sort o el par sortBy + sortOrder, no los dos",
+    path: ["sort"],
+  })
+  .refine((query) => query.sortOrder === undefined || query.sortBy !== undefined, {
+    error: "sortOrder va junto con sortBy",
+    path: ["sortOrder"],
+  });
 
 // DELETE /api/titulos/:id?permanente=true → baja física; sin el parámetro (o con false) → baja lógica.
 // Misma query que películas.

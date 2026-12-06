@@ -95,6 +95,40 @@ export const definitions: Record<string, SwaggerSchema> = {
     ...softDelete,
   }),
 
+  TitleFilterOptions: object({
+    genres: object(
+      {
+        movie: {
+          type: "array",
+          items: object({ genre: str("Valor para `genre`", { enum: [...TITLE_GENRES] }), count: int("Títulos activos con ese género") }),
+          description: "Géneros de las películas, en el orden de nuestra lista",
+        },
+        series: {
+          type: "array",
+          items: object({ genre: str("Valor para `genre`", { enum: [...TITLE_GENRES] }), count: int("Títulos activos con ese género") }),
+          description: "Géneros de las series",
+        },
+      },
+      "Solo los que tienen al menos un título activo"
+    ),
+    years: object(
+      {
+        min: { type: "integer", "x-nullable": true, description: "Año del estreno más antiguo (null si no hay fechas)" },
+        max: { type: "integer", "x-nullable": true, description: "Año del estreno más nuevo" },
+      },
+      "Rango para `yearFrom` y `yearTo`"
+    ),
+    providers: {
+      type: "array",
+      description: "Plataformas con suscripción en Argentina, las que más títulos tienen primero",
+      items: object({
+        provider: str("Valor para `provider` (el nombre exacto)"),
+        logoUrl: nullableStr("Logo de la plataforma"),
+        count: int("Títulos activos que están en esa plataforma"),
+      }),
+    },
+  }),
+
   HomeCard: object({
     id: objectId("Id del título (para ir a /titulos/:id)"),
     title: str(),
