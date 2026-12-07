@@ -25,6 +25,18 @@ export const Privacy = () => {
           Si entrás con GitHub o Google, recibimos de ese proveedor tu email y tu nombre. No
           accedemos a nada más de tu cuenta.
         </li>
+        <li>Tu foto de perfil, si la subís (o la que viene de GitHub o Google).</li>
+        <li>
+          Lo que hacés en la app: tus calificaciones, reseñas, películas y series vistas, que te
+          gustaron o para ver, y tus listas (públicas y privadas).
+        </li>
+        <li>
+          Tus sesiones abiertas: la fecha, la dirección IP, el navegador y el sistema desde donde
+          ingresaste, para poder verlas y cerrarlas.
+        </li>
+        <li>
+          Las conversaciones con el asistente no se guardan: CineBox no conserva su historial.
+        </li>
       </ul>
 
       <h2 className="mt-6 text-lg font-semibold">Para qué los usamos</h2>
