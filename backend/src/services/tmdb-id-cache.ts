@@ -49,10 +49,12 @@ export async function importRefs(refs: TmdbRef[]): Promise<LoadedIds> {
         return String((await getOrImportTitle(ref.type, ref.tmdbId)).title._id);
       } catch (error) {
         if (!(error instanceof TmdbError && error.status === 404)) complete = false;
-        console.error(`[tmdb] inicio: no se pudo cargar ${ref.type} ${ref.tmdbId}: ${reason(error)}`);
+        console.error(
+          `[tmdb] inicio: no se pudo cargar ${ref.type} ${ref.tmdbId}: ${reason(error)}`,
+        );
         return null;
       }
-    })
+    }),
   );
   return { ids: ids.filter((id): id is string => id !== null), complete };
 }
@@ -72,7 +74,7 @@ function loadIds(key: string, load: () => Promise<LoadedIds>): Promise<string[]>
       entry.expiresAt = Date.now() + RETRY_MS;
       console.error(`[tmdb] no se pudo leer la lista del inicio (${key}): ${reason(error)}`);
       return [];
-    }
+    },
   );
   cache.set(key, entry);
   return entry.ids;

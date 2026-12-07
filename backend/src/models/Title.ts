@@ -2,7 +2,14 @@
 // Reemplaza al Movie del TP2 (F3). Los títulos vienen de TMDB (source "tmdb", con tmdbId) o se cargan a mano
 // (source "manual", tmdbId null). No tiene "disponible": todo título es del catálogo para calificar.
 import { Schema, model, Document, Model, Types } from "mongoose";
-import { TITLE_GENRES, TITLE_SOURCES, TITLE_TYPES, TitleGenre, TitleSource, TitleType } from "../schemas/title.schema.js";
+import {
+  TITLE_GENRES,
+  TITLE_SOURCES,
+  TITLE_TYPES,
+  TitleGenre,
+  TitleSource,
+  TitleType,
+} from "../schemas/title.schema.js";
 
 export interface ICastMember {
   name: string;
@@ -68,7 +75,7 @@ const castSchema = new Schema<ICastMember>(
     character: { type: String, trim: true, maxlength: 150 },
     profileUrl: { type: String, trim: true, default: null },
   },
-  { _id: false }
+  { _id: false },
 );
 
 const seasonSchema = new Schema<ISeason>(
@@ -78,7 +85,7 @@ const seasonSchema = new Schema<ISeason>(
     episodeCount: { type: Number, min: 0 },
     airDate: { type: Date },
   },
-  { _id: false }
+  { _id: false },
 );
 
 const providerSchema = new Schema<IProvider>(
@@ -86,7 +93,7 @@ const providerSchema = new Schema<IProvider>(
     name: { type: String, required: true, trim: true, maxlength: 100 },
     logoUrl: { type: String, trim: true },
   },
-  { _id: false }
+  { _id: false },
 );
 
 const titleSchema = new Schema<ITitleDocument>(
@@ -123,14 +130,14 @@ const titleSchema = new Schema<ITitleDocument>(
     createdBy: { type: String, default: null, index: true },
   },
   // versionKey: false oculta __v de las respuestas.
-  { timestamps: true, versionKey: false }
+  { timestamps: true, versionKey: false },
 );
 
 // Un mismo título de TMDB no se puede cargar dos veces (DF13: la búsqueda bajo demanda lo cachea una sola vez).
 // Índice parcial: solo aplica cuando tmdbId es un número, así las altas manuales (tmdbId null) no chocan entre sí.
 titleSchema.index(
   { type: 1, tmdbId: 1 },
-  { unique: true, partialFilterExpression: { tmdbId: { $type: "number" } } }
+  { unique: true, partialFilterExpression: { tmdbId: { $type: "number" } } },
 );
 
 // Los tres órdenes de Descubrir (popular, puntaje y recientes, DF56) con _id de desempate: el sort sale del índice. Y

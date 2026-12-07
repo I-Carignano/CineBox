@@ -12,7 +12,14 @@ import { Footer } from "../components/Footer";
 import { MyListsButton } from "../components/MyListsButton";
 import { UserMenu } from "../components/UserMenu";
 import { buttonClasses } from "../components/ui/button-classes";
-import { ChatIcon, FilmIcon, HomeIcon, ListIcon, SearchIcon, UserIcon } from "../components/ui/icons";
+import {
+  ChatIcon,
+  FilmIcon,
+  HomeIcon,
+  ListIcon,
+  SearchIcon,
+  UserIcon,
+} from "../components/ui/icons";
 import { useScrollMemory } from "../hooks/useScrollMemory";
 import { signOut, useSession } from "../lib/auth-client";
 import { PRIMARY_NAV, SECONDARY_NAV, type NavItem } from "../lib/nav";

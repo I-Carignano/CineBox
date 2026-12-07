@@ -29,7 +29,13 @@ interface ListItemsEditorProps {
   onNoteChange?: (titleId: string, note: string) => void;
 }
 
-export const ListItemsEditor = ({ items, busy = false, onAddMany, onRemove, onNoteChange }: ListItemsEditorProps) => {
+export const ListItemsEditor = ({
+  items,
+  busy = false,
+  onAddMany,
+  onRemove,
+  onNoteChange,
+}: ListItemsEditorProps) => {
   const [picking, setPicking] = useState(false);
 
   return (

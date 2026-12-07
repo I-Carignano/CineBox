@@ -16,12 +16,23 @@ interface ProfileMenuProps {
 const itemClass =
   "flex w-full items-center gap-4 rounded-xl px-4 py-3.5 text-left text-base transition hover:bg-surface-2";
 
-export const ProfileMenu = ({ onClose, onEdit, onSessions, onLists, onLogout }: ProfileMenuProps) => {
+export const ProfileMenu = ({
+  onClose,
+  onEdit,
+  onSessions,
+  onLists,
+  onLogout,
+}: ProfileMenuProps) => {
   const items: { label: string; icon: ReactNode; onClick: () => void; danger?: boolean }[] = [
     { label: "Editar perfil", icon: <PencilIcon className="size-6" />, onClick: onEdit },
     { label: "Mis sesiones", icon: <MonitorIcon className="size-6" />, onClick: onSessions },
     { label: "Mis listas", icon: <ListIcon className="size-6" />, onClick: onLists },
-    { label: "Cerrar sesión", icon: <LogoutIcon className="size-6" />, onClick: onLogout, danger: true },
+    {
+      label: "Cerrar sesión",
+      icon: <LogoutIcon className="size-6" />,
+      onClick: onLogout,
+      danger: true,
+    },
   ];
 
   return (
@@ -29,7 +40,11 @@ export const ProfileMenu = ({ onClose, onEdit, onSessions, onLists, onLogout }: 
       <ul>
         {items.map(({ label, icon, onClick, danger }) => (
           <li key={label}>
-            <button type="button" onClick={onClick} className={`${itemClass} ${danger ? "text-red-300" : ""}`}>
+            <button
+              type="button"
+              onClick={onClick}
+              className={`${itemClass} ${danger ? "text-red-300" : ""}`}
+            >
               {icon}
               {label}
             </button>

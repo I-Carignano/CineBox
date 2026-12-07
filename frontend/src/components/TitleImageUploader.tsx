@@ -38,7 +38,12 @@ interface TitleImageUploaderProps {
   imageUrl: string | undefined;
 }
 
-export const TitleImageUploader = ({ titleId, titleName, kind, imageUrl }: TitleImageUploaderProps) => {
+export const TitleImageUploader = ({
+  titleId,
+  titleName,
+  kind,
+  imageUrl,
+}: TitleImageUploaderProps) => {
   const config = KINDS[kind];
   const inputRef = useRef<HTMLInputElement>(null);
   const { showToast } = useToast();
@@ -80,7 +85,10 @@ export const TitleImageUploader = ({ titleId, titleName, kind, imageUrl }: Title
       showToast(imageUrl ? `${config.label} actualizado` : `${config.label} guardado`);
     } catch (err) {
       showToast(
-        uploadErrorMessage(err, { maxMb: 5, fallback: `No se pudo guardar el ${config.noun}. Probá de nuevo.` }),
+        uploadErrorMessage(err, {
+          maxMb: 5,
+          fallback: `No se pudo guardar el ${config.noun}. Probá de nuevo.`,
+        }),
         "error",
       );
     } finally {
@@ -95,7 +103,10 @@ export const TitleImageUploader = ({ titleId, titleName, kind, imageUrl }: Title
       showToast(`${config.label} quitado`);
     } catch (err) {
       showToast(
-        uploadErrorMessage(err, { maxMb: 5, fallback: `No se pudo quitar el ${config.noun}. Probá de nuevo.` }),
+        uploadErrorMessage(err, {
+          maxMb: 5,
+          fallback: `No se pudo quitar el ${config.noun}. Probá de nuevo.`,
+        }),
         "error",
       );
     } finally {
@@ -104,18 +115,35 @@ export const TitleImageUploader = ({ titleId, titleName, kind, imageUrl }: Title
   };
 
   const spinner = uploading && (
-    <span role="status" className="absolute inset-0 flex items-center justify-center rounded-[10px] bg-black/60">
-      <span aria-hidden="true" className="size-8 animate-spin rounded-full border-3 border-gold border-r-transparent" />
+    <span
+      role="status"
+      className="absolute inset-0 flex items-center justify-center rounded-[10px] bg-black/60"
+    >
+      <span
+        aria-hidden="true"
+        className="size-8 animate-spin rounded-full border-3 border-gold border-r-transparent"
+      />
       <span className="sr-only">Subiendo {config.noun}...</span>
     </span>
   );
 
   return (
-    <div className={`flex gap-3 ${kind === "poster" ? "items-start" : "flex-col sm:flex-row sm:items-start"}`}>
-      <div className={`relative shrink-0 ${kind === "poster" ? "w-24 sm:w-28" : "w-full sm:w-56"}`} aria-busy={uploading || undefined}>
+    <div
+      className={`flex gap-3 ${kind === "poster" ? "items-start" : "flex-col sm:flex-row sm:items-start"}`}
+    >
+      <div
+        className={`relative shrink-0 ${kind === "poster" ? "w-24 sm:w-28" : "w-full sm:w-56"}`}
+        aria-busy={uploading || undefined}
+      >
         {kind === "poster" ? (
           // key: si la imagen anterior no cargó, el Poster recuerda el error; con otra URL arranca de cero.
-          <Poster key={shown ?? "none"} title={titleName} src={shown} placeholder="Sin póster" className="w-full" />
+          <Poster
+            key={shown ?? "none"}
+            title={titleName}
+            src={shown}
+            placeholder="Sin póster"
+            className="w-full"
+          />
         ) : shown ? (
           <img
             key={shown}
@@ -142,11 +170,21 @@ export const TitleImageUploader = ({ titleId, titleName, kind, imageUrl }: Title
         <p className="text-sm font-medium text-text">{config.label}</p>
         <p className="text-xs text-muted">{config.hint}</p>
         <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" size="sm" onClick={() => inputRef.current?.click()} disabled={busy}>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => inputRef.current?.click()}
+            disabled={busy}
+          >
             {imageUrl ? config.change : config.upload}
           </Button>
           {imageUrl && (
-            <Button variant="danger" size="sm" onClick={() => setConfirmingRemove(true)} disabled={busy}>
+            <Button
+              variant="danger"
+              size="sm"
+              onClick={() => setConfirmingRemove(true)}
+              disabled={busy}
+            >
               Quitar
             </Button>
           )}

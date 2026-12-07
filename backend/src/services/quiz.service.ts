@@ -60,14 +60,22 @@ const NO_TASTE: Taste = { seen: [], liked: [], weights: new Map(), likedWeights:
 const toQuizCard = (title: TitleLean): QuizCard => ({
   ...toCard(title),
   runtimeMinutes: title.runtimeMinutes ?? null,
-  seasonsCount: title.type === "series" ? title.seasons.filter((season) => season.number > 0).length : null,
+  seasonsCount:
+    title.type === "series" ? title.seasons.filter((season) => season.number > 0).length : null,
 });
 
-export async function pickTonight(userId: string | undefined, { type, mood, time, exclude = [] }: QuizQuery): Promise<QuizPick> {
+export async function pickTonight(
+  userId: string | undefined,
+  { type, mood, time, exclude = [] }: QuizQuery,
+): Promise<QuizPick> {
   const { seen, weights } = userId ? await getTaste(userId) : NO_TASTE;
 
   // De más estricto a más flojo. Lo visto y lo excluido no se aflojan nunca.
-  const steps: { relaxed: RelaxedFilter[]; genres?: TitleGenre[]; length?: QueryFilter<ITitleDocument> }[] = [
+  const steps: {
+    relaxed: RelaxedFilter[];
+    genres?: TitleGenre[];
+    length?: QueryFilter<ITitleDocument>;
+  }[] = [
     { relaxed: [], genres: MOOD_GENRES[mood], length: TIME_FILTERS[type][time] },
     { relaxed: ["time"], genres: MOOD_GENRES[mood] },
     { relaxed: ["time", "mood"] },
@@ -86,7 +94,10 @@ export async function pickTonight(userId: string | undefined, { type, mood, time
     });
     // sort() es estable: a igual afinidad y puntaje queda el orden por popularidad.
     const best = found
-      .sort((a, b) => affinity(b, weights) - affinity(a, weights) || (b.tmdbRating ?? 0) - (a.tmdbRating ?? 0))
+      .sort(
+        (a, b) =>
+          affinity(b, weights) - affinity(a, weights) || (b.tmdbRating ?? 0) - (a.tmdbRating ?? 0),
+      )
       .slice(0, RESULTS - picked.length);
     picked.push(...best);
     if (step.relaxed.length === 0) exact = best.length;

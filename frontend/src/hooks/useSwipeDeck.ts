@@ -41,7 +41,9 @@ export const useSwipeDeck = (type: DeckType) => {
   useEffect(() => {
     if ((!currentData && !error) || !settled || pending.length > REFILL_AT || asked === key) return;
     // Al cambiar `exclude`, RTK Query pide el lote solo. Si es la misma de antes, no hay nada nuevo que preguntar.
-    dispatch(moreAsked({ key, exclude: history.map((entry) => entry.card.id).slice(-EXCLUDE_MAX) }));
+    dispatch(
+      moreAsked({ key, exclude: history.map((entry) => entry.card.id).slice(-EXCLUDE_MAX) }),
+    );
   }, [currentData, error, settled, pending.length, asked, key, history, dispatch]);
 
   // "empty" recién cuando ya se volvió a preguntar sin nada pendiente y no llegó nada nuevo.

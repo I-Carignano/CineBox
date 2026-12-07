@@ -101,7 +101,11 @@ export const DateInput = ({ label, value, onChange, onBlur, error, min, max }: D
   const lastMonth = maxDate ?? new Date(2100, 11, 31);
 
   return (
-    <div ref={containerRef} onKeyDown={handleKeyDown} className="relative flex flex-col gap-1 text-sm text-text">
+    <div
+      ref={containerRef}
+      onKeyDown={handleKeyDown}
+      className="relative flex flex-col gap-1 text-sm text-text"
+    >
       <label htmlFor={inputId}>{label}</label>
       <div className="flex gap-2">
         <input
@@ -159,7 +163,10 @@ export const DateInput = ({ label, value, onChange, onBlur, error, min, max }: D
             onMonthChange={setMonth}
             selected={selected ?? undefined}
             onSelect={(date) => handleSelect(date)}
-            disabled={[...(minDate ? [{ before: minDate }] : []), ...(maxDate ? [{ after: maxDate }] : [])]}
+            disabled={[
+              ...(minDate ? [{ before: minDate }] : []),
+              ...(maxDate ? [{ after: maxDate }] : []),
+            ]}
           />
         </div>
       )}

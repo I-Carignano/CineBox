@@ -156,7 +156,10 @@ export const ReviewManager = () => {
       if (!found) throw new Error("No se encontró la reseña");
       setEditing(found);
     } catch {
-      showToast("No se pudo abrir la reseña existente. Buscala en la lista y tocá Editar.", "error");
+      showToast(
+        "No se pudo abrir la reseña existente. Buscala en la lista y tocá Editar.",
+        "error",
+      );
     }
   };
 

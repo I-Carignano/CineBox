@@ -13,7 +13,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocalDiscoverFilters } from "../hooks/useLocalDiscoverFilters";
 import { getErrorMessage } from "../lib/api";
-import { DISCOVER_LIMIT, countActiveFilters, genresForType, toDiscoverQuery } from "../lib/discover";
+import {
+  DISCOVER_LIMIT,
+  countActiveFilters,
+  genresForType,
+  toDiscoverQuery,
+} from "../lib/discover";
 import { useGetDiscoverTitlesQuery, useGetTitleFilterOptionsQuery } from "../store/api";
 import type { Title } from "../types/title";
 import { DiscoverFilters, SortSelect } from "./DiscoverFilters";
@@ -29,7 +34,8 @@ import { FilterIcon, SearchIcon, XIcon } from "./ui/icons";
 const DEBOUNCE_MS = 300;
 
 // En el selector entran más pósters por fila que en Descubrir: 3 en celular, para ver bastantes sin scrollear tanto.
-const PICKER_GRID_CLASS = "grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6";
+const PICKER_GRID_CLASS =
+  "grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6";
 
 interface TitlePickerProps {
   mode: "single" | "multiple";
@@ -89,7 +95,7 @@ export const TitlePicker = ({
   const options = useGetTitleFilterOptionsQuery();
   // `data` conserva la página anterior mientras llega la nueva (isFetching): la grilla no parpadea.
   const { data, isLoading, isFetching, error, refetch } = useGetDiscoverTitlesQuery({
-    ...toDiscoverQuery(filters, currentYear),
+    ...toDiscoverQuery(filters),
     search: search || undefined,
   });
 
@@ -104,7 +110,10 @@ export const TitlePicker = ({
   const changeType = (type: typeof filters.type) => {
     // Al pasar de pestaña se sacan los géneros que ahí no existen (ej.: Reality en Películas).
     const available = options.data ? genresForType(options.data, type) : null;
-    setFilters({ type, genre: available ? filters.genre.filter((genre) => available.includes(genre)) : filters.genre });
+    setFilters({
+      type,
+      genre: available ? filters.genre.filter((genre) => available.includes(genre)) : filters.genre,
+    });
   };
 
   const toggle = (title: Title) => {
@@ -234,7 +243,9 @@ export const TitlePicker = ({
 
         {!error && data && titles.length === 0 && (
           <EmptyState
-            title={search ? `No encontramos títulos para "${search}"` : "No hay títulos con esos filtros"}
+            title={
+              search ? `No encontramos títulos para "${search}"` : "No hay títulos con esos filtros"
+            }
             description="Probá con otro nombre (también sirve el título original) o sacá algún filtro."
             action={
               hasFilters ? (
@@ -248,7 +259,9 @@ export const TitlePicker = ({
 
         {!error && data && titles.length > 0 && (
           <div className="flex flex-col gap-6">
-            <ul className={`${PICKER_GRID_CLASS} transition-opacity ${isFetching ? "opacity-50" : ""}`}>
+            <ul
+              className={`${PICKER_GRID_CLASS} transition-opacity ${isFetching ? "opacity-50" : ""}`}
+            >
               {titles.map((title) => (
                 <li key={title._id} className="flex">
                   <PickerTitleCard

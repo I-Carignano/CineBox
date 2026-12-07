@@ -63,7 +63,10 @@ export const ListFormModal = ({ list, onClose }: ListFormModalProps) => {
       } else {
         const created = await createList({
           ...toListPayload(values),
-          items: staged.map((item) => ({ titleId: item.titleId, ...(item.note?.trim() ? { note: item.note.trim() } : {}) })),
+          items: staged.map((item) => ({
+            titleId: item.titleId,
+            ...(item.note?.trim() ? { note: item.note.trim() } : {}),
+          })),
         }).unwrap();
         showToast(`Creaste la lista "${created.name}".`);
         onClose();
@@ -96,7 +99,12 @@ export const ListFormModal = ({ list, onClose }: ListFormModalProps) => {
       size={list ? "sm" : "lg"}
     >
       <div className="flex flex-col gap-4">
-        <form id={formId} onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
+        <form
+          id={formId}
+          onSubmit={handleSubmit(onSubmit)}
+          noValidate
+          className="flex flex-col gap-4"
+        >
           <FormField
             label="Nombre"
             type="text"
@@ -122,10 +130,14 @@ export const ListFormModal = ({ list, onClose }: ListFormModalProps) => {
             <ListItemsEditor
               items={staged}
               onAddMany={addMany}
-              onRemove={(item) => setStaged((current) => current.filter((other) => other.titleId !== item.titleId))}
+              onRemove={(item) =>
+                setStaged((current) => current.filter((other) => other.titleId !== item.titleId))
+              }
               onNoteChange={(titleId, note) =>
                 setStaged((current) =>
-                  current.map((item) => (item.titleId === titleId ? { ...item, note: note || null } : item)),
+                  current.map((item) =>
+                    item.titleId === titleId ? { ...item, note: note || null } : item,
+                  ),
                 )
               }
             />

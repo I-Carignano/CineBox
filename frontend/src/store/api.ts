@@ -8,7 +8,14 @@ import type { QuizAnswers } from "../lib/quiz";
 import type { TitleType } from "../lib/titles";
 import type { ChatMessage, ChatReply } from "../types/agent";
 import type { AuthProviders, AvatarUser } from "../types/auth";
-import type { HomeCarousel, HomeRecommended, HomeTitles, HomeTrending, QuizPick, SwipeDeck } from "../types/home";
+import type {
+  HomeCarousel,
+  HomeRecommended,
+  HomeTitles,
+  HomeTrending,
+  QuizPick,
+  SwipeDeck,
+} from "../types/home";
 import type {
   ListDetail,
   ListFilters,
@@ -118,7 +125,10 @@ export const cineboxApi = createApi({
     // se volviera a pedir solo con cada una, se reordenaría mientras se usa. La página decide cuándo pedir más.
     // keepUnusedDataFor 0: al salir de la página no queda guardado un lote viejo. `exclude` viaja separado por comas.
     getDeck: build.query<SwipeDeck, { type: TitleType | "all"; exclude: string[] }>({
-      query: ({ type, exclude }) => ({ url: "/deslizar", params: { type, exclude: exclude.join(",") || undefined } }),
+      query: ({ type, exclude }) => ({
+        url: "/deslizar",
+        params: { type, exclude: exclude.join(",") || undefined },
+      }),
       keepUnusedDataFor: 0,
     }),
 
@@ -240,7 +250,11 @@ export const cineboxApi = createApi({
     }),
     // PUT = upsert de la propia: 201 si la crea, 200 si la actualiza (por título y temporada).
     upsertRating: build.mutation<RatingView, { titleId: string; data: RatingPayload }>({
-      query: ({ titleId, data }) => ({ url: `/calificaciones/titulo/${titleId}`, method: "PUT", data }),
+      query: ({ titleId, data }) => ({
+        url: `/calificaciones/titulo/${titleId}`,
+        method: "PUT",
+        data,
+      }),
       invalidatesTags: ["Ratings"],
     }),
     // PATCH: el dueño, o un admin sobre cualquiera (DF59). Con titleId y/o season la mueve a otro título (DF61).

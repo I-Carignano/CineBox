@@ -13,7 +13,8 @@ export async function chat(req: Request, res: Response): Promise<void> {
     res.json(await runAgent(messages, req.user!.id));
   } catch (error) {
     if (!(error instanceof GroqError)) throw error;
-    if (error.options.retryAfterSeconds) res.setHeader("Retry-After", String(error.options.retryAfterSeconds));
+    if (error.options.retryAfterSeconds)
+      res.setHeader("Retry-After", String(error.options.retryAfterSeconds));
     sendError(res, error.status, error.message);
   }
 }

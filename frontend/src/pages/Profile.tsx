@@ -38,7 +38,9 @@ export const Profile = () => {
   const forbidden = (location.state as { forbidden?: boolean } | null)?.forbidden;
   const linkError = searchParams.get("error");
   // Qué panel está abierto (null = ninguno). Al volver de vincular una cuenta (?editar=1) arranca en "Editar perfil".
-  const [panel, setPanel] = useState<Panel>(() => (searchParams.get("editar") === "1" ? "edit" : null));
+  const [panel, setPanel] = useState<Panel>(() =>
+    searchParams.get("editar") === "1" ? "edit" : null,
+  );
 
   // El ?editar=1 se usa una sola vez: se saca de la URL para que un F5 no reabra el panel.
   useEffect(() => {
@@ -94,12 +96,18 @@ export const Profile = () => {
   return (
     <section className="mx-auto flex w-full max-w-4xl flex-col gap-6">
       {forbidden && (
-        <p role="alert" className="rounded border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-300">
+        <p
+          role="alert"
+          className="rounded border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-300"
+        >
           No tenés permisos para entrar a esa sección.
         </p>
       )}
       {linkError && (
-        <p role="alert" className="rounded border border-danger/40 bg-danger/10 p-3 text-sm text-red-300">
+        <p
+          role="alert"
+          className="rounded border border-danger/40 bg-danger/10 p-3 text-sm text-red-300"
+        >
           {LINK_ERRORS[linkError] ?? "No se pudo vincular la cuenta. Probá de nuevo."}
         </p>
       )}
@@ -147,7 +155,12 @@ export const Profile = () => {
         />
       )}
       {panel === "edit" && (
-        <EditProfileModal user={user} firstName={firstName} lastName={lastName} onClose={() => setPanel(null)} />
+        <EditProfileModal
+          user={user}
+          firstName={firstName}
+          lastName={lastName}
+          onClose={() => setPanel(null)}
+        />
       )}
       {panel === "sessions" && <SessionsModal onClose={() => setPanel(null)} />}
     </section>

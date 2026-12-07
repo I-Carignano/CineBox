@@ -9,7 +9,8 @@ export type QuizMood = (typeof QUIZ_MOODS)[number];
 export const QUIZ_TIMES = ["corto", "normal", "largo"] as const;
 export type QuizTime = (typeof QUIZ_TIMES)[number];
 
-const oneOf = (name: string, values: readonly string[]) => `${name} tiene que ser uno de: ${values.join(", ")}`;
+const oneOf = (name: string, values: readonly string[]) =>
+  `${name} tiene que ser uno de: ${values.join(", ")}`;
 
 // Las tres son obligatorias. z.object (no strict): un parámetro desconocido se ignora, como en los otros GET.
 export const quizQuerySchema = z.object({

@@ -37,14 +37,30 @@ export interface ListItemView {
   titleId: Types.ObjectId;
   note: string | null;
   addedAt: Date;
-  title: { _id: Types.ObjectId; title: string; posterUrl: string | null; type: string; releaseDate: Date | null };
+  title: {
+    _id: Types.ObjectId;
+    title: string;
+    posterUrl: string | null;
+    type: string;
+    releaseDate: Date | null;
+  };
 }
 
 // Una lista PRIVADA ajena en la moderación (GET /listas?estado= de un admin, DF35): solo lo mínimo para saber
 // que existe; sin descripción, pósters ni títulos. Lo privado es del usuario.
-export type PrivateListStub = Pick<ListSummary, "_id" | "name" | "owner" | "isPublic" | "itemsCount" | "active">;
+export type PrivateListStub = Pick<
+  ListSummary,
+  "_id" | "name" | "owner" | "isPublic" | "itemsCount" | "active"
+>;
 
-const toPrivateStub = ({ _id, name, owner, isPublic, itemsCount, active }: ListSummary): PrivateListStub => ({
+const toPrivateStub = ({
+  _id,
+  name,
+  owner,
+  isPublic,
+  itemsCount,
+  active,
+}: ListSummary): PrivateListStub => ({
   _id,
   name,
   owner,
@@ -54,7 +70,11 @@ const toPrivateStub = ({ _id, name, owner, isPublic, itemsCount, active }: ListS
 });
 
 // En el detalle (y en la respuesta de cada escritura): la lista completa con los datos de cada título.
-export type ListDetail = ListMeta & { owner: PublicUser; itemsCount: number; items: ListItemView[] };
+export type ListDetail = ListMeta & {
+  owner: PublicUser;
+  itemsCount: number;
+  items: ListItemView[];
+};
 
 interface TitleInfo {
   _id: Types.ObjectId;
@@ -70,7 +90,7 @@ async function findActiveTitles(ids: Types.ObjectId[]): Promise<Map<string, Titl
   const titles = unique.length
     ? await Title.find(
         { _id: { $in: unique }, active: { $ne: false } },
-        { title: 1, posterUrl: 1, type: 1, releaseDate: 1 }
+        { title: 1, posterUrl: 1, type: 1, releaseDate: 1 },
       ).lean<TitleInfo[]>()
     : [];
   return new Map(titles.map((title) => [String(title._id), title]));
@@ -97,7 +117,9 @@ async function toSummaries(lists: ListPlain[], containsTitleId?: string): Promis
         .map((item) => titles.get(String(item.titleId))?.posterUrl)
         .filter((url): url is string => !!url)
         .slice(0, COVER_POSTERS),
-      ...(containsTitleId ? { contains: list.items.some((item) => String(item.titleId) === containsTitleId) } : {}),
+      ...(containsTitleId
+        ? { contains: list.items.some((item) => String(item.titleId) === containsTitleId) }
+        : {}),
     };
   });
 }
@@ -144,7 +166,7 @@ function statusFilter(status: ListStatus): QueryFilter<IListDocument> {
 async function paginate(
   filter: QueryFilter<IListDocument>,
   { page, limit }: { page: number; limit: number },
-  containsTitleId?: string
+  containsTitleId?: string,
 ): Promise<Paginated<ListSummary>> {
   const [lists, total] = await Promise.all([
     List.find(filter)
@@ -169,7 +191,7 @@ async function paginate(
 export async function listLists(
   input: ListListsInput,
   isAdmin = false,
-  viewerId?: string
+  viewerId?: string,
 ): Promise<Paginated<ListSummary | PrivateListStub>> {
   const moderationStatus = isAdmin ? input.estado : undefined;
   const filter = statusFilter(moderationStatus ?? "activas");
@@ -180,7 +202,9 @@ export async function listLists(
   if (!moderationStatus) return result;
   return {
     ...result,
-    data: result.data.map((list) => (!list.isPublic && list.ownerId !== viewerId ? toPrivateStub(list) : list)),
+    data: result.data.map((list) =>
+      !list.isPublic && list.ownerId !== viewerId ? toPrivateStub(list) : list,
+    ),
   };
 }
 
@@ -230,7 +254,10 @@ export function createList(ownerId: string, input: CreateListInput): Promise<ILi
     name: input.name,
     description: orUndefined(input.description),
     isPublic: input.isPublic,
-    items: (input.items ?? []).map((item) => ({ titleId: item.titleId, note: orUndefined(item.note) })),
+    items: (input.items ?? []).map((item) => ({
+      titleId: item.titleId,
+      note: orUndefined(item.note),
+    })),
   });
 }
 
@@ -244,13 +271,16 @@ export function updateList(list: IListDocument, input: UpdateListInput): Promise
 
 // Agrega al final. Atómico: el filtro exige que el título no esté, así dos pedidos a la vez (doble clic) no lo
 // duplican. null = ya estaba (400); "full" = la lista llegó al tope.
-export async function addItem(list: IListDocument, input: AddItemInput): Promise<IListDocument | null | "full"> {
+export async function addItem(
+  list: IListDocument,
+  input: AddItemInput,
+): Promise<IListDocument | null | "full"> {
   if (list.items.length >= LIST_ITEMS_MAX) return "full";
   const titleId = new Types.ObjectId(input.titleId);
   return List.findOneAndUpdate(
     { _id: list._id, "items.titleId": { $ne: titleId } },
     { $push: { items: { titleId, note: orUndefined(input.note), addedAt: new Date() } } },
-    { returnDocument: "after", runValidators: true }
+    { returnDocument: "after", runValidators: true },
   );
 }
 
@@ -260,13 +290,16 @@ export function removeItem(list: IListDocument, titleId: string): Promise<IListD
   return List.findOneAndUpdate(
     { _id: list._id, "items.titleId": id },
     { $pull: { items: { titleId: id } } },
-    { returnDocument: "after" }
+    { returnDocument: "after" },
   );
 }
 
 // Reordena. El orden tiene que traer exactamente los títulos que el dueño VE (los activos): los de títulos dados
 // de baja no se muestran, así que se conservan al final en su orden. false = no coincide (400).
-export async function reorderItems(list: IListDocument, titleIds: string[]): Promise<IListDocument | false> {
+export async function reorderItems(
+  list: IListDocument,
+  titleIds: string[],
+): Promise<IListDocument | false> {
   const active = await findActiveTitles(list.items.map((item) => item.titleId));
   const visible = list.items.filter((item) => active.has(String(item.titleId)));
   const hidden = list.items.filter((item) => !active.has(String(item.titleId)));
@@ -303,7 +336,7 @@ export async function removeTitleFromLists(titleId: Types.ObjectId): Promise<num
   const { modifiedCount } = await List.updateMany(
     { "items.titleId": titleId },
     { $pull: { items: { titleId } } },
-    { timestamps: false }
+    { timestamps: false },
   );
   return modifiedCount;
 }

@@ -25,12 +25,17 @@ import {
   UpsertRatingInput,
 } from "../schemas/rating.schema.js";
 
-const isOwner = (req: Request, rating: IRatingDocument): boolean => !!req.user && rating.userId === req.user.id;
+const isOwner = (req: Request, rating: IRatingDocument): boolean =>
+  !!req.user && rating.userId === req.user.id;
 
 // ---- Ayudas: cada una responde el error y devuelve null si algo no va ----
 
 // Título por id: 400 si el id es inválido, 404 si no existe o está dado de baja (includeInactive = false).
-async function findTitleOrReply(id: string, res: Response, includeInactive: boolean): Promise<ITitleDocument | null> {
+async function findTitleOrReply(
+  id: string,
+  res: Response,
+  includeInactive: boolean,
+): Promise<ITitleDocument | null> {
   if (!isValidObjectId(id)) {
     sendError(res, 400, "El id del título no es válido");
     return null;
@@ -44,14 +49,22 @@ async function findTitleOrReply(id: string, res: Response, includeInactive: bool
 }
 
 // La temporada tiene que ser de una serie y existir en ella. null = el título completo (siempre vale).
-function seasonIsValidOrReply(title: ITitleDocument, season: number | null | undefined, res: Response): boolean {
+function seasonIsValidOrReply(
+  title: ITitleDocument,
+  season: number | null | undefined,
+  res: Response,
+): boolean {
   if (season === null || season === undefined) return true;
   if (title.type !== "series") {
-    sendError(res, 400, "Los datos enviados no son válidos", { season: ["Las temporadas son solo para series"] });
+    sendError(res, 400, "Los datos enviados no son válidos", {
+      season: ["Las temporadas son solo para series"],
+    });
     return false;
   }
   if (!title.seasons.some((item) => item.number === season)) {
-    sendError(res, 400, "Los datos enviados no son válidos", { season: [`La serie no tiene temporada ${season}`] });
+    sendError(res, 400, "Los datos enviados no son válidos", {
+      season: [`La serie no tiene temporada ${season}`],
+    });
     return false;
   }
   return true;
@@ -59,14 +72,20 @@ function seasonIsValidOrReply(title: ITitleDocument, season: number | null | und
 
 // Calificación por id que quien pide puede VER: 400 id inválido; 404 si no existe o si está oculta (o es de
 // un título dado de baja) y quien pide no es el dueño ni admin.
-async function findVisibleOrReply(req: Request<{ id: string }>, res: Response): Promise<IRatingDocument | null> {
+async function findVisibleOrReply(
+  req: Request<{ id: string }>,
+  res: Response,
+): Promise<IRatingDocument | null> {
   if (!isValidObjectId(req.params.id)) {
     sendError(res, 400, "El id no es válido");
     return null;
   }
   const rating = await ratingsService.findRatingById(req.params.id);
   const privileged = !!rating && (isOwner(req, rating) || isAdmin(req.user));
-  if (!rating || (!privileged && (!rating.active || !(await ratingsService.isTitleActive(rating.titleId))))) {
+  if (
+    !rating ||
+    (!privileged && (!rating.active || !(await ratingsService.isTitleActive(rating.titleId))))
+  ) {
     sendError(res, 404, "Calificación no encontrada");
     return null;
   }
@@ -74,7 +93,10 @@ async function findVisibleOrReply(req: Request<{ id: string }>, res: Response): 
 }
 
 // Para escribir: además de verla, tiene que ser suya o ser admin (403 para otro user).
-async function findWritableOrReply(req: Request<{ id: string }>, res: Response): Promise<IRatingDocument | null> {
+async function findWritableOrReply(
+  req: Request<{ id: string }>,
+  res: Response,
+): Promise<IRatingDocument | null> {
   const rating = await findVisibleOrReply(req, res);
   if (!rating) return null;
   if (!isOwner(req, rating) && !isAdmin(req.user)) {
@@ -97,27 +119,47 @@ function watchedAtIsValidOrReply(input: UpdateRatingInput, res: Response): boole
 
 // 409 al mover una calificación a un título y temporada donde el dueño ya tiene otra. Para el admin que edita la de
 // otro usuario, el mensaje habla del usuario y no de "vos".
-function sendRatingConflict(res: Response, ownerIsMe: boolean, season: number | null, existingId: string | null): void {
+function sendRatingConflict(
+  res: Response,
+  ownerIsMe: boolean,
+  season: number | null,
+  existingId: string | null,
+): void {
   const where = `de ese título${season !== null ? ` para la temporada ${season}` : ""}`;
-  const who = ownerIsMe ? `Ya tenés una calificación ${where}` : `Ese usuario ya tiene una calificación ${where}`;
-  sendError(res, 409, `${who}${existingId ? ` (id ${existingId})` : ""}. Editá esa o eliminala antes de mover esta`);
+  const who = ownerIsMe
+    ? `Ya tenés una calificación ${where}`
+    : `Ese usuario ya tiene una calificación ${where}`;
+  sendError(
+    res,
+    409,
+    `${who}${existingId ? ` (id ${existingId})` : ""}. Editá esa o eliminala antes de mover esta`,
+  );
 }
 
 // ---- Handlers ----
 
 // GET /api/calificaciones: reseñas públicas. ?estado= solo lo respeta el service si quien pide es admin.
 export async function listReviews(req: Request, res: Response): Promise<void> {
-  res.status(200).json(await ratingsService.listReviews(res.locals.query as ListRatingsInput, isAdmin(req.user)));
+  res
+    .status(200)
+    .json(
+      await ratingsService.listReviews(res.locals.query as ListRatingsInput, isAdmin(req.user)),
+    );
 }
 
 // GET /api/calificaciones/mias (authMiddleware garantiza req.user).
 export async function listMyRatings(req: Request, res: Response): Promise<void> {
-  res.status(200).json(await ratingsService.listMyRatings(req.user!.id, res.locals.query as MyRatingsInput));
+  res
+    .status(200)
+    .json(await ratingsService.listMyRatings(req.user!.id, res.locals.query as MyRatingsInput));
 }
 
 // GET /api/calificaciones/titulo/:titleId/resumen?season=N: promedio y conteos de la comunidad.
 // Con sesión suma `mia` (la calificación propia para ese título y temporada, o null). Sin sesión, mia = null.
-export async function getTitleSummary(req: Request<{ titleId: string }>, res: Response): Promise<void> {
+export async function getTitleSummary(
+  req: Request<{ titleId: string }>,
+  res: Response,
+): Promise<void> {
   const title = await findTitleOrReply(req.params.titleId, res, isAdmin(req.user));
   if (!title) return;
   const season = (res.locals.query as SummaryQuery).season ?? null;
@@ -125,13 +167,18 @@ export async function getTitleSummary(req: Request<{ titleId: string }>, res: Re
 
   const [summary, own] = await Promise.all([
     ratingsService.getSummary(String(title._id), season),
-    req.user ? ratingsService.findOwnRating(req.user.id, String(title._id), season) : Promise.resolve(null),
+    req.user
+      ? ratingsService.findOwnRating(req.user.id, String(title._id), season)
+      : Promise.resolve(null),
   ]);
   res.status(200).json({ ...summary, mia: own });
 }
 
 // PUT /api/calificaciones/titulo/:titleId: crea (201) o actualiza (200) la calificación propia.
-export async function upsertRating(req: Request<{ titleId: string }, {}, UpsertRatingInput>, res: Response): Promise<void> {
+export async function upsertRating(
+  req: Request<{ titleId: string }, {}, UpsertRatingInput>,
+  res: Response,
+): Promise<void> {
   // Solo se califica lo que está en el catálogo: un título dado de baja da 404 también para el admin.
   const title = await findTitleOrReply(req.params.titleId, res, false);
   if (!title) return;
@@ -144,7 +191,10 @@ export async function upsertRating(req: Request<{ titleId: string }, {}, UpsertR
 
 // POST /api/calificaciones (DF59): crea la calificación propia (userId sale de la sesión, nunca del body).
 // 201 si la creó; 409 si ya tenía una para ese título y temporada (no la pisa: para cambiarla, PUT o PATCH).
-export async function createRating(req: Request<{}, {}, CreateRatingInput>, res: Response): Promise<void> {
+export async function createRating(
+  req: Request<{}, {}, CreateRatingInput>,
+  res: Response,
+): Promise<void> {
   // Solo se califica lo que está en el catálogo: un título dado de baja da 404 también para el admin.
   const title = await findTitleOrReply(req.body.titleId, res, false);
   if (!title) return;
@@ -157,7 +207,7 @@ export async function createRating(req: Request<{}, {}, CreateRatingInput>, res:
       res,
       409,
       `Ya tenés una calificación de este título${req.body.season != null ? ` para la temporada ${req.body.season}` : ""} (id ${rating._id}). ` +
-        "Para cambiarla usá PUT /api/calificaciones/titulo/:titleId o PATCH /api/calificaciones/:id"
+        "Para cambiarla usá PUT /api/calificaciones/titulo/:titleId o PATCH /api/calificaciones/:id",
     );
     return;
   }
@@ -172,20 +222,28 @@ export async function getRatingById(req: Request<{ id: string }>, res: Response)
 
 // PATCH /api/calificaciones/:id: el dueño o un admin. Puede cambiar los datos y también mover la calificación a otro
 // título o temporada (DF61): 404 si el título no existe o está de baja, 400 si la temporada no corresponde, 409 si ya hay otra.
-export async function updateRating(req: Request<{ id: string }, {}, UpdateRatingInput>, res: Response): Promise<void> {
+export async function updateRating(
+  req: Request<{ id: string }, {}, UpdateRatingInput>,
+  res: Response,
+): Promise<void> {
   const rating = await findWritableOrReply(req, res);
   if (!rating) return;
   if (!watchedAtIsValidOrReply(req.body, res)) return;
 
   // DF61: si cambia el título o la temporada, el destino tiene que existir, ser coherente y estar libre.
   const target = ratingsService.resolveTarget(rating, req.body);
-  const moves = target.titleId !== String(rating.titleId) || target.season !== (rating.season ?? null);
+  const moves =
+    target.titleId !== String(rating.titleId) || target.season !== (rating.season ?? null);
   if (moves) {
     // Solo se mueve a lo que está en el catálogo: un título dado de baja da 404 también para el admin.
     const title = await findTitleOrReply(target.titleId, res, false);
     if (!title) return;
     if (!seasonIsValidOrReply(title, target.season, res)) return;
-    const other = await ratingsService.findOtherRatingOfOwner(rating, target.titleId, target.season);
+    const other = await ratingsService.findOtherRatingOfOwner(
+      rating,
+      target.titleId,
+      target.season,
+    );
     if (other) {
       sendRatingConflict(res, isOwner(req, rating), target.season, String(other._id));
       return;

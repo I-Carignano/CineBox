@@ -135,7 +135,11 @@ export const TitleDetail = () => {
   // que mandan las tarjetas) o al catálogo.
   const goBack = useGoBack((location.state as { from?: string } | null)?.from ?? "/titulos");
   const backLink = (
-    <button type="button" onClick={goBack} className="self-start text-sm text-muted underline hover:text-text">
+    <button
+      type="button"
+      onClick={goBack}
+      className="self-start text-sm text-muted underline hover:text-text"
+    >
       ← Volver
     </button>
   );
@@ -382,9 +386,7 @@ export const TitleDetail = () => {
                 <ProviderLogo key={provider.name} provider={provider} />
               ))}
             </ul>
-            <p className="mt-3 text-xs text-muted">
-              Plataformas de streaming con suscripción.
-            </p>
+            <p className="mt-3 text-xs text-muted">Plataformas de streaming con suscripción.</p>
           </Card>
         ) : (
           <p className="text-sm text-muted">

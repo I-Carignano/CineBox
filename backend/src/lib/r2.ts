@@ -2,9 +2,20 @@
 // apuntando al endpoint de la cuenta. En Mongo se guarda SOLO la URL pública (consigna); el archivo vive en R2.
 // Las 5 variables se validan al arrancar: si falta alguna (o R2_PUBLIC_URL no es una URL), R2 queda desactivado,
 // la subida responde 503 y el resto de la app anda igual. Nunca se loguean los valores, solo los nombres.
-import { DeleteObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import {
+  DeleteObjectCommand,
+  ListObjectsV2Command,
+  PutObjectCommand,
+  S3Client,
+} from "@aws-sdk/client-s3";
 
-const R2_VARS = ["R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET", "R2_PUBLIC_URL"] as const;
+const R2_VARS = [
+  "R2_ACCOUNT_ID",
+  "R2_ACCESS_KEY_ID",
+  "R2_SECRET_ACCESS_KEY",
+  "R2_BUCKET",
+  "R2_PUBLIC_URL",
+] as const;
 
 interface R2Config {
   accountId: string;
@@ -17,12 +28,16 @@ interface R2Config {
 function readConfig(): R2Config | null {
   const missing = R2_VARS.filter((name) => !process.env[name]?.trim());
   if (missing.length > 0) {
-    console.warn(`[r2] desactivado: faltan ${missing.join(", ")}. La subida de imágenes responde 503.`);
+    console.warn(
+      `[r2] desactivado: faltan ${missing.join(", ")}. La subida de imágenes responde 503.`,
+    );
     return null;
   }
   const publicUrl = process.env.R2_PUBLIC_URL!.trim().replace(/\/+$/, "");
   if (!/^https?:\/\/[^/\s]+/.test(publicUrl)) {
-    console.warn("[r2] desactivado: R2_PUBLIC_URL no es una URL http(s). La subida de imágenes responde 503.");
+    console.warn(
+      "[r2] desactivado: R2_PUBLIC_URL no es una URL http(s). La subida de imágenes responde 503.",
+    );
     return null;
   }
   return {
@@ -80,7 +95,7 @@ export async function putObject(key: string, body: Buffer, contentType: string):
       ContentType: contentType,
       // La clave lleva un uuid nuevo en cada subida: el archivo nunca cambia, se puede cachear para siempre.
       CacheControl: "public, max-age=31536000, immutable",
-    })
+    }),
   );
 }
 
@@ -97,7 +112,7 @@ export async function deletePrefix(prefix: string): Promise<number> {
   let token: string | undefined;
   do {
     const page = await client.send(
-      new ListObjectsV2Command({ Bucket: config.bucket, Prefix: prefix, ContinuationToken: token })
+      new ListObjectsV2Command({ Bucket: config.bucket, Prefix: prefix, ContinuationToken: token }),
     );
     for (const object of page.Contents ?? []) {
       if (!object.Key) continue;

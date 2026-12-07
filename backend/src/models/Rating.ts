@@ -36,7 +36,10 @@ const ratingSchema = new Schema<IRatingDocument>(
       min: SCORE_MIN,
       max: SCORE_MAX,
       // Respaldo de la regla de Zod: solo múltiplos de 0,5.
-      validate: { validator: (value: number) => Number.isInteger(value * 2), message: "Puntaje en pasos de 0,5" },
+      validate: {
+        validator: (value: number) => Number.isInteger(value * 2),
+        message: "Puntaje en pasos de 0,5",
+      },
     },
     watched: { type: Boolean, default: false },
     liked: { type: Boolean, default: false },
@@ -47,7 +50,7 @@ const ratingSchema = new Schema<IRatingDocument>(
     active: { type: Boolean, default: true, index: true },
     deletedAt: { type: Date, default: null },
   },
-  { timestamps: true, versionKey: false }
+  { timestamps: true, versionKey: false },
 );
 
 // Una sola calificación por usuario, título y temporada (null cuenta como un valor más: una para el título

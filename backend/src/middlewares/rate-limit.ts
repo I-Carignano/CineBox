@@ -9,7 +9,8 @@ export function userRateLimit({ max, windowMs }: { max: number; windowMs: number
   // Cada tanto se olvidan los usuarios que no volvieron, para que el Map no crezca para siempre.
   setInterval(() => {
     const limit = Date.now() - windowMs;
-    for (const [userId, times] of hits) if (times.every((time) => time <= limit)) hits.delete(userId);
+    for (const [userId, times] of hits)
+      if (times.every((time) => time <= limit)) hits.delete(userId);
   }, windowMs).unref();
 
   return (req: Request, res: Response, next: NextFunction): void => {
@@ -21,7 +22,11 @@ export function userRateLimit({ max, windowMs }: { max: number; windowMs: number
       const seconds = Math.max(1, Math.ceil((recent[0] + windowMs - now) / 1000));
       hits.set(userId, recent);
       res.setHeader("Retry-After", String(seconds));
-      sendError(res, 429, `Mandaste demasiados mensajes. Esperá ${seconds} segundos y probá de nuevo.`);
+      sendError(
+        res,
+        429,
+        `Mandaste demasiados mensajes. Esperá ${seconds} segundos y probá de nuevo.`,
+      );
       return;
     }
 

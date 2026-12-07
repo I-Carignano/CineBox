@@ -58,7 +58,8 @@ export const TitleManager = () => {
   const [fetchTitle] = useLazyGetTitleByIdQuery();
   const [setFeatured] = useSetFeaturedMutation();
   const [deleteTitle, { isLoading: isSoftDeleting }] = useDeleteTitleMutation();
-  const [deleteTitlePermanently, { isLoading: isPermanentDeleting }] = useDeleteTitlePermanentlyMutation();
+  const [deleteTitlePermanently, { isLoading: isPermanentDeleting }] =
+    useDeleteTitlePermanentlyMutation();
   const [restoreTitle] = useRestoreTitleMutation();
 
   // Estado de UI de esta pantalla: no es global, se queda en useState.
@@ -168,7 +169,9 @@ export const TitleManager = () => {
     const result = await setFeatured({ id: title._id, featured: !title.featured });
     setBusyId(null);
     if (result.error) {
-      setActionError(`No se pudo cambiar el destacado de "${title.title}": ${getErrorMessage(result.error)}`);
+      setActionError(
+        `No se pudo cambiar el destacado de "${title.title}": ${getErrorMessage(result.error)}`,
+      );
     }
   };
 
@@ -198,7 +201,11 @@ export const TitleManager = () => {
       </div>
 
       {/* Pestañas de baja lógica: cada una es un ?estado= distinto (una entrada propia en la caché). */}
-      <div role="tablist" aria-label="Estado de los títulos" className="flex gap-1 border-b border-border">
+      <div
+        role="tablist"
+        aria-label="Estado de los títulos"
+        className="flex gap-1 border-b border-border"
+      >
         {TABS.map((tab) => (
           <button
             key={tab.value}
@@ -241,7 +248,9 @@ export const TitleManager = () => {
         <SelectField
           label="Tipo"
           value={filters.type ?? ""}
-          onChange={(event) => setFilters({ type: TITLE_TYPES.find((type) => type === event.target.value) })}
+          onChange={(event) =>
+            setFilters({ type: TITLE_TYPES.find((type) => type === event.target.value) })
+          }
         >
           <option value="">Todos</option>
           {TITLE_TYPES.map((type) => (
@@ -253,7 +262,9 @@ export const TitleManager = () => {
         <SelectField
           label="Género"
           value={filters.genre ?? ""}
-          onChange={(event) => setFilters({ genre: GENRES.find((genre) => genre === event.target.value) })}
+          onChange={(event) =>
+            setFilters({ genre: GENRES.find((genre) => genre === event.target.value) })
+          }
         >
           <option value="">Todos</option>
           {GENRES.map((genre) => (
@@ -264,11 +275,7 @@ export const TitleManager = () => {
         </SelectField>
         {(hasActiveFilters || filters.type) && (
           <div className="sm:col-span-2 lg:col-span-4">
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="text-sm text-gold underline"
-            >
+            <button type="button" onClick={resetFilters} className="text-sm text-gold underline">
               Limpiar filtros
             </button>
           </div>
@@ -276,18 +283,27 @@ export const TitleManager = () => {
       </form>
 
       {notice && (
-        <p role="status" className="rounded border border-success/40 bg-success/10 p-3 text-sm text-green-300">
+        <p
+          role="status"
+          className="rounded border border-success/40 bg-success/10 p-3 text-sm text-green-300"
+        >
           {notice}
         </p>
       )}
       {actionError && (
-        <p role="alert" className="rounded border border-danger/40 bg-danger/10 p-3 text-sm text-red-300">
+        <p
+          role="alert"
+          className="rounded border border-danger/40 bg-danger/10 p-3 text-sm text-red-300"
+        >
           {actionError}
         </p>
       )}
 
       {error && (
-        <div role="alert" className="rounded border border-danger/40 bg-danger/10 p-3 text-sm text-red-300">
+        <div
+          role="alert"
+          className="rounded border border-danger/40 bg-danger/10 p-3 text-sm text-red-300"
+        >
           No se pudieron cargar los títulos: {getErrorMessage(error)}{" "}
           <button type="button" onClick={refetch} className="font-medium underline">
             Reintentar
@@ -310,11 +326,7 @@ export const TitleManager = () => {
         <div className="rounded-xl border border-dashed border-border bg-surface p-8 text-center">
           <p className="text-muted">{emptyMessage}</p>
           {isFiltered && (
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="mt-2 text-gold underline"
-            >
+            <button type="button" onClick={resetFilters} className="mt-2 text-gold underline">
               Limpiar filtros
             </button>
           )}
@@ -330,7 +342,9 @@ export const TitleManager = () => {
             className={`overflow-x-auto rounded-xl border border-border bg-surface shadow-sm transition-opacity ${isFetching ? "opacity-50" : ""}`}
           >
             <table className="w-full min-w-3xl text-left text-sm">
-              <caption className="sr-only">Títulos ({TABS.find((tab) => tab.value === status)?.label})</caption>
+              <caption className="sr-only">
+                Títulos ({TABS.find((tab) => tab.value === status)?.label})
+              </caption>
               <thead className="bg-surface-2 text-muted">
                 <tr>
                   <th scope="col" className="px-3 py-2 font-medium">
@@ -363,16 +377,24 @@ export const TitleManager = () => {
                 {titles.map((title) => (
                   <tr key={title._id} className={title.active ? "" : "bg-amber-500/5"}>
                     <td className="px-3 py-2 font-medium">
-                      <Link to={`/titulos/${title._id}`} state={{ from }} className="hover:underline">
+                      <Link
+                        to={`/titulos/${title._id}`}
+                        state={{ from }}
+                        className="hover:underline"
+                      >
                         {title.title}
                       </Link>
                     </td>
                     <td className="px-3 py-2">{TYPE_LABELS[title.type]}</td>
-                    <td className="px-3 py-2">{title.releaseDate ? formatYear(title.releaseDate) : "—"}</td>
+                    <td className="px-3 py-2">
+                      {title.releaseDate ? formatYear(title.releaseDate) : "—"}
+                    </td>
                     <td className="px-3 py-2 text-muted">
                       {title.genres.map((genre) => GENRE_LABELS[genre]).join(", ") || "—"}
                     </td>
-                    <td className="px-3 py-2">{title.source === "tmdb" ? "Importado" : "Manual"}</td>
+                    <td className="px-3 py-2">
+                      {title.source === "tmdb" ? "Importado" : "Manual"}
+                    </td>
                     <td className="px-3 py-2">
                       {/* Toggle: ★ dorada = destacado. Un título inactivo no se puede destacar. */}
                       <button
@@ -397,7 +419,9 @@ export const TitleManager = () => {
                             Inactivo
                           </span>
                           {title.deletedAt && (
-                            <span className="text-xs text-muted">desde {formatDateTime(title.deletedAt)}</span>
+                            <span className="text-xs text-muted">
+                              desde {formatDateTime(title.deletedAt)}
+                            </span>
                           )}
                         </span>
                       )}

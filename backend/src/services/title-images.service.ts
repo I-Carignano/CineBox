@@ -5,7 +5,14 @@
 // nueva no queda vieja en ninguna caché) y el prefijo con el id sirve para saber si una URL es nuestra y de ese
 // título: una URL de TMDB o de otro sitio nunca se borra.
 import sharp from "sharp";
-import { deleteObject, deletePrefix, keyFromPublicUrl, publicUrlFor, putObject, r2Enabled } from "../lib/r2.js";
+import {
+  deleteObject,
+  deletePrefix,
+  keyFromPublicUrl,
+  publicUrlFor,
+  putObject,
+  r2Enabled,
+} from "../lib/r2.js";
 
 export const TITLE_IMAGE_MAX_BYTES = 5 * 1024 * 1024; // 5 MB
 
@@ -18,7 +25,8 @@ const KIND_CONFIG = {
   backdrop: { width: 1280, height: 720, field: "backdropUrl" },
 } as const;
 
-export const titleImageField = (kind: TitleImageKind): "posterUrl" | "backdropUrl" => KIND_CONFIG[kind].field;
+export const titleImageField = (kind: TitleImageKind): "posterUrl" | "backdropUrl" =>
+  KIND_CONFIG[kind].field;
 
 // Tope de píxeles de entrada: un PNG chico en bytes pero gigante en píxeles ocuparía mucha memoria al decodificarlo.
 const MAX_INPUT_PIXELS = 50_000_000;
@@ -36,15 +44,21 @@ export async function processTitleImage(kind: TitleImageKind, input: Buffer): Pr
 const titlePrefix = (titleId: string): string => `titulos/${titleId}/`;
 
 // Sube la imagen ya procesada y devuelve su URL pública (lo único que se guarda en Mongo).
-export async function uploadTitleImage(titleId: string, kind: TitleImageKind, webp: Buffer): Promise<{ key: string; url: string }> {
+export async function uploadTitleImage(
+  titleId: string,
+  kind: TitleImageKind,
+  webp: Buffer,
+): Promise<{ key: string; url: string }> {
   const key = `${titlePrefix(titleId)}${kind}-${Date.now()}.webp`;
   await putObject(key, webp, "image/webp");
   return { key, url: publicUrlFor(key) };
 }
 
 // Clave en R2 de la imagen actual del título, si es nuestra. Una URL de TMDB (o cualquier otra) da null: no se borra.
-export const ownTitleImageKey = (titleId: string, imageUrl: string | null | undefined): string | null =>
-  keyFromPublicUrl(imageUrl, titlePrefix(titleId));
+export const ownTitleImageKey = (
+  titleId: string,
+  imageUrl: string | null | undefined,
+): string | null => keyFromPublicUrl(imageUrl, titlePrefix(titleId));
 
 export async function deleteTitleImageObject(key: string): Promise<void> {
   await deleteObject(key);
@@ -57,6 +71,9 @@ export async function deleteTitleImagesOf(titleId: string): Promise<void> {
   try {
     await deletePrefix(titlePrefix(titleId));
   } catch (error) {
-    console.error(`[titulos] no se pudieron borrar de R2 las imágenes del título ${titleId}:`, error);
+    console.error(
+      `[titulos] no se pudieron borrar de R2 las imágenes del título ${titleId}:`,
+      error,
+    );
   }
 }

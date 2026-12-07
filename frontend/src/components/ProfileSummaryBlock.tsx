@@ -63,7 +63,13 @@ interface ProfileSummaryBlockProps {
   onRetry: () => void;
 }
 
-export const ProfileSummaryBlock = ({ data, isLoading, isFetching, error, onRetry }: ProfileSummaryBlockProps) => {
+export const ProfileSummaryBlock = ({
+  data,
+  isLoading,
+  isFetching,
+  error,
+  onRetry,
+}: ProfileSummaryBlockProps) => {
   if (isLoading) {
     return (
       <div role="status" className="flex w-full flex-col items-center gap-4">
@@ -102,7 +108,9 @@ export const ProfileSummaryBlock = ({ data, isLoading, isFetching, error, onRetr
             key={key}
             className="flex min-w-0 flex-col-reverse items-center gap-0.5 rounded-xl border border-border bg-surface px-0.5 py-3"
           >
-            <dt className="max-w-full text-center text-[11px] leading-tight text-muted sm:text-xs">{label}</dt>
+            <dt className="max-w-full text-center text-[11px] leading-tight text-muted sm:text-xs">
+              {label}
+            </dt>
             <dd className="text-xl font-semibold">{data.counts[key].toLocaleString("es-AR")}</dd>
           </div>
         ))}

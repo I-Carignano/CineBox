@@ -35,7 +35,10 @@ export interface TmdbWatchProviders {
 // append_to_response=release_dates (películas): por país, una lista de estrenos y cada uno con su certification
 // (type 3 = estreno en cines). Puede venir vacía ("").
 export interface TmdbReleaseDates {
-  results?: { iso_3166_1?: string; release_dates?: { certification?: string | null; type?: number }[] }[];
+  results?: {
+    iso_3166_1?: string;
+    release_dates?: { certification?: string | null; type?: number }[];
+  }[];
 }
 
 // append_to_response=content_ratings (series): un rating por país ("TV-14", "TV-MA"...).

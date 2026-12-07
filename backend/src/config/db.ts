@@ -6,7 +6,7 @@ function getMongoUri(): string {
 
   if (!uri) {
     throw new Error(
-      "Falta la variable de entorno MONGODB_URI. Revisá tu archivo .env (ver .env.example)."
+      "Falta la variable de entorno MONGODB_URI. Revisá tu archivo .env (ver .env.example).",
     );
   }
 

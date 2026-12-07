@@ -60,12 +60,6 @@ const swipeSlice = createSlice({
   },
 });
 
-export const {
-  batchReceived,
-  moreAsked,
-  cardPassed,
-  cardReturned,
-  saveStarted,
-  saveEnded,
-} = swipeSlice.actions;
+export const { batchReceived, moreAsked, cardPassed, cardReturned, saveStarted, saveEnded } =
+  swipeSlice.actions;
 export const swipeReducer = swipeSlice.reducer;

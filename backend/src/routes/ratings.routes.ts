@@ -32,7 +32,12 @@ const router = Router();
 
 router.get("/", optionalAuth, validateQuery(listRatingsQuerySchema), listReviews);
 router.get("/mias", authMiddleware, validateQuery(myRatingsQuerySchema), listMyRatings);
-router.get("/titulo/:titleId/resumen", optionalAuth, validateQuery(summaryQuerySchema), getTitleSummary);
+router.get(
+  "/titulo/:titleId/resumen",
+  optionalAuth,
+  validateQuery(summaryQuerySchema),
+  getTitleSummary,
+);
 router.post("/", authMiddleware, validateBody(createRatingSchema), createRating);
 router.put("/titulo/:titleId", authMiddleware, validateBody(upsertRatingSchema), upsertRating);
 router.get("/:id", optionalAuth, getRatingById);

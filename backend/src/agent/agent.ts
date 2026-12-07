@@ -49,7 +49,7 @@ export function trimHistory(history: History): History {
   const trimmed = recent.map((message, index) =>
     index < last && message.role === "assistant" && message.content.length > OLD_REPLY_CHARS
       ? { ...message, content: `${message.content.slice(0, OLD_REPLY_CHARS)}…` }
-      : message
+      : message,
   );
   let total = trimmed.reduce((sum, message) => sum + message.content.length, 0);
   while (trimmed.length > 1 && total > HISTORY_CHARS) total -= trimmed.shift()!.content.length;
@@ -64,7 +64,10 @@ function shrinkMessages(messages: GroqMessage[]): void {
   if (lastUser > 1) messages.splice(1, lastUser - 1);
   messages.forEach((message, index) => {
     if (message.role === "tool" && message.content.length > TOOL_RESULT_CHARS_ON_SHRINK) {
-      messages[index] = { ...message, content: message.content.slice(0, TOOL_RESULT_CHARS_ON_SHRINK) };
+      messages[index] = {
+        ...message,
+        content: message.content.slice(0, TOOL_RESULT_CHARS_ON_SHRINK),
+      };
     }
   });
 }
@@ -72,7 +75,9 @@ function shrinkMessages(messages: GroqMessage[]): void {
 const sleep = (ms: number, signal: AbortSignal) =>
   new Promise<void>((resolve, reject) => {
     const timer = setTimeout(resolve, ms);
-    signal.addEventListener("abort", () => (clearTimeout(timer), reject(signal.reason)), { once: true });
+    signal.addEventListener("abort", () => (clearTimeout(timer), reject(signal.reason)), {
+      once: true,
+    });
   });
 
 // Texto simple para el front: sin negritas, con guiones y espacios comunes (el modelo a veces usa otros), y nunca
@@ -91,7 +96,10 @@ export async function runAgent(history: History, userId: string): Promise<AgentR
   const startedAt = Date.now();
   const signal = AbortSignal.timeout(TOTAL_TIMEOUT_MS);
   const context: ToolContext = { userId, found: new Map() };
-  const messages: GroqMessage[] = [{ role: "system", content: buildSystemPrompt() }, ...trimHistory(history)];
+  const messages: GroqMessage[] = [
+    { role: "system", content: buildSystemPrompt() },
+    ...trimHistory(history),
+  ];
   const used: string[] = [];
   // Con modelo de respaldo, si el principal está limitado se arranca directo con el respaldo.
   let useFallback = groqFallbackEnabled && primaryIsLimited();
@@ -128,17 +136,22 @@ export async function runAgent(history: History, userId: string): Promise<AgentR
           if (useFallback) throw error;
           markPrimaryLimited(retryAfterSeconds ?? 10);
           useFallback = true;
-          console.warn("[agente] el modelo principal dio 429: el pedido sigue con el modelo de respaldo");
+          console.warn(
+            "[agente] el modelo principal dio 429: el pedido sigue con el modelo de respaldo",
+          );
           continue;
         }
         if (rateLimited) {
           const waitSeconds = retryAfterSeconds ?? 3;
           const left = TOTAL_TIMEOUT_MS - (Date.now() - startedAt);
           // Un reintento; solo si el segundo retry-after es de un instante (el límite se corrió apenas) se espera otra vez.
-          const allowed = waits === 0 ? waitSeconds <= MAX_RATE_LIMIT_WAIT_S : waits === 1 && waitSeconds <= 2;
+          const allowed =
+            waits === 0 ? waitSeconds <= MAX_RATE_LIMIT_WAIT_S : waits === 1 && waitSeconds <= 2;
           if (allowed && waitSeconds * 1000 + MARGIN_AFTER_WAIT_MS < left) {
             waits++;
-            console.warn(`[agente] límite de Groq: se espera ${waitSeconds} s y se reintenta una vez`);
+            console.warn(
+              `[agente] límite de Groq: se espera ${waitSeconds} s y se reintenta una vez`,
+            );
             await sleep(waitSeconds * 1000 + 250, signal);
             continue;
           }
@@ -150,7 +163,9 @@ export async function runAgent(history: History, userId: string): Promise<AgentR
 
   const finish = (content: string | null): AgentReply => {
     // Para seguir lo que hizo, sin escribir en el log lo que preguntó el usuario.
-    console.log(`[agente] herramientas: ${used.join(", ") || "ninguna"} · modelo: ${answeredBy || "-"}`);
+    console.log(
+      `[agente] herramientas: ${used.join(", ") || "ninguna"} · modelo: ${answeredBy || "-"}`,
+    );
     const reply = cleanReply(content);
     return { reply, titles: mentionedTitles(reply, context.found.values()) };
   };
@@ -175,7 +190,10 @@ export async function runAgent(history: History, userId: string): Promise<AgentR
   }
 
   // Llegó al tope: una última vuelta SIN herramientas.
-  messages.push({ role: "system", content: "No podés usar más herramientas. Contestá ahora con lo que ya tenés." });
+  messages.push({
+    role: "system",
+    content: "No podés usar más herramientas. Contestá ahora con lo que ya tenés.",
+  });
   try {
     return finish((await complete(undefined)).content);
   } catch (error) {

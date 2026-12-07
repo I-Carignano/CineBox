@@ -16,7 +16,9 @@ import { WatchedModal } from "./WatchedModal";
 
 const toggleClass = (on: boolean): string =>
   `inline-flex items-center justify-center gap-2 rounded-[10px] border px-3 py-2 font-medium whitespace-nowrap transition disabled:cursor-not-allowed disabled:opacity-50 ${
-    on ? "border-gold bg-gold-soft text-gold" : "border-border bg-white/5 text-text enabled:hover:bg-white/10"
+    on
+      ? "border-gold bg-gold-soft text-gold"
+      : "border-border bg-white/5 text-text enabled:hover:bg-white/10"
   }`;
 
 // Aparte, para que las queries solo existan con sesión.
@@ -44,7 +46,9 @@ const QuizMarks = ({ card }: { card: QuizCard }) => {
         aria-pressed={watched}
         disabled={!marks.ready}
         // Igual que en /deslizar: apagarlo saca también el puntaje; prenderlo pasa por las estrellas.
-        onClick={() => (watched ? void marks.mark({ watched: false, score: null }) : setAsking(true))}
+        onClick={() =>
+          watched ? void marks.mark({ watched: false, score: null }) : setAsking(true)
+        }
         className={toggleClass(watched)}
       >
         <EyeIcon filled={watched} />
@@ -52,7 +56,10 @@ const QuizMarks = ({ card }: { card: QuizCard }) => {
         {score ? ` ${score.toLocaleString("es-AR")}★` : ""}
       </button>
       {marks.failed && (
-        <p role="alert" className="col-span-2 flex flex-wrap items-center gap-2 text-sm text-red-300">
+        <p
+          role="alert"
+          className="col-span-2 flex flex-wrap items-center gap-2 text-sm text-red-300"
+        >
           No se pudieron cargar tus marcas.
           <Button variant="secondary" size="sm" onClick={marks.retry}>
             Reintentar
@@ -76,7 +83,8 @@ const QuizMarks = ({ card }: { card: QuizCard }) => {
 
 // Películas: cuánto dura. Series: cuántas temporadas.
 const lengthLabel = (card: QuizCard): string | null => {
-  if (card.type === "movie") return card.runtimeMinutes ? formatDuration(card.runtimeMinutes) : null;
+  if (card.type === "movie")
+    return card.runtimeMinutes ? formatDuration(card.runtimeMinutes) : null;
   if (!card.seasonsCount) return null;
   return card.seasonsCount === 1 ? "1 temporada" : `${card.seasonsCount} temporadas`;
 };
@@ -85,7 +93,12 @@ export const QuizMainCard = ({ card, from }: { card: QuizCard; from: string }) =
   const { data: session } = useSession();
   const [failed, setFailed] = useState(false);
   const backdrop = failed ? null : card.backdropUrl;
-  const facts = [card.year, TYPE_LABELS[card.type], card.genre && GENRE_LABELS[card.genre], lengthLabel(card)]
+  const facts = [
+    card.year,
+    TYPE_LABELS[card.type],
+    card.genre && GENRE_LABELS[card.genre],
+    lengthLabel(card),
+  ]
     .filter(Boolean)
     .join(" · ");
 
@@ -132,7 +145,11 @@ export const QuizMainCard = ({ card, from }: { card: QuizCard; from: string }) =
         {card.overview && <p className="line-clamp-4 text-sm text-text/80">{card.overview}</p>}
         {/* "Ver detalle" a lo ancho y las marcas de a dos; con la tarjeta apilada en tablet, en fila. */}
         <div className="grid w-full grid-cols-2 gap-2 pt-1 sm:flex sm:flex-wrap md:grid">
-          <Link to={`/titulos/${card.id}`} state={{ from }} className={buttonClasses("primary", "md", "col-span-2")}>
+          <Link
+            to={`/titulos/${card.id}`}
+            state={{ from }}
+            className={buttonClasses("primary", "md", "col-span-2")}
+          >
             Ver detalle
           </Link>
           {session && <QuizMarks card={card} />}

@@ -36,7 +36,7 @@ function statusFilter(status: TitleStatus): QueryFilter<ITitleDocument> {
 function buildFilter(
   { search, type, genre, provider, featured, estado, yearFrom, yearTo, sort }: ListTitlesInput,
   canSeeInactive: boolean,
-  now: Date = new Date()
+  now: Date = new Date(),
 ): QueryFilter<ITitleDocument> {
   const filter = statusFilter(canSeeInactive ? (estado ?? "activas") : "activas");
   if (type) filter.type = type;
@@ -78,13 +78,18 @@ const SORTS: Record<TitleSort, Record<string, 1 | -1>> = {
   titulo: { title: 1, _id: 1 },
 };
 
-export async function listTitles(input: ListTitlesInput, canSeeInactive = false): Promise<Paginated<ITitleDocument>> {
+export async function listTitles(
+  input: ListTitlesInput,
+  canSeeInactive = false,
+): Promise<Paginated<ITitleDocument>> {
   const { page, limit, sortBy, sortOrder } = input;
   const sort = input.sort ?? "popular";
   const filter = buildFilter(input, canSeeInactive);
 
   // Con sortBy manda el orden viejo; si no, ?sort= (por defecto, popular).
-  const order: Record<string, 1 | -1> = sortBy ? { [sortBy]: sortOrder === "asc" ? 1 : -1, _id: 1 } : SORTS[sort];
+  const order: Record<string, 1 | -1> = sortBy
+    ? { [sortBy]: sortOrder === "asc" ? 1 : -1, _id: 1 }
+    : SORTS[sort];
   const query = Title.find(filter)
     .sort(order)
     .skip((page - 1) * limit)
@@ -114,12 +119,24 @@ export async function getFilterOptions(): Promise<TitleFilterOptions> {
     // $year trabaja en UTC, igual que el filtro de años.
     Title.aggregate<{ min: number; max: number }>([
       { $match: { ...ACTIVE_ONLY, releaseDate: { $type: "date" } } },
-      { $group: { _id: null, min: { $min: { $year: "$releaseDate" } }, max: { $max: { $year: "$releaseDate" } } } },
+      {
+        $group: {
+          _id: null,
+          min: { $min: { $year: "$releaseDate" } },
+          max: { $max: { $year: "$releaseDate" } },
+        },
+      },
     ]),
     Title.aggregate<{ _id: string; logoUrl: string | null; count: number }>([
       { $match: ACTIVE_ONLY },
       { $unwind: "$providersAR" },
-      { $group: { _id: "$providersAR.name", logoUrl: { $first: "$providersAR.logoUrl" }, count: { $sum: 1 } } },
+      {
+        $group: {
+          _id: "$providersAR.name",
+          logoUrl: { $first: "$providersAR.logoUrl" },
+          count: { $sum: 1 },
+        },
+      },
       { $sort: { count: -1, _id: 1 } },
     ]),
   ]);
@@ -134,7 +151,11 @@ export async function getFilterOptions(): Promise<TitleFilterOptions> {
   return {
     genres: { movie: byGenre("movie"), series: byGenre("series") },
     years: { min: yearRows[0]?.min ?? null, max: yearRows[0]?.max ?? null },
-    providers: providerRows.map((row) => ({ provider: row._id, logoUrl: row.logoUrl ?? null, count: row.count })),
+    providers: providerRows.map((row) => ({
+      provider: row._id,
+      logoUrl: row.logoUrl ?? null,
+      count: row.count,
+    })),
   };
 }
 
@@ -183,12 +204,15 @@ export async function searchTitlesForAssistant({
 }): Promise<{ total: number; data: TitleLean[] }> {
   const filter = buildFilter(
     { page: 1, limit, search: query, genre: genre && [genre], type, yearFrom, yearTo },
-    false
+    false,
   );
   if (maxAge !== undefined) filter.minAge = { $lte: maxAge };
   if (keyword) filter.keywords = { $regex: accentInsensitiveRegex(keyword), $options: "i" };
   if (director) filter.directors = { $regex: accentInsensitiveRegex(director), $options: "i" };
-  if (!query) filter.$and = [{ $or: [{ tmdbVotes: { $gte: MIN_VOTES_FOR_BEST } }, { tmdbVotes: { $exists: false } }] }];
+  if (!query)
+    filter.$and = [
+      { $or: [{ tmdbVotes: { $gte: MIN_VOTES_FOR_BEST } }, { tmdbVotes: { $exists: false } }] },
+    ];
 
   const [data, total] = await Promise.all([
     Title.find(filter).sort({ tmdbRating: -1, _id: 1 }).limit(limit).lean<TitleLean[]>(),
@@ -202,16 +226,21 @@ export async function searchTitlesForAssistant({
 // que coincide exacto, después el que empieza igual y después el que lo contiene; a igualdad, el más popular.
 // Devuelve el título de cada referencia (o null si no está en el catálogo), en el mismo orden.
 export async function findTitlesByNames(references: string[]): Promise<(TitleLean | null)[]> {
-  const normalize = (value: string) => value.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/\s+/g, " ").trim();
+  const normalize = (value: string) =>
+    value.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/\s+/g, " ").trim();
   return Promise.all(
     references.map(async (reference) => {
-      if (isValidObjectId(reference)) return Title.findOne({ _id: reference, ...ACTIVE_ONLY }).lean<TitleLean>();
+      if (isValidObjectId(reference))
+        return Title.findOne({ _id: reference, ...ACTIVE_ONLY }).lean<TitleLean>();
       const wanted = normalize(reference);
       if (!wanted) return null;
       const pattern = accentInsensitiveRegex(reference.trim());
       const matches = await Title.find({
         ...ACTIVE_ONLY,
-        $or: [{ title: { $regex: pattern, $options: "i" } }, { originalTitle: { $regex: pattern, $options: "i" } }],
+        $or: [
+          { title: { $regex: pattern, $options: "i" } },
+          { originalTitle: { $regex: pattern, $options: "i" } },
+        ],
       })
         .sort({ popularity: -1, tmdbRating: -1, _id: 1 })
         .limit(30)
@@ -221,12 +250,18 @@ export async function findTitlesByNames(references: string[]): Promise<(TitleLea
         Math.min(
           ...[title.title, title.originalTitle ?? ""].map((name) => {
             const candidate = normalize(name);
-            return candidate === wanted ? 0 : candidate.startsWith(wanted) ? 1 : candidate.includes(wanted) ? 2 : 3;
-          })
+            return candidate === wanted
+              ? 0
+              : candidate.startsWith(wanted)
+                ? 1
+                : candidate.includes(wanted)
+                  ? 2
+                  : 3;
+          }),
         );
       // sort() es estable: a igual rank queda el orden por popularidad de la consulta.
       return [...matches].sort((a, b) => rank(a) - rank(b))[0] ?? null;
-    })
+    }),
   );
 }
 
@@ -269,7 +304,8 @@ const KEYWORD_STATS_TTL_MS = 10 * 60 * 1000;
 let keywordStatsCache: { at: number; stats: KeywordStats } | null = null;
 
 export async function getKeywordStats(): Promise<KeywordStats> {
-  if (keywordStatsCache && Date.now() - keywordStatsCache.at < KEYWORD_STATS_TTL_MS) return keywordStatsCache.stats;
+  if (keywordStatsCache && Date.now() - keywordStatsCache.at < KEYWORD_STATS_TTL_MS)
+    return keywordStatsCache.stats;
   const [total, rows] = await Promise.all([
     Title.countDocuments(ACTIVE_ONLY),
     Title.aggregate<{ _id: string; n: number }>([
@@ -304,7 +340,10 @@ export function findDeckTitles({
     // $not $gt: deja pasar a los que no tienen fecha (solo cuando no hay `since`).
     releaseDate: since ? { $gte: since, $lte: new Date() } : { $not: { $gt: new Date() } },
   };
-  return Title.find(filter).sort({ popularity: -1, releaseDate: -1, _id: 1 }).limit(limit).lean<TitleLean[]>();
+  return Title.find(filter)
+    .sort({ popularity: -1, releaseDate: -1, _id: 1 })
+    .limit(limit)
+    .lean<TitleLean[]>();
 }
 
 // Candidatos de "¿Qué veo hoy?" (DF54): activos, con póster y ya estrenados, del tipo pedido y, si vienen, de esos
@@ -331,7 +370,10 @@ export function findQuizTitles({
     releaseDate: { $not: { $gt: new Date() } },
   };
   if (genres) filter.genres = { $in: genres };
-  return Title.find(filter).sort({ popularity: -1, tmdbRating: -1, _id: 1 }).limit(limit).lean<TitleLean[]>();
+  return Title.find(filter)
+    .sort({ popularity: -1, tmdbRating: -1, _id: 1 })
+    .limit(limit)
+    .lean<TitleLean[]>();
 }
 
 // Los mejor puntuados de TMDB, opcionalmente de ciertos géneros o tipo y sin los ids que se excluyan.
@@ -367,7 +409,11 @@ export function findPopularTitles(type: TitleType, limit: number): Promise<Title
 
 // ¿Ya hay otro título con ese (type, tmdbId)? Para responder 400 claro antes de chocar con el índice único.
 // exceptId: el título que se está editando (no cuenta como duplicado de sí mismo).
-export async function tmdbIdTaken(type: TitleType, tmdbId: number, exceptId?: string): Promise<boolean> {
+export async function tmdbIdTaken(
+  type: TitleType,
+  tmdbId: number,
+  exceptId?: string,
+): Promise<boolean> {
   const filter: QueryFilter<ITitleDocument> = { type, tmdbId };
   if (exceptId) filter._id = { $ne: exceptId };
   return (await Title.exists(filter)) !== null;
@@ -379,7 +425,10 @@ export function createTitle(input: CreateTitleInput, createdBy: string): Promise
 
 // PUT: reemplazo completo. Lo opcional que no venga se borra o vuelve a su default.
 // No toca active / deletedAt (eso es baja y restaurar), createdBy (quién lo cargó) ni popularity (dato de TMDB).
-export function replaceTitle(title: ITitleDocument, input: CreateTitleInput): Promise<ITitleDocument> {
+export function replaceTitle(
+  title: ITitleDocument,
+  input: CreateTitleInput,
+): Promise<ITitleDocument> {
   title.set({
     originalTitle: undefined,
     overview: undefined,
@@ -410,19 +459,29 @@ export function replaceTitle(title: ITitleDocument, input: CreateTitleInput): Pr
 }
 
 // PATCH: solo cambia los campos que vienen en el body (ej.: { featured: true } para destacar).
-export function updateTitle(title: ITitleDocument, input: UpdateTitleInput): Promise<ITitleDocument> {
+export function updateTitle(
+  title: ITitleDocument,
+  input: UpdateTitleInput,
+): Promise<ITitleDocument> {
   title.set(input);
   return title.save();
 }
 
 // Póster / backdrop subido a R2 (F7, DF39): guarda la URL pública, o la saca con clearTitleImage.
 // No pasa por UpdateTitleInput: ese schema valida URLs que manda el admin, esta la genera el server.
-export function setTitleImage(title: ITitleDocument, field: "posterUrl" | "backdropUrl", url: string): Promise<ITitleDocument> {
+export function setTitleImage(
+  title: ITitleDocument,
+  field: "posterUrl" | "backdropUrl",
+  url: string,
+): Promise<ITitleDocument> {
   title.set(field, url);
   return title.save();
 }
 
-export function clearTitleImage(title: ITitleDocument, field: "posterUrl" | "backdropUrl"): Promise<ITitleDocument> {
+export function clearTitleImage(
+  title: ITitleDocument,
+  field: "posterUrl" | "backdropUrl",
+): Promise<ITitleDocument> {
   title.set(field, undefined);
   return title.save();
 }
@@ -472,7 +531,7 @@ function isDuplicateKeyError(error: unknown): boolean {
 // `existing` lo busca antes el que llama (así puede saltear los manuales sin pedirle nada a TMDB).
 export async function saveTmdbTitle(
   existing: ITitleDocument | null,
-  data: TmdbTitleData
+  data: TmdbTitleData,
 ): Promise<{ title: ITitleDocument; created: boolean }> {
   if (existing) {
     existing.set(data);
@@ -492,11 +551,13 @@ export async function saveTmdbTitle(
 }
 
 // Para la búsqueda en TMDB: id local de los resultados que ya están en el catálogo y activos ("type:tmdbId" → _id).
-export async function findActiveIdsByTmdb(items: { type: TitleType; tmdbId: number }[]): Promise<Map<string, string>> {
+export async function findActiveIdsByTmdb(
+  items: { type: TitleType; tmdbId: number }[],
+): Promise<Map<string, string>> {
   if (items.length === 0) return new Map();
   const found = await Title.find(
     { ...ACTIVE_ONLY, $or: items.map(({ type, tmdbId }) => ({ type, tmdbId })) },
-    { _id: 1, type: 1, tmdbId: 1 }
+    { _id: 1, type: 1, tmdbId: 1 },
   ).lean();
   return new Map(found.map((title) => [`${title.type}:${title.tmdbId}`, String(title._id)]));
 }

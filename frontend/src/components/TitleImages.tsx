@@ -19,14 +19,27 @@ const ManualImages = ({ title }: { title: Title }) => {
   const current = data ?? title;
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:gap-8">
-      <TitleImageUploader titleId={title._id} titleName={title.title} kind="poster" imageUrl={current.posterUrl} />
-      <TitleImageUploader titleId={title._id} titleName={title.title} kind="backdrop" imageUrl={current.backdropUrl} />
+      <TitleImageUploader
+        titleId={title._id}
+        titleName={title.title}
+        kind="poster"
+        imageUrl={current.posterUrl}
+      />
+      <TitleImageUploader
+        titleId={title._id}
+        titleName={title.title}
+        kind="backdrop"
+        imageUrl={current.backdropUrl}
+      />
     </div>
   );
 };
 
 export const TitleImages = ({ title }: TitleImagesProps) => (
-  <section aria-labelledby="title-images-heading" className="mb-4 flex flex-col gap-3 border-b border-border pb-4">
+  <section
+    aria-labelledby="title-images-heading"
+    className="mb-4 flex flex-col gap-3 border-b border-border pb-4"
+  >
     <h3 id="title-images-heading" className="text-sm font-semibold text-text">
       Imágenes
     </h3>

@@ -26,6 +26,11 @@ async function trendingRefs(window: TrendingWindow, type: TitleType | "all"): Pr
   return [...refs.values()].slice(0, SIZE);
 }
 
-export function getTmdbTrendingIds(window: TrendingWindow, type: TitleType | "all"): Promise<string[]> {
-  return getCachedIds(`trending:${window}:${type}`, async () => importRefs(await trendingRefs(window, type)));
+export function getTmdbTrendingIds(
+  window: TrendingWindow,
+  type: TitleType | "all",
+): Promise<string[]> {
+  return getCachedIds(`trending:${window}:${type}`, async () =>
+    importRefs(await trendingRefs(window, type)),
+  );
 }

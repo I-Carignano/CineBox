@@ -18,12 +18,19 @@ interface UserDoc {
 }
 
 // Si el usuario se eliminó, sale con los datos vacíos (el front muestra "Usuario eliminado").
-export const emptyUser = (id: string): PublicUser => ({ id, name: null, username: null, image: null });
+export const emptyUser = (id: string): PublicUser => ({
+  id,
+  name: null,
+  username: null,
+  image: null,
+});
 
 export async function findPublicUsers(ids: string[]): Promise<Map<string, PublicUser>> {
   const unique = [...new Set(ids)];
   // Better Auth puede guardar el _id como ObjectId o como string: se buscan las dos formas.
-  const lookupIds = unique.flatMap((id) => (Types.ObjectId.isValid(id) ? [id, new Types.ObjectId(id)] : [id]));
+  const lookupIds = unique.flatMap((id) =>
+    Types.ObjectId.isValid(id) ? [id, new Types.ObjectId(id)] : [id],
+  );
   const users = unique.length
     ? await mongoose.connection
         .collection<UserDoc>("user")
@@ -33,7 +40,12 @@ export async function findPublicUsers(ids: string[]): Promise<Map<string, Public
   return new Map(
     users.map((user) => [
       String(user._id),
-      { id: String(user._id), name: user.name ?? null, username: user.username ?? null, image: user.image ?? null },
-    ])
+      {
+        id: String(user._id),
+        name: user.name ?? null,
+        username: user.username ?? null,
+        image: user.image ?? null,
+      },
+    ]),
   );
 }

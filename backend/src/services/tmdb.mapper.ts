@@ -17,7 +17,10 @@ import {
 const IMAGE_BASE = "https://image.tmdb.org/t/p";
 
 // Lo que TMDB aporta a un título. featured, active, deletedAt y createdBy NO están: son nuestros y el upsert no los pisa.
-export type TmdbTitleData = Omit<ITitle, "featured" | "active" | "deletedAt" | "createdBy" | "tmdbId" | "source"> & {
+export type TmdbTitleData = Omit<
+  ITitle,
+  "featured" | "active" | "deletedAt" | "createdBy" | "tmdbId" | "source"
+> & {
   tmdbId: number;
   source: "tmdb";
 };
@@ -92,7 +95,7 @@ function date(value: string | null | undefined): Date | undefined {
 
 export function imageUrl(
   path: string | null | undefined,
-  size: "w92" | "w185" | "w500" | "w1280"
+  size: "w92" | "w185" | "w500" | "w1280",
 ): string | undefined {
   return path ? `${IMAGE_BASE}/${size}${path}` : undefined;
 }
@@ -104,7 +107,8 @@ function rating(average: number | undefined, count: number | undefined): number 
 }
 
 // Cantidad de votos (DF63): sin votos no hay puntaje que valga.
-const votes = (count: number | undefined): number | undefined => (count && count > 0 ? Math.round(count) : undefined);
+const votes = (count: number | undefined): number | undefined =>
+  count && count > 0 ? Math.round(count) : undefined;
 
 // ---- Clasificación por edad, palabras clave y recomendadas (DF63) ----
 
@@ -135,10 +139,23 @@ export function minAgeOf(certification: string | null | undefined): number | nul
   return numeric ? Number(numeric[1]) : null;
 }
 
+// Cómo se le muestra la clasificación al asistente: la de Argentina viene a veces como número suelto ("13", "16") o
+// como "SAM 16"; se muestra siempre con su formato, "+13" y "+16" (un 0 es "ATP"). El resto va tal cual ("ATP", "+13",
+// "PG-13", "TV-MA"). No se toca lo guardado: es solo para mostrar.
+export function certificationLabel(certification: string | null | undefined): string | undefined {
+  const value = certification?.trim();
+  if (!value) return undefined;
+  const numeric = /^(?:SAM\s*)?(\d{1,2})$/i.exec(value);
+  if (!numeric) return value;
+  return Number(numeric[1]) === 0 ? "ATP" : `+${Number(numeric[1])}`;
+}
+
 // De todas las clasificaciones que trae TMDB, la de Argentina y, si no hay (o no se entiende), la de Estados Unidos.
 // Un candidato por país, en orden de preferencia: el primero que se traduce a una edad gana; si ninguno, queda el texto
 // (sin edad).
-function pickCertification(candidates: (string | undefined)[]): Pick<ITitle, "certification" | "minAge"> {
+function pickCertification(
+  candidates: (string | undefined)[],
+): Pick<ITitle, "certification" | "minAge"> {
   const texts = candidates.flatMap((candidate) => text(candidate, 30) ?? []);
   for (const certification of texts) {
     const minAge = minAgeOf(certification);
@@ -154,9 +171,11 @@ function movieCertification(movie: TmdbMovieDetails): Pick<ITitle, "certificatio
   return pickCertification(
     CERTIFICATION_COUNTRIES.map((country) => {
       const entry = movie.release_dates?.results?.find((item) => item.iso_3166_1 === country);
-      const releases = [...(entry?.release_dates ?? [])].sort((a, b) => Number(b.type === 3) - Number(a.type === 3));
+      const releases = [...(entry?.release_dates ?? [])].sort(
+        (a, b) => Number(b.type === 3) - Number(a.type === 3),
+      );
       return releases.map((release) => release.certification?.trim()).find(Boolean) || undefined;
-    })
+    }),
   );
 }
 
@@ -164,19 +183,26 @@ function movieCertification(movie: TmdbMovieDetails): Pick<ITitle, "certificatio
 function seriesCertification(series: TmdbSeriesDetails): Pick<ITitle, "certification" | "minAge"> {
   return pickCertification(
     CERTIFICATION_COUNTRIES.map(
-      (country) => series.content_ratings?.results?.find((item) => item.iso_3166_1 === country)?.rating?.trim() || undefined
-    )
+      (country) =>
+        series.content_ratings?.results
+          ?.find((item) => item.iso_3166_1 === country)
+          ?.rating?.trim() || undefined,
+    ),
   );
 }
 
 // Palabras clave: en películas vienen en `keywords.keywords` y en series en `keywords.results`. Hasta 15.
 function keywords(data: TmdbKeywords | undefined): string[] {
-  return unique((data?.keywords ?? data?.results ?? []).flatMap((item) => text(item.name, 60) ?? [])).slice(0, 15);
+  return unique(
+    (data?.keywords ?? data?.results ?? []).flatMap((item) => text(item.name, 60) ?? []),
+  ).slice(0, 15);
 }
 
 // Ids de TMDB de las recomendadas (siempre del mismo tipo que el título). Hasta 10.
 function similarIds(data: TmdbRecommendations | undefined): number[] {
-  return unique((data?.results ?? []).flatMap((item) => (Number.isInteger(item.id) ? [item.id] : []))).slice(0, 10);
+  return unique(
+    (data?.results ?? []).flatMap((item) => (Number.isInteger(item.id) ? [item.id] : [])),
+  ).slice(0, 10);
 }
 
 function minutes(value: number | null | undefined): number | undefined {
@@ -188,7 +214,8 @@ function genres(list: TmdbGenre[] | undefined, table: Record<number, TitleGenre[
 }
 
 // Foto del actor (w185, la que usa TMDB en sus listas de reparto); null si no tiene.
-const profileUrl = (path: string | null | undefined): string | null => imageUrl(path, "w185") ?? null;
+const profileUrl = (path: string | null | undefined): string | null =>
+  imageUrl(path, "w185") ?? null;
 
 // Películas: elenco top 10 en el orden de TMDB.
 function cast(credits: TmdbCredits | undefined): ITitle["cast"] {
@@ -197,7 +224,13 @@ function cast(credits: TmdbCredits | undefined): ITitle["cast"] {
     .flatMap((member) => {
       const name = text(member.name, 100);
       return name
-        ? [{ name, character: text(member.character, 150), profileUrl: profileUrl(member.profile_path) }]
+        ? [
+            {
+              name,
+              character: text(member.character, 150),
+              profileUrl: profileUrl(member.profile_path),
+            },
+          ]
         : [];
     })
     .slice(0, 10);
@@ -207,11 +240,21 @@ function cast(credits: TmdbCredits | undefined): ITitle["cast"] {
 // primero de sus roles. A igual cantidad de episodios, el orden de TMDB.
 function seriesCast(members: TmdbAggregateCastMember[] | undefined): ITitle["cast"] {
   return [...(members ?? [])]
-    .sort((a, b) => (b.total_episode_count ?? 0) - (a.total_episode_count ?? 0) || (a.order ?? 0) - (b.order ?? 0))
+    .sort(
+      (a, b) =>
+        (b.total_episode_count ?? 0) - (a.total_episode_count ?? 0) ||
+        (a.order ?? 0) - (b.order ?? 0),
+    )
     .flatMap((member) => {
       const name = text(member.name, 100);
       return name
-        ? [{ name, character: text(member.roles?.[0]?.character, 150), profileUrl: profileUrl(member.profile_path) }]
+        ? [
+            {
+              name,
+              character: text(member.roles?.[0]?.character, 150),
+              profileUrl: profileUrl(member.profile_path),
+            },
+          ]
         : [];
     })
     .slice(0, 10);
@@ -242,7 +285,7 @@ function countries(codes: (string | undefined)[]): string[] {
       } catch {
         return [];
       }
-    })
+    }),
   ).slice(0, 20);
 }
 
@@ -256,8 +299,11 @@ function language(value: string | null | undefined): string | undefined {
 // último episodio emitido o, si no hay, la del próximo. Sin ninguna, undefined (el campo no se guarda).
 function seriesRuntime(series: TmdbSeriesDetails): number | undefined {
   const runTimes = (series.episode_run_time ?? []).filter((value) => value > 0);
-  if (runTimes.length) return minutes(runTimes.reduce((sum, value) => sum + value, 0) / runTimes.length);
-  return minutes(series.last_episode_to_air?.runtime) ?? minutes(series.next_episode_to_air?.runtime);
+  if (runTimes.length)
+    return minutes(runTimes.reduce((sum, value) => sum + value, 0) / runTimes.length);
+  return (
+    minutes(series.last_episode_to_air?.runtime) ?? minutes(series.next_episode_to_air?.runtime)
+  );
 }
 
 function requiredTitle(...candidates: (string | undefined)[]): string {
@@ -284,7 +330,7 @@ export function mapMovie(movie: TmdbMovieDetails, overviewFallback?: string | nu
       (movie.credits?.crew ?? []).flatMap((member) => {
         const name = member.job === "Director" ? text(member.name, 100) : undefined;
         return name ? [name] : [];
-      })
+      }),
     ).slice(0, 20),
     cast: cast(movie.credits),
     posterUrl: imageUrl(movie.poster_path, "w500"),
@@ -302,13 +348,16 @@ export function mapMovie(movie: TmdbMovieDetails, overviewFallback?: string | nu
     originCountries: countries(
       movie.origin_country?.length
         ? movie.origin_country
-        : (movie.production_countries ?? []).map((country) => country.iso_3166_1)
+        : (movie.production_countries ?? []).map((country) => country.iso_3166_1),
     ),
     networks: [],
   };
 }
 
-export function mapSeries(series: TmdbSeriesDetails, overviewFallback?: string | null): TmdbTitleData {
+export function mapSeries(
+  series: TmdbSeriesDetails,
+  overviewFallback?: string | null,
+): TmdbTitleData {
   return {
     type: "series",
     source: "tmdb",
@@ -325,7 +374,7 @@ export function mapSeries(series: TmdbSeriesDetails, overviewFallback?: string |
       (series.created_by ?? []).flatMap((creator) => {
         const name = text(creator.name, 100);
         return name ? [name] : [];
-      })
+      }),
     ).slice(0, 20),
     cast: seriesCast(series.aggregate_credits?.cast),
     posterUrl: imageUrl(series.poster_path, "w500"),
@@ -353,7 +402,7 @@ export function mapSeries(series: TmdbSeriesDetails, overviewFallback?: string |
       (series.networks ?? []).flatMap((network) => {
         const name = text(network.name, 100);
         return name ? [name] : [];
-      })
+      }),
     ).slice(0, 20),
   };
 }
@@ -363,7 +412,10 @@ export function mapSearchResult(item: TmdbListItem, type: TitleType): TmdbSearch
   return {
     type,
     tmdbId: item.id,
-    title: text(isMovie ? item.title : item.name, 200) ?? text(isMovie ? item.original_title : item.original_name, 200) ?? "",
+    title:
+      text(isMovie ? item.title : item.name, 200) ??
+      text(isMovie ? item.original_title : item.original_name, 200) ??
+      "",
     originalTitle: text(isMovie ? item.original_title : item.original_name, 200) ?? null,
     overview: text(item.overview, 5000) ?? null,
     releaseDate: (isMovie ? item.release_date : item.first_air_date) || null,

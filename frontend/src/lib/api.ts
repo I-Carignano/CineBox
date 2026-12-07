@@ -18,7 +18,9 @@ export type ApiErrorBody = {
 export type ApiError = { status?: number; message: string };
 
 const isApiError = (err: unknown): err is ApiError =>
-  typeof err === "object" && err !== null && typeof (err as { message?: unknown }).message === "string";
+  typeof err === "object" &&
+  err !== null &&
+  typeof (err as { message?: unknown }).message === "string";
 
 // El orden importa: un AxiosError también tiene `message` (en inglés), por eso se mira antes que ApiError.
 export const getErrorMessage = (err: unknown): string => {

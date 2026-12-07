@@ -12,10 +12,12 @@ export const useLocalDiscoverFilters = () => {
   const [filters, setFilters_] = useState<DiscoverFilters>(INITIAL);
 
   // Con la forma de función: el debounce del buscador y un filtro tocado a la vez no se pisan.
-  const setFilters = (changes: Partial<DiscoverFilters>) => setFilters_((prev) => ({ ...prev, page: 1, ...changes }));
+  const setFilters = (changes: Partial<DiscoverFilters>) =>
+    setFilters_((prev) => ({ ...prev, page: 1, ...changes }));
   const setPage = (page: number) => setFilters_((prev) => ({ ...prev, page }));
   // Limpiar deja la pestaña (el tipo) y el orden como estaban.
-  const clearFilters = () => setFilters_((prev) => ({ type: prev.type, sort: prev.sort, genre: [], page: 1 }));
+  const clearFilters = () =>
+    setFilters_((prev) => ({ type: prev.type, sort: prev.sort, genre: [], page: 1 }));
 
   return { filters, setFilters, setPage, clearFilters, hasFilters: hasActiveFilters(filters) };
 };

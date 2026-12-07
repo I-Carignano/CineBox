@@ -64,7 +64,7 @@ Modelo **`Title`** (F3): películas y series del catálogo, cargadas a mano por 
 | `active` / `deletedAt` | booleano / fecha o vacío | baja lógica, igual que en películas |
 | `createdAt` / `updatedAt` | fecha | automáticos |
 
-**Películas del TP2 (`Movie`, `/api/peliculas`, deprecado).** El modelo anterior sigue andando en el backend, pero el front ya no lo usa: desde F3 (PR 3) todo pasa por `/api/titulos`. `npm run migrate:titulos` copia sus películas a `Title` (ver la sección 3). Sus campos:
+**Películas del TP2 (`Movie`, ya sin endpoints).** El modelo del TP2 quedó solo para `npm run migrate:titulos` (copia sus películas a `Title`) y para el seed: el recurso `/api/peliculas` se sacó en el cierre (DF65) y todo pasa por `/api/titulos`. Sus campos:
 
 | Campo | Tipo | Reglas |
 |---|---|---|
@@ -182,7 +182,7 @@ npm run dev               # app en http://localhost:5173
 
 Abrir <http://localhost:5173>. Otros comandos: `npm run build` (backend y frontend), `npm start` (backend compilado) y `npm run lint` (frontend).
 
-**Migración a títulos (F3, una sola vez por base):** `npm run migrate:titulos` (en `backend/`) copia cada película de `/api/peliculas` a la colección de títulos (`type: movie`, `source: manual`, con el mismo id). Se puede repetir: las que ya están se saltean. No borra las películas. Para producción: `MONGODB_URI="<uri de prod>" npm run migrate:titulos` (la URI solo en la terminal).
+**Migración a títulos (F3, una sola vez por base):** `npm run migrate:titulos` (en `backend/`) copia cada película de la colección `movies` del TP2 a la colección de títulos (`type: movie`, `source: manual`, con el mismo id). Se puede repetir: las que ya están se saltean. No borra las películas. Para producción: `MONGODB_URI="<uri de prod>" npm run migrate:titulos` (la URI solo en la terminal).
 
 **Import de TMDB (F3):** `npm run import:tmdb` (en `backend/`, necesita `TMDB_TOKEN`) trae las películas y series más populares de TMDB (por defecto 2000 y 500), con los datos en español latino (`es-MX`; TMDB casi no tiene traducciones `es-AR` y cae a las de España): `npm run import:tmdb -- --movies=40 --series=20` para una prueba chica (unos 5 segundos). Se puede repetir: actualiza los datos de TMDB sin tocar destacado, baja ni quién lo cargó, y no toca los títulos cargados a mano. Un título que falla se loguea y no corta el resto. Para producción: `MONGODB_URI="<uri de prod>" npm run import:tmdb`.
 
@@ -315,14 +315,6 @@ Base: `/api`. Respuestas de error con el formato `{ success: false, error: { mes
 | PUT | `/api/listas/:id/items/orden` | Dueño, admin, superadmin (el admin, solo sobre una **pública** ajena) | 200 con la lista reordenada. Body `{ titleIds }`: los mismos títulos que se ven en la lista, en el orden nuevo; 400 si no coinciden; 401; 403; 404 |
 | DELETE | `/api/listas/:id` | Dueño, admin, superadmin | Dueño: **baja física**, 204. Admin o superadmin sobre una **pública** ajena: **baja lógica** (la oculta), 200; con `?permanente=true`, **baja física**, 204. Sobre una **privada** ajena: **403** (también superadmin); 401; 404 |
 | PATCH | `/api/listas/:id/restaurar` | admin, superadmin | 200 con la lista visible de nuevo (solo públicas); 401; 403 `user` o lista **privada** ajena; 404 |
-| GET | `/api/peliculas` | Público | **Deprecado (F3):** 200 `{ data, meta }` con las películas **activas**, paginación, filtros y orden; 400 si la query es inválida |
-| QUERY | `/api/peliculas` | Público | Igual que el GET, con los filtros en el body JSON |
-| GET | `/api/peliculas/:id` | Público | 200; 400 id mal formado; 404 no existe o está dada de baja (el admin sí la ve) |
-| POST | `/api/peliculas` | admin, superadmin | 201; 400 validación; 401 sin sesión; 403 `user` |
-| PUT / PATCH | `/api/peliculas/:id` | admin, superadmin | 200; 400; 401; 403; 404 |
-| DELETE | `/api/peliculas/:id` | admin, superadmin | **Baja lógica:** 200 con la película inactiva; 400; 401; 403; 404 |
-| DELETE | `/api/peliculas/:id?permanente=true` | admin, superadmin | **Baja física:** 204; 400; 401; 403; 404 |
-| PATCH | `/api/peliculas/:id/restaurar` | admin, superadmin | 200 con la película activa de nuevo; 400; 401; 403; 404 |
 | GET | `/api/sesiones` | Logueado | 200 `{ data }` con mis sesiones activas (las vencidas no aparecen): la actual primero (`current`), navegador, sistema, tipo de dispositivo, IP (si se conoce), inicio, última actividad y vencimiento. Sin tokens; 401 |
 | DELETE | `/api/sesiones/:id` | Logueado | 204 cierra otra sesión mía; 400 si es la actual (se cierra con "Cerrar sesión"); 401; 404 no existe, venció o no es mía |
 | DELETE | `/api/sesiones/otras` | Logueado | 200 `{ revoked }` con cuántas cerró (todas menos la actual); 401 |
@@ -344,11 +336,11 @@ Base: `/api`. Respuestas de error con el formato `{ success: false, error: { mes
 
 Filtros de `/api/titulos` (todos opcionales y combinables): `page` y `limit` (de 1 a 60; 24 por defecto), `search` (título o título original, sin distinguir mayúsculas ni tildes), `type` (`movie` o `series`), `genre` (uno o varios separados por coma, ej.: `accion,comedia`), `yearFrom` y `yearTo` (año de estreno), `provider` (plataforma en Argentina, ej.: `Netflix`) y `featured` (`true` o `false`). Orden: `sort` (`popular` por defecto, `puntaje`, `recientes` —los estrenos más nuevos primero, solo lo ya estrenado hasta hoy (hora de Argentina)— o `titulo`) o, como antes, `sortBy` (`createdAt`, `title`, `releaseDate`, `tmdbRating`) con `sortOrder`; no se mezclan. Los valores para armar los filtros salen de `GET /api/titulos/filtros`. Solo para admin: `estado` (`activas`, `inactivas` o `todas`; por defecto `activas`; para cualquier otro rol se ignora). Un valor inválido da 400. Misma convención que películas, incluida la baja física con `?permanente=true`.
 
-Las rutas de `/api/peliculas` (deprecadas) siguen en el backend, pero el front ya usa solo `/api/titulos` (F3); las direcciones viejas `/peliculas` y `/peliculas/:id` del front redirigen a `/titulos`. Filtros: `page`, `limit` (máximo 50), `search` (título o director), `genre`, `available`, `minRating`, `sortBy` y `sortOrder`. Solo para admin: `estado` (`activas`, `inactivas` o `todas`; para cualquier otro rol se ignora).
+El recurso `/api/peliculas` del TP2 se sacó (DF65): el front usa solo `/api/titulos` (F3) y las direcciones viejas `/peliculas` y `/peliculas/:id` del front redirigen a `/titulos`. Para admin, `estado` (`activas`, `inactivas` o `todas`) en el listado; para cualquier otro rol se ignora.
 
 ### Documentación de la API (Swagger)
 
-Especificación **Swagger 2.0** de todos los endpoints (títulos, inicio, deslizar, ¿Qué veo hoy?, calificaciones, listas, TMDB, sesiones, perfil, agente, sistema, películas deprecadas y los de Better Auth que usa la app), servida por el backend:
+Especificación **Swagger 2.0** de todos los endpoints (títulos, inicio, deslizar, ¿Qué veo hoy?, calificaciones, listas, TMDB, sesiones, perfil, agente, sistema y los de Better Auth que usa la app), servida por el backend:
 
 | Entorno | Swagger UI | JSON |
 |---|---|---|

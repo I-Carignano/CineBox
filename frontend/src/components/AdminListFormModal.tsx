@@ -52,7 +52,11 @@ export const AdminListFormModal = ({ list, isOwn = true, onClose }: AdminListFor
   const addTitles = useAddTitlesToList();
   const [removeListItem] = useRemoveListItemMutation();
   // Al editar, los títulos salen del detalle (se refresca solo con cada agregar o quitar).
-  const { data: detail, isLoading: loadingDetail, error: detailError } = useGetListByIdQuery(list?._id ?? "", {
+  const {
+    data: detail,
+    isLoading: loadingDetail,
+    error: detailError,
+  } = useGetListByIdQuery(list?._id ?? "", {
     skip: !list,
   });
   // Al crear, se arman en memoria.
@@ -91,7 +95,10 @@ export const AdminListFormModal = ({ list, isOwn = true, onClose }: AdminListFor
       } else {
         const created = await createList({
           ...toListPayload(values),
-          items: staged.map((item) => ({ titleId: item.titleId, ...(item.note?.trim() ? { note: item.note.trim() } : {}) })),
+          items: staged.map((item) => ({
+            titleId: item.titleId,
+            ...(item.note?.trim() ? { note: item.note.trim() } : {}),
+          })),
         }).unwrap();
         showToast(`Creaste la lista "${created.name}".`);
       }
@@ -127,7 +134,9 @@ export const AdminListFormModal = ({ list, isOwn = true, onClose }: AdminListFor
   };
 
   const handleNoteChange = (titleId: string, note: string) =>
-    setStaged((current) => current.map((item) => (item.titleId === titleId ? { ...item, note: note || null } : item)));
+    setStaged((current) =>
+      current.map((item) => (item.titleId === titleId ? { ...item, note: note || null } : item)),
+    );
 
   const handleRemove = async (item: EditorItem) => {
     if (!list) {
@@ -153,7 +162,12 @@ export const AdminListFormModal = ({ list, isOwn = true, onClose }: AdminListFor
       size="lg"
     >
       <div className="flex flex-col gap-5">
-        <form id={formId} onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
+        <form
+          id={formId}
+          onSubmit={handleSubmit(onSubmit)}
+          noValidate
+          className="flex flex-col gap-4"
+        >
           <FormField
             label="Nombre"
             type="text"
@@ -180,11 +194,10 @@ export const AdminListFormModal = ({ list, isOwn = true, onClose }: AdminListFor
 
           {list && (
             <p className="text-xs text-muted">
-              Los títulos se agregan y se quitan al instante; el nombre, la descripción y la visibilidad se
-              guardan con &ldquo;Guardar cambios&rdquo;.
+              Los títulos se agregan y se quitan al instante; el nombre, la descripción y la
+              visibilidad se guardan con &ldquo;Guardar cambios&rdquo;.
             </p>
           )}
-
         </form>
 
         <div className="border-t border-border pt-4">

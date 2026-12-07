@@ -4,18 +4,21 @@ import { AdminLayout } from "../layouts/AdminLayout";
 import { Layout } from "../layouts/Layout";
 import { ADMIN_ROLES } from "../lib/roles";
 import { ProfileGate } from "./ProfileGate";
+import {
+  Discover,
+  Assistant,
+  AdminTitles,
+  AdminUsers,
+  AdminReviews,
+  AdminLists,
+} from "./lazy-pages";
+import { LazyPage } from "./LazyPage";
 import { ProtectedRoute } from "./ProtectedRoute";
 import { ComingSoon } from "../pages/ComingSoon";
-import { Discover } from "../pages/Discover";
 import { CompleteProfile } from "../pages/CompleteProfile";
 import { Home } from "../pages/Home";
 import { ListDetail } from "../pages/ListDetail";
 import { Lists } from "../pages/Lists";
-import { AdminLists } from "../pages/AdminLists";
-import { AdminReviews } from "../pages/AdminReviews";
-import { AdminTitles } from "../pages/AdminTitles";
-import { AdminUsers } from "../pages/AdminUsers";
-import { Assistant } from "../pages/Assistant";
 import { Auth } from "../pages/Auth";
 import { NotFound } from "../pages/NotFound";
 import { Privacy } from "../pages/Privacy";
@@ -64,7 +67,14 @@ export const router = createBrowserRouter([
           { path: "peliculas/:id", loader: ({ params }) => redirect(`/titulos/${params.id}`) },
 
           // Descubrir (F10, DF57): los filtros van en la URL.
-          { path: "descubrir", element: <Discover /> },
+          {
+            path: "descubrir",
+            element: (
+              <LazyPage>
+                <Discover />
+              </LazyPage>
+            ),
+          },
           // ¿Qué veo hoy? (F10, DF55): las respuestas van en la URL.
           { path: "que-veo-hoy", element: <Tonight /> },
           // Lo que todavía no existe: una sola página "Próximamente" (nada de links rotos).
@@ -83,7 +93,14 @@ export const router = createBrowserRouter([
             element: <ProtectedRoute />,
             children: [
               { path: "perfil", element: <Profile /> },
-              { path: "asistente", element: <Assistant /> },
+              {
+                path: "asistente",
+                element: (
+                  <LazyPage>
+                    <Assistant />
+                  </LazyPage>
+                ),
+              },
               { path: "deslizar", element: <SwipeMode /> },
             ],
           },
@@ -96,10 +113,38 @@ export const router = createBrowserRouter([
                 path: "admin",
                 element: <AdminLayout />,
                 children: [
-                  { index: true, element: <AdminTitles /> },
-                  { path: "usuarios", element: <AdminUsers /> },
-                  { path: "resenas", element: <AdminReviews /> },
-                  { path: "listas", element: <AdminLists /> },
+                  {
+                    index: true,
+                    element: (
+                      <LazyPage>
+                        <AdminTitles />
+                      </LazyPage>
+                    ),
+                  },
+                  {
+                    path: "usuarios",
+                    element: (
+                      <LazyPage>
+                        <AdminUsers />
+                      </LazyPage>
+                    ),
+                  },
+                  {
+                    path: "resenas",
+                    element: (
+                      <LazyPage>
+                        <AdminReviews />
+                      </LazyPage>
+                    ),
+                  },
+                  {
+                    path: "listas",
+                    element: (
+                      <LazyPage>
+                        <AdminLists />
+                      </LazyPage>
+                    ),
+                  },
                 ],
               },
             ],

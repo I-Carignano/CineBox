@@ -4,14 +4,25 @@
 // en ninguna caché) y el prefijo con el userId sirve para saber si una URL es nuestra y de ese usuario.
 import { randomUUID } from "node:crypto";
 import { ImageType } from "../lib/image.js";
-import { deleteObject, deletePrefix, keyFromPublicUrl, publicUrlFor, putObject, r2Enabled } from "../lib/r2.js";
+import {
+  deleteObject,
+  deletePrefix,
+  keyFromPublicUrl,
+  publicUrlFor,
+  putObject,
+  r2Enabled,
+} from "../lib/r2.js";
 
 export const AVATAR_MAX_BYTES = 2 * 1024 * 1024; // 2 MB
 
 const avatarPrefix = (userId: string): string => `avatars/${userId}/`;
 
 // Sube la foto y devuelve su URL pública (lo único que se guarda en Mongo).
-export async function uploadAvatar(userId: string, buffer: Buffer, type: ImageType): Promise<{ key: string; url: string }> {
+export async function uploadAvatar(
+  userId: string,
+  buffer: Buffer,
+  type: ImageType,
+): Promise<{ key: string; url: string }> {
   const key = `${avatarPrefix(userId)}${randomUUID()}.${type.ext}`;
   await putObject(key, buffer, type.mime);
   return { key, url: publicUrlFor(key) };

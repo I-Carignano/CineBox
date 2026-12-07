@@ -55,7 +55,10 @@ const cardClass = "group flex w-full flex-col gap-2 rounded-[10px]";
 
 // "1999 · Drama": año y primer género, lo que haya.
 const titleDetails = (title: Title): string =>
-  [title.releaseDate && formatYear(title.releaseDate), title.genres[0] && GENRE_LABELS[title.genres[0]]]
+  [
+    title.releaseDate && formatYear(title.releaseDate),
+    title.genres[0] && GENRE_LABELS[title.genres[0]],
+  ]
     .filter(Boolean)
     .join(" · ");
 
@@ -102,7 +105,13 @@ interface PickerTitleCardProps {
 // Mientras se elige, la tarjeta no muestra el puntaje ni la etiqueta Película/Serie (distraen del póster): arriba a la
 // derecha hay un círculo vacío que se llena con un tilde al marcarla. Marcada: borde dorado con un leve brillo.
 // Todo el botón marca y desmarca (aria-pressed), también con el teclado (Enter o Espacio).
-export const PickerTitleCard = ({ title, selected, disabledLabel, noteLabel, onToggle }: PickerTitleCardProps) => {
+export const PickerTitleCard = ({
+  title,
+  selected,
+  disabledLabel,
+  noteLabel,
+  onToggle,
+}: PickerTitleCardProps) => {
   const disabled = !!disabledLabel;
   const label = disabledLabel ?? noteLabel;
   return (
@@ -120,7 +129,7 @@ export const PickerTitleCard = ({ title, selected, disabledLabel, noteLabel, onT
           placeholder={TYPE_LABELS[title.type]}
           className={`w-full transition ${
             selected
-              ? "ring-2 ring-gold shadow-[0_0_14px_rgba(232,173,51,0.5)]"
+              ? "shadow-[0_0_14px_rgba(232,173,51,0.5)] ring-2 ring-gold"
               : disabled
                 ? "opacity-40"
                 : "ring-gold group-hover:ring-2"
@@ -145,7 +154,9 @@ export const PickerTitleCard = ({ title, selected, disabledLabel, noteLabel, onT
         )}
       </div>
       <span className="flex flex-1 flex-col gap-0.5">
-        <span className={`line-clamp-2 text-sm font-semibold ${selected ? "text-gold" : ""}`}>{title.title}</span>
+        <span className={`line-clamp-2 text-sm font-semibold ${selected ? "text-gold" : ""}`}>
+          {title.title}
+        </span>
         <span className="text-xs text-muted">{titleDetails(title)}</span>
       </span>
     </button>
@@ -161,7 +172,9 @@ interface SearchResultCardProps {
 
 // Todas se ven igual (año · tipo), estén o no en el catálogo: solo cambia qué pasa al tocarlas.
 export const SearchResultCard = ({ item, from, busy, onOpen }: SearchResultCardProps) => {
-  const details = [item.releaseDate?.slice(0, 4), TYPE_LABELS[item.type]].filter(Boolean).join(" · ");
+  const details = [item.releaseDate?.slice(0, 4), TYPE_LABELS[item.type]]
+    .filter(Boolean)
+    .join(" · ");
   const body = (
     <CardBody
       name={item.title}
@@ -205,4 +218,5 @@ export const TitleCardSkeleton = () => (
 );
 
 // Grilla de pósters: 2 / 3 / 4 / 6 columnas.
-export const TITLE_GRID_CLASS = "grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6";
+export const TITLE_GRID_CLASS =
+  "grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6";

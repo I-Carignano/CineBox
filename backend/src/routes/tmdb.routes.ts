@@ -11,6 +11,12 @@ const router = Router();
 
 router.get("/buscar", validateQuery(searchTmdbQuerySchema), searchTmdb);
 // authMiddleware (401) → requireRole (403) → validación (400). Un user recibe 403.
-router.post("/importar", authMiddleware, requireRole(...ADMIN_ROLES), validateBody(importTmdbSchema), importFromTmdb);
+router.post(
+  "/importar",
+  authMiddleware,
+  requireRole(...ADMIN_ROLES),
+  validateBody(importTmdbSchema),
+  importFromTmdb,
+);
 
 export default router;

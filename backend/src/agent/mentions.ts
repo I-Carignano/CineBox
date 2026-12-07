@@ -5,7 +5,12 @@ import { FoundTitle, TitleCard } from "./tools.js";
 // Solo letras y números separados por un espacio, sin tildes: no importan las mayúsculas, la puntuación ni los
 // guiones o espacios "especiales" que a veces escribe el modelo.
 const normalize = (text: string) =>
-  ` ${text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
+  ` ${text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim()} `;
 
 // Las tarjetas de los títulos nombrados, en el orden en que aparecen.
 export function mentionedTitles(reply: string, found: Iterable<FoundTitle>): TitleCard[] {
@@ -23,7 +28,8 @@ export function mentionedTitles(reply: string, found: Iterable<FoundTitle>): Tit
       const previous = positions.get(card.id);
       if (!previous || at < previous.at) positions.set(card.id, { card, at });
       // Se tapa lo que había entre los espacios de los bordes (mismo largo: las posiciones no se corren).
-      text = text.slice(0, at + 1) + "#".repeat(needle.length - 2) + text.slice(at + needle.length - 1);
+      text =
+        text.slice(0, at + 1) + "#".repeat(needle.length - 2) + text.slice(at + needle.length - 1);
       at = text.indexOf(needle);
     }
   }

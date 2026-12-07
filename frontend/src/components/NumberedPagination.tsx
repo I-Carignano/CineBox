@@ -17,7 +17,13 @@ const baseClass =
   "inline-flex h-9 min-w-8 items-center justify-center gap-1 rounded-lg border px-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-40";
 const idleClass = "border-border bg-surface text-text hover:border-gold hover:text-gold";
 
-export const NumberedPagination = ({ page, totalPages, total, limit, onChange }: NumberedPaginationProps) => {
+export const NumberedPagination = ({
+  page,
+  totalPages,
+  total,
+  limit,
+  onChange,
+}: NumberedPaginationProps) => {
   if (total === 0) return null;
   const from = (page - 1) * limit + 1;
   const to = Math.min(page * limit, total);

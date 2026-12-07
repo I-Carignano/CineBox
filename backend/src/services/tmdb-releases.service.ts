@@ -16,7 +16,8 @@ const PER_TYPE = 10;
 const DECK_RANGES_DAYS = [90, 365];
 const DECK_PER_TYPE = 20;
 
-const isoDay = (daysAgo: number) => new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+const isoDay = (daysAgo: number) =>
+  new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
 // Hasta `count` de un tipo, sin adultos y solo con imagen de fondo y sinopsis en es-MX. Si la primera página
 // (20 resultados) no alcanza, se pide la segunda.
@@ -25,7 +26,12 @@ async function releaseRefs(type: TitleType, days: number, count = PER_TYPE): Pro
   const ids = new Set<number>();
 
   for (let page = 1; page <= 2 && ids.size < count; page++) {
-    const { results, total_pages } = await tmdb.discoverReleases(kind, isoDay(days), isoDay(0), page);
+    const { results, total_pages } = await tmdb.discoverReleases(
+      kind,
+      isoDay(days),
+      isoDay(0),
+      page,
+    );
     for (const item of results) {
       if (!item.adult && item.backdrop_path && item.overview?.trim()) ids.add(item.id);
     }
@@ -45,7 +51,7 @@ async function fetchReleases(types: readonly TitleType[]): Promise<LoadedIds> {
 
 async function fetchDeckReleases(types: readonly TitleType[]): Promise<LoadedIds> {
   const found = await Promise.all(
-    types.flatMap((type) => DECK_RANGES_DAYS.map((days) => releaseRefs(type, days, DECK_PER_TYPE)))
+    types.flatMap((type) => DECK_RANGES_DAYS.map((days) => releaseRefs(type, days, DECK_PER_TYPE))),
   );
   // Lo de los últimos 3 meses también sale en lo del año: una sola vez cada uno.
   const unique = new Map(found.flat().map((ref) => [`${ref.type}-${ref.tmdbId}`, ref]));
@@ -54,9 +60,13 @@ async function fetchDeckReleases(types: readonly TitleType[]): Promise<LoadedIds
 
 // Se llama para que el catálogo tenga los estrenos: importa lo que falte (como mucho una vez por hora).
 export function importDeckReleases(type: TitleType | "all"): Promise<string[]> {
-  return getCachedIds(`deck:${type}`, () => fetchDeckReleases(type === "all" ? TITLE_TYPES : [type]));
+  return getCachedIds(`deck:${type}`, () =>
+    fetchDeckReleases(type === "all" ? TITLE_TYPES : [type]),
+  );
 }
 
 export function getTmdbReleaseIds(type: TitleType | "all"): Promise<string[]> {
-  return getCachedIds(`releases:${type}`, () => fetchReleases(type === "all" ? TITLE_TYPES : [type]));
+  return getCachedIds(`releases:${type}`, () =>
+    fetchReleases(type === "all" ? TITLE_TYPES : [type]),
+  );
 }

@@ -39,7 +39,9 @@ export const ChangePasswordModal = ({ onClose }: ChangePasswordModalProps) => {
       if (error.code === "INVALID_PASSWORD") {
         setError("currentPassword", { message: "La contraseña actual no es correcta" });
       } else {
-        setError("root.server", { message: authErrorMessage(error, "No se pudo cambiar la contraseña") });
+        setError("root.server", {
+          message: authErrorMessage(error, "No se pudo cambiar la contraseña"),
+        });
       }
       return;
     }

@@ -22,7 +22,8 @@ export const useAddTitlesToList = () => {
         failed.push({ title: title.title, reason: getErrorMessage(err) });
       }
     }
-    if (added > 0) showToast(added === 1 ? "Se agregó 1 título." : `Se agregaron ${added} títulos.`);
+    if (added > 0)
+      showToast(added === 1 ? "Se agregó 1 título." : `Se agregaron ${added} títulos.`);
     if (failed.length > 0) {
       const detail = failed.map((item) => `"${item.title}" (${item.reason})`).join(", ");
       showToast(`No se pudo agregar: ${detail}`, "error");

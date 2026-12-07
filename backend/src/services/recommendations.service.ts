@@ -35,7 +35,8 @@ export async function getTaste(userId: string): Promise<Taste> {
   for (const { titleId, score, watched } of signals) {
     const id = String(titleId);
     if (watched || score !== undefined) seen.add(id);
-    if (score !== undefined && score >= HIGH_SCORE) best.set(id, Math.max(score, best.get(id) ?? 0));
+    if (score !== undefined && score >= HIGH_SCORE)
+      best.set(id, Math.max(score, best.get(id) ?? 0));
   }
 
   const liked = await findActiveTitlesByIds([...best.keys()]);
@@ -57,11 +58,14 @@ export async function recommendFor(
   userId: string,
   type: TitleType | undefined,
   limit: number,
-  maxAge?: number
+  maxAge?: number,
 ): Promise<Recommendations> {
   const { seen, liked, weights, likedWeights } = await getTaste(userId);
   const genres = [...weights.entries()].sort((a, b) => b[1] - a[1]).map(([genre]) => genre);
-  const basedOn = { titles: liked.slice(0, 5).map((title) => title.title), genres: genres.slice(0, 3) };
+  const basedOn = {
+    titles: liked.slice(0, 5).map((title) => title.title),
+    genres: genres.slice(0, 3),
+  };
 
   // Con semillas: los que más se parecen a lo que le gustó (sin lo ya visto).
   const similar = await findSimilar({

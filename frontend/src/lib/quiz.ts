@@ -56,7 +56,11 @@ const TIME_OPTIONS: Record<TitleType, QuizOption[]> = {
 export const quizSteps = (type: string | undefined): QuizStep[] => [
   { param: "type", question: "¿Película o serie?", options: TYPE_OPTIONS },
   { param: "mood", question: "¿Qué ganas tenés?", options: MOOD_OPTIONS },
-  { param: "time", question: "¿Cuánto tiempo tenés?", options: TIME_OPTIONS[type === "series" ? "series" : "movie"] },
+  {
+    param: "time",
+    question: "¿Cuánto tiempo tenés?",
+    options: TIME_OPTIONS[type === "series" ? "series" : "movie"],
+  },
 ];
 
 export const QUIZ_LENGTH = 3;
@@ -94,5 +98,7 @@ export const relaxedNotice = (relaxed: RelaxedFilter[]): string | null => {
   if (relaxed.includes("mood")) {
     return "No encontramos tantas con ese tiempo y esas ganas, sumamos algunas parecidas.";
   }
-  return relaxed.includes("time") ? "No encontramos tantas con ese tiempo, sumamos algunas parecidas." : null;
+  return relaxed.includes("time")
+    ? "No encontramos tantas con ese tiempo, sumamos algunas parecidas."
+    : null;
 };

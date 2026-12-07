@@ -10,7 +10,9 @@ export const MESSAGES_MAX = 20;
 export const REPLY_MAX = MESSAGE_MAX;
 
 const unknownFieldError = (issue: { code: string; keys?: string[] }) =>
-  issue.code === "unrecognized_keys" ? `Campo no permitido: ${(issue.keys ?? []).join(", ")}` : undefined;
+  issue.code === "unrecognized_keys"
+    ? `Campo no permitido: ${(issue.keys ?? []).join(", ")}`
+    : undefined;
 
 const messageSchema = z.strictObject(
   {
@@ -21,7 +23,7 @@ const messageSchema = z.strictObject(
       .min(1, "El mensaje no puede estar vacío")
       .max(MESSAGE_MAX, `Cada mensaje admite hasta ${MESSAGE_MAX} caracteres`),
   },
-  { error: unknownFieldError }
+  { error: unknownFieldError },
 );
 
 export const chatSchema = z
@@ -32,7 +34,7 @@ export const chatSchema = z
         .min(1, "Hay que mandar al menos un mensaje")
         .max(MESSAGES_MAX, `Se admiten hasta ${MESSAGES_MAX} mensajes`),
     },
-    { error: unknownFieldError }
+    { error: unknownFieldError },
   )
   // Con la lista vacía ya avisa el min(1).
   .refine(({ messages }) => messages.length === 0 || messages.at(-1)?.role === "user", {

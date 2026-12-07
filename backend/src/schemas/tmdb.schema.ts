@@ -14,7 +14,9 @@ export const searchTmdbQuerySchema = z.object({
     .trim()
     .min(1, "Falta el texto a buscar (q)")
     .max(100, "La búsqueda admite hasta 100 caracteres"),
-  type: z.enum([...TITLE_TYPES, "all"], { error: 'type tiene que ser "movie", "series" o "all"' }).default("all"),
+  type: z
+    .enum([...TITLE_TYPES, "all"], { error: 'type tiene que ser "movie", "series" o "all"' })
+    .default("all"),
   // TMDB no devuelve más allá de la página 500.
   page: z.coerce
     .number({ error: "page tiene que ser un número" })
@@ -28,9 +30,9 @@ export const searchTmdbQuerySchema = z.object({
 export const tmdbTitleParamsSchema = z.object({
   type: z.enum(TITLE_TYPES, { error: 'type tiene que ser "movie" o "series"' }),
   tmdbId: z.coerce
-    .number({ error: "El id de TMDB tiene que ser un número" })
-    .int("El id de TMDB tiene que ser entero")
-    .positive("El id de TMDB tiene que ser positivo"),
+    .number({ error: "El id externo tiene que ser un número" })
+    .int("El id externo tiene que ser entero")
+    .positive("El id externo tiene que ser positivo"),
 });
 
 const importCount = (label: string) =>
@@ -47,8 +49,10 @@ export const importTmdbSchema = z
     { movies: importCount("películas"), series: importCount("series") },
     {
       error: (issue) =>
-        issue.code === "unrecognized_keys" ? `Campo no permitido: ${(issue.keys ?? []).join(", ")}` : undefined,
-    }
+        issue.code === "unrecognized_keys"
+          ? `Campo no permitido: ${(issue.keys ?? []).join(", ")}`
+          : undefined,
+    },
   )
   .refine((body) => (body.movies ?? 0) + (body.series ?? 0) > 0, {
     error: "Indicá cuántas películas (movies) o series (series) importar",

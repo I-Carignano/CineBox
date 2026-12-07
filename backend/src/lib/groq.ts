@@ -14,7 +14,8 @@ const MAX_COMPLETION_TOKENS = 1500;
 const apiKey = process.env.GROQ_API_KEY?.trim();
 const model = process.env.GROQ_MODEL?.trim() || DEFAULT_MODEL;
 const configuredFallback = process.env.GROQ_FALLBACK_MODEL?.trim();
-const fallbackModel = configuredFallback && configuredFallback !== model ? configuredFallback : undefined;
+const fallbackModel =
+  configuredFallback && configuredFallback !== model ? configuredFallback : undefined;
 if (!apiKey) console.warn("[groq] desactivado: falta GROQ_API_KEY. El asistente responde 503.");
 
 // true = hay key; el endpoint del asistente funciona.
@@ -64,7 +65,12 @@ export class GroqError extends Error {
   constructor(
     readonly status: number,
     message: string,
-    readonly options: { toolUseFailed?: boolean; retryAfterSeconds?: number; rateLimited?: boolean; tooLarge?: boolean } = {}
+    readonly options: {
+      toolUseFailed?: boolean;
+      retryAfterSeconds?: number;
+      rateLimited?: boolean;
+      tooLarge?: boolean;
+    } = {},
   ) {
     super(message);
     this.name = "GroqError";
@@ -85,10 +91,13 @@ function errorCode(body: unknown): string | undefined {
 function limitDetail(body: unknown): string {
   if (typeof body !== "object" || body === null || !("error" in body)) return "";
   const { error } = body;
-  const message = typeof error === "object" && error !== null && "message" in error ? String(error.message) : "";
+  const message =
+    typeof error === "object" && error !== null && "message" in error ? String(error.message) : "";
   const retryIn = message.match(/try again in ([\dhms.]+)/)?.[1];
   const parts = [
-    message.match(/on (tokens per minute|requests per minute|tokens per day|requests per day)/)?.[1],
+    message.match(
+      /on (tokens per minute|requests per minute|tokens per day|requests per day)/,
+    )?.[1],
     ...(["Limit", "Used", "Requested"] as const).map((name) => {
       const value = message.match(new RegExp(`${name} (\\d+)`))?.[1];
       return value ? `${name.toLowerCase()}=${value}` : undefined;
@@ -98,19 +107,24 @@ function limitDetail(body: unknown): string {
   return parts.filter(Boolean).join(", ");
 }
 
-async function toGroqError(response: Response, requestTokens: number, modelName: string): Promise<GroqError> {
+async function toGroqError(
+  response: Response,
+  requestTokens: number,
+  modelName: string,
+): Promise<GroqError> {
   const body: unknown = await response.json().catch(() => null);
   const code = errorCode(body);
   const detail = limitDetail(body);
   console.error(
     `[groq] ${modelName} respondió ${response.status}${code ? ` (${code})` : ""}${detail ? ` · ${detail}` : ""} · pedido de ~${requestTokens} tokens` +
       ` · retry-after=${response.headers.get("retry-after") ?? "-"}` +
-      ` · tokens restantes=${response.headers.get("x-ratelimit-remaining-tokens") ?? "-"}`
+      ` · tokens restantes=${response.headers.get("x-ratelimit-remaining-tokens") ?? "-"}`,
   );
 
   if (response.status === 429) {
     const retryAfter = Number(response.headers.get("retry-after"));
-    const retryAfterSeconds = Number.isFinite(retryAfter) && retryAfter > 0 ? Math.ceil(retryAfter) : undefined;
+    const retryAfterSeconds =
+      Number.isFinite(retryAfter) && retryAfter > 0 ? Math.ceil(retryAfter) : undefined;
     // Un límite diario (retry-after de minutos u horas) no se arregla "en unos segundos".
     const message =
       retryAfterSeconds && retryAfterSeconds > 120
@@ -122,14 +136,24 @@ async function toGroqError(response: Response, requestTokens: number, modelName:
     return new GroqError(503, "El asistente no está disponible en este momento.");
   }
   // Pedido demasiado grande (413) o conversación que no entra en el contexto del modelo.
-  if (response.status === 413 || code === "context_length_exceeded" || code === "request_too_large") {
-    return new GroqError(400, "La conversación es demasiado larga. Empezá una nueva.", { tooLarge: true });
+  if (
+    response.status === 413 ||
+    code === "context_length_exceeded" ||
+    code === "request_too_large"
+  ) {
+    return new GroqError(400, "La conversación es demasiado larga. Empezá una nueva.", {
+      tooLarge: true,
+    });
   }
   // El modelo escribió mal la llamada a una herramienta: el agente puede volver a pedirla.
   if (response.status === 400 && code === "tool_use_failed") {
-    return new GroqError(502, "El asistente no pudo armar la respuesta. Probá reformular la pregunta.", {
-      toolUseFailed: true,
-    });
+    return new GroqError(
+      502,
+      "El asistente no pudo armar la respuesta. Probá reformular la pregunta.",
+      {
+        toolUseFailed: true,
+      },
+    );
   }
   return new GroqError(502, UNAVAILABLE);
 }
@@ -155,7 +179,7 @@ export async function createCompletion(
   messages: GroqMessage[],
   tools: ToolDefinition[] | undefined,
   signal: AbortSignal,
-  useFallback = false
+  useFallback = false,
 ): Promise<Completion> {
   if (!apiKey) throw new GroqError(503, "El asistente no está configurado en este momento.");
   const modelName = useFallback && fallbackModel ? fallbackModel : model;
@@ -173,7 +197,9 @@ export async function createCompletion(
         temperature: 0.2, // poca creatividad: elegir bien las herramientas y no inventar
         max_completion_tokens: MAX_COMPLETION_TOKENS,
         // Los gpt-oss razonan antes de contestar: poco esfuerzo (más rápido) y sin devolver el razonamiento.
-        ...(modelName.startsWith("openai/gpt-oss") ? { reasoning_effort: "low", include_reasoning: false } : {}),
+        ...(modelName.startsWith("openai/gpt-oss")
+          ? { reasoning_effort: "low", include_reasoning: false }
+          : {}),
         ...(tools ? { tools, tool_choice: "auto" } : {}),
       }),
     });
@@ -181,7 +207,7 @@ export async function createCompletion(
     data = (await response.json()) as CompletionResponse;
     if (data.usage) {
       console.log(
-        `[groq] ${modelName} · ${messages.length} mensajes · tokens: prompt=${data.usage.prompt_tokens} completion=${data.usage.completion_tokens} total=${data.usage.total_tokens} (en caché: ${data.usage.prompt_tokens_details?.cached_tokens ?? 0})`
+        `[groq] ${modelName} · ${messages.length} mensajes · tokens: prompt=${data.usage.prompt_tokens} completion=${data.usage.completion_tokens} total=${data.usage.total_tokens} (en caché: ${data.usage.prompt_tokens_details?.cached_tokens ?? 0})`,
       );
     }
   } catch (error) {
@@ -196,5 +222,9 @@ export async function createCompletion(
 
   const message = data.choices?.[0]?.message;
   if (!message) throw new GroqError(502, UNAVAILABLE);
-  return { content: message.content ?? null, toolCalls: message.tool_calls ?? [], model: modelName };
+  return {
+    content: message.content ?? null,
+    toolCalls: message.tool_calls ?? [],
+    model: modelName,
+  };
 }

@@ -17,7 +17,7 @@ router.use(
     customSiteTitle: "CineBox API · Swagger",
     // validatorUrl: null = sin el badge que manda la URL de la spec a validator.swagger.io (servicio externo).
     swaggerOptions: { docExpansion: "none", validatorUrl: null },
-  })
+  }),
 );
 
 export default router;

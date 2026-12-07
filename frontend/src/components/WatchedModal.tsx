@@ -25,7 +25,8 @@ export const WatchedModal = ({
     <Modal title="Ya la vi" onClose={onClose}>
       <div className="flex flex-col items-center gap-3 text-center">
         <p className="text-sm text-muted">
-          ¿Qué te pareció <strong className="text-text">{titleName}</strong>? El puntaje es opcional.
+          ¿Qué te pareció <strong className="text-text">{titleName}</strong>? El puntaje es
+          opcional.
         </p>
         <Stars value={score} onChange={setScore} label="Tu puntaje" size="lg" />
         <div className="flex w-full justify-end gap-2 pt-2">

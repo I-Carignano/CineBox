@@ -22,12 +22,15 @@ export async function getDeck(
   userId: string,
   type: TitleType | "all",
   limit: number,
-  skippedIds: string[] = []
+  skippedIds: string[] = [],
 ): Promise<SwipeDeck> {
   // Trae al catálogo los estrenos que falten. Si TMDB falla o tarda, el mazo sale igual con lo que ya hay.
   await importDeckReleases(type);
 
-  const [swiped, listed] = await Promise.all([listSwipedTitleIds(userId), listTitleIdsInListsOf(userId)]);
+  const [swiped, listed] = await Promise.all([
+    listSwipedTitleIds(userId),
+    listTitleIdsInListsOf(userId),
+  ]);
   const excluded = [...new Set([...swiped, ...listed, ...skippedIds])];
   const types = type === "all" ? TITLE_TYPES : [type];
 
@@ -39,7 +42,9 @@ export async function getDeck(
     // Lo que ya entró por un rango más nuevo no se repite.
     const excludeIds = [...excluded, ...deck.map((title) => String(title._id))];
     const found = await Promise.all(
-      types.map((one) => findDeckTitles({ type: one, since, excludeIds, limit: limit - deck.length }))
+      types.map((one) =>
+        findDeckTitles({ type: one, since, excludeIds, limit: limit - deck.length }),
+      ),
     );
     deck.push(...interleave(found.flat()).slice(0, limit - deck.length));
     if (deck.length >= limit) break;

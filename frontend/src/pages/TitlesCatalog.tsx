@@ -126,7 +126,9 @@ export const TitlesCatalog = () => {
             <p role="status" className="text-sm text-muted">
               {data.meta.total} {data.meta.total === 1 ? "título" : "títulos"}
             </p>
-            <ul className={`${TITLE_GRID_CLASS} transition-opacity ${isFetching ? "opacity-50" : ""}`}>
+            <ul
+              className={`${TITLE_GRID_CLASS} transition-opacity ${isFetching ? "opacity-50" : ""}`}
+            >
               {titles.map((title) => (
                 <li key={title._id} className="flex">
                   <TitleCard title={title} from={from} />
