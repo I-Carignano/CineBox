@@ -1,8 +1,22 @@
-// Modelo Mongoose de la entidad Movie (SPEC §3). Se expone en la API como /api/peliculas.
-// DEPRECADO (F3): lo reemplaza Title (/api/titulos). `npm run migrate:titulos` copia estas películas a Title;
-// la colección vieja no se borra.
+// Modelo Mongoose de la entidad Movie del TP2. Ya no tiene endpoints (se borró /api/peliculas en el PR de cierre):
+// lo reemplaza Title (/api/titulos). Queda SOLO para `npm run migrate:titulos`, que copia estas películas a Title
+// (la migración del corte del TP2, DF30), y para el seed de desarrollo que la alimenta. La colección vieja no se borra.
 import { Schema, model, Document, Model, Types } from "mongoose";
-import { GENRES, Genre } from "../schemas/movie.schema.js";
+
+const GENRES = [
+  "accion",
+  "aventura",
+  "animacion",
+  "ciencia_ficcion",
+  "comedia",
+  "documental",
+  "drama",
+  "fantasia",
+  "romance",
+  "suspenso",
+  "terror",
+] as const;
+type Genre = (typeof GENRES)[number];
 
 export interface IMovie {
   title: string;

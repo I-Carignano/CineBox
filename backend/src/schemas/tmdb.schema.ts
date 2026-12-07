@@ -28,9 +28,9 @@ export const searchTmdbQuerySchema = z.object({
 export const tmdbTitleParamsSchema = z.object({
   type: z.enum(TITLE_TYPES, { error: 'type tiene que ser "movie" o "series"' }),
   tmdbId: z.coerce
-    .number({ error: "El id de TMDB tiene que ser un número" })
-    .int("El id de TMDB tiene que ser entero")
-    .positive("El id de TMDB tiene que ser positivo"),
+    .number({ error: "El id externo tiene que ser un número" })
+    .int("El id externo tiene que ser entero")
+    .positive("El id externo tiene que ser positivo"),
 });
 
 const importCount = (label: string) =>

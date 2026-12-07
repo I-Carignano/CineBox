@@ -62,7 +62,7 @@ async function replyIfTmdbIdTaken(
 ): Promise<boolean> {
   if (tmdbId === null || tmdbId === undefined) return false;
   if (!(await titlesService.tmdbIdTaken(type, tmdbId, exceptId))) return false;
-  sendError(res, 400, "Ya existe un título con ese id de TMDB", { tmdbId: ["Ese id de TMDB ya está cargado"] });
+  sendError(res, 400, "Ya existe un título con ese id externo", { tmdbId: ["Ese id ya está cargado"] });
   return true;
 }
 
@@ -150,7 +150,7 @@ async function deleteImageQuietly(key: string): Promise<void> {
 // título existe, pero su origen no permite la acción. Devuelve true si respondió el error.
 function replyIfFromTmdb(title: ITitleDocument, res: Response): boolean {
   if (title.source !== "tmdb") return false;
-  sendError(res, 409, "Este título viene de TMDB: su póster y su backdrop los maneja TMDB y no se pueden cambiar");
+  sendError(res, 409, "Este título fue importado: su póster y su backdrop se actualizan solos y no se pueden cambiar");
   return true;
 }
 

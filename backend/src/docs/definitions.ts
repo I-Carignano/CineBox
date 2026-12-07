@@ -6,7 +6,6 @@
 // (resumen de la comunidad, sesiones, búsqueda de TMDB, Better Auth) se describen a mano.
 import { SwaggerSchema, zodToSwagger } from "./zod-to-swagger.js";
 import { createTitleSchema, TITLE_GENRES, TITLE_TYPES } from "../schemas/title.schema.js";
-import { createMovieSchema } from "../schemas/movie.schema.js";
 import { upsertRatingSchema } from "../schemas/rating.schema.js";
 import { createListSchema } from "../schemas/list.schema.js";
 
@@ -224,17 +223,6 @@ export const definitions: Record<string, SwaggerSchema> = {
       filled: { type: "integer", description: "Cuántos son relleno con los mejor puntuados (los últimos)" },
     }),
   }),
-
-  Movie: object(
-    {
-      _id: objectId(),
-      ...fromBody(zodToSwagger(createMovieSchema)),
-      createdBy: str("Id del admin que la cargó"),
-      author: object({ id: str(), username: nullableStr(), name: nullableStr() }, "Quién la cargó"),
-      ...softDelete,
-    },
-    "DEPRECADA (F3): el recurso nuevo es Title"
-  ),
 
   Rating: object({
     _id: objectId(),

@@ -1,6 +1,6 @@
 // Schemas de Zod de títulos (películas y series): crear, editar, filtros del listado y baja.
-// Mensajes en español (locale `es` de Zod, configurado en movie.schema.ts y repetido acá por si este archivo
-// se importa primero). Mismo estilo que películas: strictObject y sin .default() en crear / editar.
+// Mensajes en español (locale `es` de Zod, configurado en cada schema por si este archivo
+// se importa primero). strictObject y sin .default() en crear / editar.
 import { z } from "zod";
 
 z.config(z.locales.es());
@@ -135,15 +135,15 @@ const titleFields = z.strictObject(
     backdropUrl: z.url("La URL del fondo no es válida").optional(),
     // null = alta manual (sin TMDB).
     tmdbId: z
-      .number({ error: "El id de TMDB tiene que ser un número" })
-      .int("El id de TMDB tiene que ser entero")
-      .positive("El id de TMDB tiene que ser positivo")
+      .number({ error: "El id externo tiene que ser un número" })
+      .int("El id externo tiene que ser entero")
+      .positive("El id externo tiene que ser positivo")
       .nullable()
       .optional(),
     tmdbRating: z
-      .number({ error: "El puntaje de TMDB tiene que ser un número" })
-      .min(0, "El puntaje de TMDB mínimo es 0")
-      .max(10, "El puntaje de TMDB máximo es 10")
+      .number({ error: "El puntaje tiene que ser un número" })
+      .min(0, "El puntaje mínimo es 0")
+      .max(10, "El puntaje máximo es 10")
       .optional(),
     seasons: z
       .array(seasonSchema, { error: "Las temporadas tienen que ser una lista" })

@@ -26,12 +26,6 @@ import {
   reorderItemsSchema,
   updateListSchema,
 } from "../schemas/list.schema.js";
-import {
-  createMovieSchema,
-  deleteMovieQuerySchema,
-  listMoviesQuerySchema,
-  updateMovieSchema,
-} from "../schemas/movie.schema.js";
 import { setPasswordSchema } from "../schemas/profile.schema.js";
 import { chatSchema } from "../schemas/agent.schema.js";
 import { homeSectionQuerySchema, releasesQuerySchema, tmdbTrendingQuerySchema } from "../schemas/home.schema.js";
@@ -148,7 +142,6 @@ const titleErrors = errorsFor("Título no encontrado");
 const ratingErrors = errorsFor("Calificación no encontrada");
 const listErrors = errorsFor("Lista no encontrada");
 const sessionErrors = errorsFor("Sesión no encontrada");
-const movieErrors = errorsFor("Película no encontrada");
 const otherErrors = errorsFor("No encontrado");
 
 const BAD_ID: ErrorSpec = [400, "Id mal formado", "El id no es válido"];
@@ -186,7 +179,7 @@ function titleImagePaths(kind: "poster" | "backdrop", label: string, size: strin
             401,
             [403, "Rol `user`"],
             404,
-            [409, TMDB_CONFLICT, "Este título viene de TMDB: su póster y su backdrop los maneja TMDB y no se pueden cambiar"],
+            [409, TMDB_CONFLICT, "Este título fue importado: su póster y su backdrop se actualizan solos y no se pueden cambiar"],
             503
           ),
         },
@@ -206,7 +199,7 @@ function titleImagePaths(kind: "poster" | "backdrop", label: string, size: strin
             401,
             [403, "Rol `user`"],
             404,
-            [409, TMDB_CONFLICT, "Este título viene de TMDB: su póster y su backdrop los maneja TMDB y no se pueden cambiar"]
+            [409, TMDB_CONFLICT, "Este título fue importado: su póster y su backdrop se actualizan solos y no se pueden cambiar"]
           ),
         },
       }),
@@ -252,7 +245,7 @@ const titlesPaths = {
       parameters: [body(zodToSwagger(createTitleSchema))],
       responses: {
         201: ok("Título creado", ref("Title")),
-        ...titleErrors([400, "Zod, o ya hay un título con ese tipo y tmdbId (\"Ya existe un título con ese id de TMDB\")"], 401, [403, "Rol `user`"]),
+        ...titleErrors([400, "Zod, o ya hay un título con ese tipo y tmdbId (\"Ya existe un título con ese id externo\")"], 401, [403, "Rol `user`"]),
       },
     }),
   },
@@ -305,7 +298,7 @@ const titlesPaths = {
         201: ok("Se trajo de TMDB y se guardó ahora", ref("Title")),
         ...titleErrors(
           [400, "`type` distinto de movie/series o `tmdbId` no entero positivo"],
-          [404, "No existe en TMDB; o está dado de baja y quien pide no es admin (\"Título no encontrado\")", "Ese título no existe en TMDB"]
+          [404, "No existe en TMDB; o está dado de baja y quien pide no es admin (\"Título no encontrado\")", "Ese título no existe en el catálogo externo"]
         ),
       },
     }),
@@ -1136,84 +1129,6 @@ const miscPaths = {
   },
 };
 
-// ---- Películas (deprecado) ----
-const DEPRECATED = "**DEPRECADO (F3):** queda por compatibilidad; el recurso nuevo es /api/titulos.";
-const moviesPaths = {
-  "/api/peliculas": {
-    get: op({
-      tag: "Películas (deprecado)",
-      summary: "Listado de películas",
-      description: `${DEPRECATED} También acepta el método HTTP QUERY con los mismos filtros en el body JSON (Swagger 2.0 no puede describir ese método).`,
-      auth: "optional",
-      parameters: zodToQueryParams(listMoviesQuerySchema, { estado: ESTADO_HELP }),
-      responses: { 200: ok("Página de películas", page("Movie")), ...movieErrors(400) },
-      deprecated: true,
-    }),
-    post: op({
-      tag: "Películas (deprecado)",
-      summary: "Crear una película",
-      description: `${DEPRECATED} Solo admin y superadmin.`,
-      auth: "required",
-      parameters: [body(zodToSwagger(createMovieSchema))],
-      responses: { 201: ok("Creada", ref("Movie")), ...movieErrors(400, 401, [403, "Rol `user`"]) },
-      deprecated: true,
-    }),
-  },
-  "/api/peliculas/{id}": {
-    get: op({
-      tag: "Películas (deprecado)",
-      summary: "Detalle de una película",
-      description: DEPRECATED,
-      auth: "optional",
-      parameters: [idParam("la película")],
-      responses: { 200: ok("Película", ref("Movie")), ...movieErrors(BAD_ID, [404, "No existe o está inactiva (salvo para admin)"]) },
-      deprecated: true,
-    }),
-    put: op({
-      tag: "Películas (deprecado)",
-      summary: "Reemplazar una película",
-      description: `${DEPRECATED} Solo admin y superadmin.`,
-      auth: "required",
-      parameters: [idParam("la película"), body(zodToSwagger(createMovieSchema))],
-      responses: { 200: ok("Reemplazada", ref("Movie")), ...movieErrors(400, 401, [403, "Rol `user`"], 404) },
-      deprecated: true,
-    }),
-    patch: op({
-      tag: "Películas (deprecado)",
-      summary: "Editar parte de una película",
-      description: `${DEPRECATED} Solo admin y superadmin.`,
-      auth: "required",
-      parameters: [idParam("la película"), body(zodToSwagger(updateMovieSchema))],
-      responses: { 200: ok("Actualizada", ref("Movie")), ...movieErrors(400, 401, [403, "Rol `user`"], 404) },
-      deprecated: true,
-    }),
-    delete: op({
-      tag: "Películas (deprecado)",
-      summary: "Dar de baja una película (lógica o física)",
-      description: `${DEPRECATED} Solo admin y superadmin.`,
-      auth: "required",
-      parameters: [idParam("la película"), ...permanenteParam(deleteMovieQuerySchema)],
-      responses: {
-        200: ok("Baja lógica", ref("Movie")),
-        204: ok("Baja física"),
-        ...movieErrors([400, "Id mal formado, o `permanente` distinto de true/false"], 401, [403, "Rol `user`"], 404),
-      },
-      deprecated: true,
-    }),
-  },
-  "/api/peliculas/{id}/restaurar": {
-    patch: op({
-      tag: "Películas (deprecado)",
-      summary: "Restaurar una película",
-      description: `${DEPRECATED} Solo admin y superadmin.`,
-      auth: "required",
-      parameters: [idParam("la película")],
-      responses: { 200: ok("Activa", ref("Movie")), ...movieErrors(BAD_ID, 401, [403, "Rol `user`"], 404) },
-      deprecated: true,
-    }),
-  },
-};
-
 // ---- Better Auth (/api/auth/*) ----
 // Los maneja Better Auth, no nuestro código: sus errores son { code, message } (AuthError). Acá van los que usa la
 // app, con los códigos y mensajes reales (probados contra el server). Los endpoints de Better Auth que devuelven o
@@ -1526,7 +1441,6 @@ export const swaggerSpec = {
     { name: "Autenticación", description: "Better Auth (/api/auth/*)" },
     { name: "Administración de usuarios", description: "Plugin admin de Better Auth: usuarios y roles" },
     { name: "Sistema" },
-    { name: "Películas (deprecado)", description: "Recurso del TP2, reemplazado por /api/titulos" },
   ],
   paths: {
     ...titlesPaths,
@@ -1540,7 +1454,6 @@ export const swaggerSpec = {
     ...agentPaths,
     ...miscPaths,
     ...authPaths,
-    ...moviesPaths,
   },
   definitions,
 };

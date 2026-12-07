@@ -1,6 +1,5 @@
 // Agrupa los routers de cada recurso de la API. Las entidades nuevas se montan acá, no en server.ts.
 import { Router } from "express";
-import moviesRouter from "./movies.routes.js";
 import titlesRouter from "./titles.routes.js";
 import tmdbRouter from "./tmdb.routes.js";
 import ratingsRouter from "./ratings.routes.js";
@@ -16,8 +15,6 @@ import { googleEnabled } from "../lib/auth.js";
 
 const router = Router();
 
-// DEPRECADA (F3): /api/peliculas sigue andando, pero el front ya usa solo /api/titulos.
-router.use("/peliculas", moviesRouter);
 router.use("/titulos", titlesRouter);
 router.use("/tmdb", tmdbRouter);
 router.use("/calificaciones", ratingsRouter);

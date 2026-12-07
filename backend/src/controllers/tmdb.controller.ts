@@ -32,7 +32,7 @@ export async function getOrImportTmdbTitle(req: Request, res: Response): Promise
     res.status(status === "created" ? 201 : 200).json(title);
   } catch (error) {
     if (error instanceof TmdbError && error.status === 404) {
-      sendError(res, 404, "Ese título no existe en TMDB");
+      sendError(res, 404, "Ese título no existe en el catálogo externo");
       return;
     }
     throw error;

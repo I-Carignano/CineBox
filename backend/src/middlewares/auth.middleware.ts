@@ -26,7 +26,7 @@ export async function authMiddleware(req: Request, res: Response, next: NextFunc
 }
 
 // optionalAuth: si hay sesión carga req.user; si no, sigue igual. Para rutas públicas que muestran más
-// a un admin (ej.: GET /api/peliculas?estado=inactivas o el detalle de una película dada de baja).
+// a un admin (ej.: GET /api/titulos?estado=inactivas o el detalle de un título dado de baja).
 export async function optionalAuth(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const session = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) });

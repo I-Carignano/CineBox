@@ -19,7 +19,7 @@ const PORT: number = Number(process.env.PORT) || 3000;
 app.all("/api/auth/*splat", toNodeHandler(auth));
 app.use(express.json());
 
-// Recursos de la API: /api/peliculas (sin /v1, como pide la consigna).
+// Recursos de la API: /api/titulos, /api/calificaciones, etc. (sin /v1, como pide la consigna).
 app.use("/api", apiRouter);
 
 app.get("/health", (_req: Request, res: Response) => {
