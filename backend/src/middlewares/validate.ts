@@ -1,4 +1,4 @@
-// Middlewares genéricos: validan el body o la query string contra cualquier schema de Zod.
+// Middlewares genéricos: validan el body, la query string o los params de la ruta contra cualquier schema de Zod.
 // Si falla, responden 400 con el formato único de error y los errores por campo en `details`.
 import { Request, Response, NextFunction } from "express";
 import { z } from "zod";
@@ -32,6 +32,21 @@ export function validateQuery(schema: z.ZodType) {
     }
 
     res.locals.query = result.data;
+    next();
+  };
+}
+
+// Los params de la ruta (/:id). Igual que la query: lo validado va en res.locals.params.
+export function validateParams(schema: z.ZodType) {
+  return (req: Request, res: Response, next: NextFunction): void => {
+    const result = schema.safeParse(req.params);
+
+    if (!result.success) {
+      sendError(res, 400, "Los datos enviados no son válidos", zodDetails(result.error));
+      return;
+    }
+
+    res.locals.params = result.data;
     next();
   };
 }
