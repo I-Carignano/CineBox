@@ -265,6 +265,22 @@ export const definitions: Record<string, SwaggerSchema> = {
           description: "Géneros del principal que coinciden con tus gustos (con sesión)",
         },
       }),
+      because: {
+        ...object(
+          {
+            titleId: str("Id del título de tus gustos en el que se basa"),
+            title: str("Su nombre"),
+            source: str("De dónde viene esa semilla", {
+              enum: ["rated", "liked", "watchlist", "list", "watched", "reviewed"],
+            }),
+            text: str('Frase lista para mostrar, por ejemplo "Porque te gustó Prisoners"'),
+          },
+          "Por qué se eligió el principal (DF70)",
+        ),
+        "x-nullable": true,
+        description:
+          "Por qué se eligió el principal, con el título de tus gustos al que más se parece; null sin sesión, sin historial o si no se parece a nada",
+      },
     }),
   }),
 
@@ -274,8 +290,12 @@ export const definitions: Record<string, SwaggerSchema> = {
       rangeDays: {
         type: "integer",
         "x-nullable": true,
+        description: "Ya no se usa (DF70, antes el rango de estreno más amplio): siempre null",
+      },
+      personalized: {
+        type: "boolean",
         description:
-          "El rango de estreno más amplio que hizo falta (90, 365 o 1095 días); null = todo el catálogo",
+          "true si el mazo se armó con tu historial; false si no había nada parecido a lo que te gusta y salieron los mejor puntuados",
       },
     }),
   }),
@@ -289,11 +309,11 @@ export const definitions: Record<string, SwaggerSchema> = {
         titles: {
           type: "array",
           items: str(),
-          description: "Hasta 5 títulos que calificaste alto",
+          description: "Hasta 5 títulos de tus gustos (calificados alto, Me gusta, Quiero ver o en tus listas)",
         },
         genres: { type: "array", items: str(), description: "Hasta 3 géneros, por peso" },
       },
-      "Vacío si todavía no calificaste nada con 4 estrellas o más",
+      "Vacío si todavía no calificaste alto, ni marcaste Me gusta, ni guardaste nada que sirva de base",
     ),
   }),
 

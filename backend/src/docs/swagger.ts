@@ -1118,8 +1118,9 @@ const swipePaths = {
       tag: "Deslizar",
       summary: "Próximo lote de tarjetas del Modo deslizar",
       description:
-        "F10, DF51 y DF53. Sobre todo **estrenos**: primero lo estrenado en los últimos 90 días, después en el último año y, solo si no alcanza, 3 años y todo el catálogo; dentro de cada rango por popularidad e **intercalando** película y serie. " +
-        "Lo popular del último año que no esté en el catálogo **se importa** (como mucho una vez por hora); si TMDB falla, sale con lo que ya hay. " +
+        "F10, DF51, DF53 y DF70. **Personal y de todas las épocas:** con tu historial (lo que viste y cómo lo calificaste, tus reseñas, tus Me gusta, tu Quiero ver y tus listas) se puntúa lo que más se parece, y lo parecido a lo que calificaste con 2 o menos **resta**. Sin historial, o si no alcanza, salen los mejor puntuados de cualquier época (con póster y votos suficientes; `meta.personalized` lo dice). " +
+        "Solo títulos **ya estrenados** (hasta hoy en Argentina) y con al menos 300 votos si el dato existe. " +
+        "**Diversidad y azar:** como mucho ~30 % del lote de una misma década y, con `type=all`, ni todo películas ni todo series; el orden tiene azar, así que dos pedidos seguidos no dan el mismo lote. Ya no importa estrenos de TMDB. " +
         "No vuelven los títulos con alguna marca tuya (La vi, Me gusta, Para ver, puntaje o reseña) ni los que están en cualquiera de tus listas. " +
         "Pasar una tarjeta sin marcarla no guarda nada: para que no vuelva, mandá su id en `exclude`. No hay paginado: el siguiente pedido, con lo ya marcado y lo excluido, trae las que siguen. Cada marca se guarda con `PUT /api/calificaciones/titulo/{titleId}`.",
       auth: "required",
@@ -1134,7 +1135,12 @@ const swipePaths = {
             "Tarjetas; `data` vacío si no queda ninguna fuera de lo marcado y lo excluido",
             ref("SwipeDeck"),
           ),
-          examples: { "application/json": { data: [cardExample({})], meta: { rangeDays: 90 } } },
+          examples: {
+            "application/json": {
+              data: [cardExample({})],
+              meta: { rangeDays: null, personalized: true },
+            },
+          },
         },
         ...otherErrors(400, 401),
       },
@@ -1148,10 +1154,10 @@ const quizPaths = {
       tag: "¿Qué veo hoy?",
       summary: "Elegir qué ver según 3 respuestas",
       description:
-        "F10, DF54. Un título **principal** y hasta 3 **alternativas** del catálogo (activos, con póster y ya estrenados). No guarda nada y es **determinístico**. " +
+        "F10, DF54 y DF70. Un título **principal** y hasta 3 **alternativas** del catálogo (activos, con póster, ya estrenados y con votos suficientes). No guarda nada. **Tiene azar:** entre los mejores candidatos se elige con peso, así que dos pedidos iguales pueden dar otro principal (no más de 2 del mismo decenio). " +
         "**Ánimo** (`mood`, alcanza con uno de los géneros): `reir` = comedia; `emocionarme` = drama o romance; `accion` = acción, aventura, bélico o western; `intriga` = suspenso, misterio, crimen o terror; `otro_mundo` = ciencia ficción o fantasía. " +
         "**Tiempo** (`time`): en películas, `corto` hasta 105 min, `normal` 106 a 135 y `largo` más de 135; en series, `corto` 1 temporada, `normal` 2 o 3 y `largo` 4 o más. " +
-        "De lo que cumple se toman los 40 más populares y se ordenan por afinidad con tus gustos (con sesión, sin lo que ya viste) y después por puntaje. " +
+        "De lo que cumple se toman los 150 de mejor puntaje y se puntúan contra tus gustos (con sesión: lo parecido a lo que te gustó suma y lo parecido a lo que calificaste mal resta; sin lo que ya viste o calificaste); sin sesión o sin historial pesa solo la calidad. `meta.because` dice por qué se eligió el principal (por ejemplo \"Porque te gustó Prisoners\"). " +
         "Si no llegan a 4, se completa aflojando de a un filtro: primero `time` y después `mood` (`meta.relaxed`). " +
         '**"Dame otra":** volvé a pedir con los ids ya mostrados en `exclude`.',
       auth: "optional",
@@ -1172,7 +1178,17 @@ const quizPaths = {
                   cardExample({ genre: "comedia", runtimeMinutes: 101, seasonsCount: null }),
                 ],
               },
-              meta: { exact: 2, relaxed: [], basedOn: { genres: ["comedia"] } },
+              meta: {
+                exact: 2,
+                relaxed: [],
+                basedOn: { genres: ["comedia"] },
+                because: {
+                  titleId: "6b0098c10b311b1734876b55",
+                  title: "Intriga",
+                  source: "rated",
+                  text: "Porque te gustó Intriga",
+                },
+              },
             },
           },
         },
@@ -1265,8 +1281,8 @@ const homePaths = {
       tag: "Inicio",
       summary: "Recomendado para vos",
       description:
-        "F9, DF45. Misma regla que el asistente: cada título que calificaste con 4 estrellas o más suma peso a sus géneros, y entre los 100 mejor puntuados de TMDB de esos géneros que no viste ni puntuaste van primero los de más afinidad. " +
-        "`basedOn` dice en qué se basó; sin nada calificado alto viene vacío y `data` son los mejor puntuados que no viste. El usuario sale de la sesión.",
+        "F9, DF45 y DF70. Misma regla que el asistente, el Modo deslizar y ¿Qué veo hoy?: se arma el perfil de tus gustos (calificados con 4 o más, Me gusta, Quiero ver y títulos de tus listas; lo calificado con 2 o menos resta) y van primero los que más se parecen y que no viste (recomendadas de TMDB, director, palabras clave y géneros). Sin azar: el mismo historial da la misma lista. " +
+        "`basedOn` dice en qué se basó; sin nada que sirva de base viene vacío y `data` son los mejor puntuados que no viste. El usuario sale de la sesión.",
       auth: "required",
       parameters: HOME_PARAMS,
       responses: {

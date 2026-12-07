@@ -236,8 +236,8 @@ Base: `/api`. Las rutas de los recursos cuelgan de `/api/titulos`, `/api/calific
 | GET | `/api/inicio/recomendados` | Logueado | 200 `{ data, basedOn }`: recomendados para el usuario de la sesión (§4.6). Query `type`, `limit` (1–20) | 400, 401 |
 | GET | `/api/inicio/tendencias` | Público | 200 `{ data, meta }`: lo más puntuado en CineBox en 7 días, completado con los mejor puntuados (§4.6) | 400 |
 | GET | `/api/inicio/populares` | Público | 200 `{ data }`: por popularidad de TMDB guardada (§4.6) | 400 |
-| GET | `/api/deslizar` | Logueado | 200 `{ data, meta: { rangeDays } }`: próximo lote del Modo deslizar (§4.7, DF51 y DF53). Query `type` (`all`, `movie`, `series`), `limit` (1–20, default 20) y `exclude` (ids separados por coma, hasta 200) | 400, 401 |
-| GET | `/api/que-veo-hoy` | Público (`optionalAuth`) | 200 `{ data: { main, alternatives }, meta: { exact, relaxed, basedOn } }`: un título principal y hasta 3 alternativas (§4.8, DF54). Query `type`, `mood`, `time` (obligatorios) y `exclude` (ids separados por coma, hasta 200) | 400 |
+| GET | `/api/deslizar` | Logueado | 200 `{ data, meta: { rangeDays: null, personalized } }`: próximo lote del Modo deslizar, personal y de todas las épocas (§4.7, DF51, DF53 y DF70). Query `type` (`all`, `movie`, `series`), `limit` (1–20, default 20) y `exclude` (ids separados por coma, hasta 200) | 400, 401 |
+| GET | `/api/que-veo-hoy` | Público (`optionalAuth`) | 200 `{ data: { main, alternatives }, meta: { exact, relaxed, basedOn, because } }`: un título principal y hasta 3 alternativas, personalizado y con azar (§4.8, DF54 y DF70). Query `type`, `mood`, `time` (obligatorios) y `exclude` (ids separados por coma, hasta 200) | 400 |
 | GET | `/api/tmdb/buscar` | Público | 200 `{ data, meta }`. Query: `q` (obligatorio, 1–100), `type` (`movie`, `series` o `all`; default `all`, que usa `/search/multi` y descarta personas), `page` (1–500, default 1). Cada ítem: `{ type, tmdbId, title, originalTitle, overview, releaseDate, posterUrl, tmdbRating, localId }`; `localId` es el `_id` local si ya está en el catálogo **y activo**, si no `null`. `meta.total` y `totalPages` son los de TMDB, `limit` 20 | 400 sin `q` o query inválida |
 | POST | `/api/tmdb/importar` | admin o superadmin | 200 con el resumen del import. Body estricto `{ movies, series }`: enteros de 0 a 200, al menos uno mayor que 0 | 400 Zod, 401, 403 (`user`) |
 | GET | `/api/calificaciones` | Público (`optionalAuth`; el admin puede pedir `estado`) | 200 `{ data, meta }`: **reseñas** (solo las que tienen `review`) activas de títulos activos, de la más reciente a la más vieja, con `author` y `title`. Filtros: `titleId`, `userId`, `season`, `page`, `limit` | 400 query inválida (`titleId` mal formado, `estado` fuera de la lista) |
@@ -378,7 +378,7 @@ router.patch("/:id/restaurar", onlyAdmin, restoreMovie);
 | `mis_calificaciones` | `tipo?`, `limite?` (máx. 10) | Las calificaciones propias, de la más reciente a la más vieja | `ratings.listMyRatings` |
 | `mis_listas` | — | Hasta 10 listas propias con hasta 10 títulos cada una | `lists.listMyListDetails` |
 | `titulos_parecidos` | `titulos` (1 a 8 nombres o ids), `tipo?`, `edadMaxima?`, `largo?` (`mas_corto` / `mas_largo`), `limite?` (máx. 10) | `semillas` (los nombrados que están en CineBox), `noEncontrados`, y los parecidos con `afinidad` y `motivos` (DF63) | `titles.findTitlesByNames`, `similar.findSimilar` |
-| `recomendar` | `tipo?`, `edadMaxima?`, `limite?` (máx. 10) | Títulos no vistos parecidos a los calificados con 4 o más, con `motivos` (DF63) | `recommendations.recommendFor` |
+| `recomendar` | `tipo?`, `edadMaxima?`, `limite?` (máx. 10) | Títulos no vistos parecidos a los que le gustaron (calificados con 4 o más, Me gusta, Quiero ver y listas; resta lo calificado con 2 o menos, DF70), con `motivos` (DF63) | `recommendations.recommendFor` |
 
 El usuario de las herramientas personales sale de la sesión; ninguna acepta un id de usuario. Los argumentos se validan con Zod. `buscar_titulos` suma al filtro de títulos un rango de años de estreno que no es query param público.
 
@@ -409,7 +409,7 @@ El usuario de las herramientas personales sale de la sesión; ninguna acepta un 
 - **"Dame otras":** el prompt indica repetir la misma herramienta con los mismos títulos y argumentos del pedido anterior (se sacan de la charla); el backend ya excluye lo mostrado.
 - **Texto sin markdown:** el prompt lo pide y `cleanReply` borra los asteriscos (las viñetas `* ` pasan a `- `).
 - **`largo`**: `mas_corto` / `mas_largo` filtra **en el código** contra el primer título nombrado y solo entre títulos de su mismo tipo (películas por minutos, series por cantidad total de episodios). Tiene que ser **claramente** distinto: como máximo el **70 %** (`mas_corto`) o al menos el **130 %** (`mas_largo`) de la referencia; 60 episodios contra 62 no es "más corto". Si nadie cumple, no devuelve nada.
-- **`recomendar`** usa el mismo puntaje con los títulos calificados con 4 o más como semillas, y cae a los mejor puntuados si no hay semillas o nada se parece. Lo usa también "Recomendados" del inicio (§4.6), que por eso ahora puede cambiar de orden.
+- **`recomendar`** usa el mismo puntaje con el perfil de gustos de DF70 (§4.9: calificados con 4 o más, Me gusta, Quiero ver y títulos de las listas como semillas; lo calificado con 2 o menos resta) y cae a los mejor puntuados si no hay semillas o nada se parece. Lo usa también "Recomendados" del inicio (§4.6), que por eso ahora puede cambiar de orden.
 - Al explicar, el asistente **traduce las palabras clave al castellano** (vienen en inglés; los resultados traen `notaPalabrasClave` para recordárselo), usa **solo los motivos** de la herramienta (sin adornos ni opiniones) y pide como máximo 5 resultados.
 - El asistente **nunca nombra la fuente externa** de los datos (regla fija del prompt).
 
@@ -419,7 +419,7 @@ Secciones de la home. Query de recomendados, tendencias y populares (`schemas/ho
 
 | Ruta | Rol | Respuesta | De dónde sale |
 |---|---|---|---|
-| `GET /api/inicio/recomendados` | Logueado (401 sin sesión) | `{ data, basedOn: { titles, genres } }` | `recommendations.recommendFor` (la de la herramienta `recomendar`). El usuario sale de la sesión |
+| `GET /api/inicio/recomendados` | Logueado (401 sin sesión) | `{ data, basedOn: { titles, genres } }` | `recommendations.recommendFor` (la de la herramienta `recomendar`), con el perfil de gustos de DF70 (§4.9) y sin azar. El usuario sale de la sesión |
 | `GET /api/inicio/tendencias` | Público | `{ data, meta: { days: 7, fromRatings, filled } }` | `ratings.findTrendingTitles`: `$match` (con puntaje, visibles, `updatedAt` en 7 días) → `$group` por (título, persona) → `$group` por título → `$lookup` a títulos activos → orden por personas y promedio → `$limit`. Si faltan, `titles.findTopTitles` completa detrás (por `tmdbRating`, sin repetir) |
 | `GET /api/inicio/populares` | Público | `{ data }` | `titles.findPopularTitles`: por `popularity` (y `tmdbRating`). Sin `type`, intercala película y serie (las escalas de TMDB no son comparables) |
 
@@ -441,7 +441,7 @@ Secciones de la home. Query de recomendados, tendencias y populares (`schemas/ho
 
 **Archivos:** `routes/home.routes.ts`, `controllers/home.controller.ts`, `services/home.service.ts`. Después de desplegar hay que correr `npm run resync:tmdb` una vez para completar `popularity` (hasta entonces "Populares" ordena por puntaje).
 
-### 4.7 Modo deslizar (`/api/deslizar`, F10, DF51 y DF53)
+### 4.7 Modo deslizar (`/api/deslizar`, F10, DF51, DF53 y DF70)
 
 `GET /api/deslizar`, con sesión: el próximo lote de tarjetas. **No hay POST:** cada marca es un `PUT /api/calificaciones/titulo/:titleId` con `season: null`.
 
@@ -454,15 +454,15 @@ Secciones de la home. Query de recomendados, tendencias y populares (`schemas/ho
 No hay "No me interesa" (DF53): pasar una tarjeta no guarda nada.
 
 - **Query** (`swipeQuerySchema`): `type` (`all` por defecto, `movie` o `series`), `limit` (1–20, default 20) y `exclude` (opcional): ids de títulos separados por coma, hasta 200 (`SWIPE_EXCLUDE_MAX`), que no tienen que venir; vacío es lo mismo que no mandarlo. Otro valor, un id mal formado, más de 200 o el parámetro repetido, 400 con `details`.
-- **Respuesta 200:** `{ data: [tarjeta], meta: { rangeDays } }`, con la misma tarjeta que los estrenos (`id`, `title`, `year`, `type`, `genre`, `posterUrl`, `backdropUrl`, `overview`, `tmdbRating`). `rangeDays` es el rango más amplio que hizo falta (90, 365, 1095 o `null` = todo el catálogo). `data` vacío si no queda ninguna fuera de lo marcado y lo excluido.
-- **Qué entra** (`services/swipe.service.ts`): títulos activos, con póster y ya estrenados. Primero lo estrenado en 90 días, después en 365, 3 años y todo; solo se pasa al rango siguiente si falta para llenar el lote. Dentro de cada rango, por `popularity` (sin dato, al final) y a igualdad el más nuevo, **intercalando** película y serie.
+- **Respuesta 200:** `{ data: [tarjeta], meta: { rangeDays, personalized } }`, con la misma tarjeta que los estrenos (`id`, `title`, `year`, `type`, `genre`, `posterUrl`, `backdropUrl`, `overview`, `tmdbRating`). `personalized`: el lote salió del historial del usuario (`false` = no había nada parecido y salieron los mejor puntuados). `rangeDays` ya no se usa (DF70): siempre `null`. `data` vacío si no queda ninguna fuera de lo marcado y lo excluido.
+- **Qué entra** (`services/swipe.service.ts`, DF70): títulos activos, con póster y **ya estrenados** (hasta hoy en Argentina) y con 300 votos si el dato existe. Con historial, primero los que más se parecen a sus gustos (perfil de §4.9); si no hay suficientes (menos de 2 lotes), se completan con los mejor puntuados de cualquier época; sin historial, solo estos. **Se elige con azar ponderado y diversidad:** como mucho ~30 % del lote de una misma década (con un mínimo de 2) y, con `type=all`, ni todo películas ni todo series; dos pedidos seguidos no dan el mismo lote. **No ordena por fecha ni por popularidad.**
 - **Qué no entra:** con alguna marca propia (en el título o en una temporada), en cualquiera de las listas propias (públicas o privadas) o en `exclude`. Una calificación a la que se le sacó todo vuelve a salir.
-- **Estrenos al catálogo:** antes de armar el lote se importa lo popular de los últimos 90 y 365 días de TMDB (hasta 20 por tipo y rango), con la misma caché de 1 hora, timeout de 8 s y reintento que el carrusel (§4.6). Si TMDB falla, el lote sale con lo que ya hay.
+- **Sin importar estrenos (DF70):** el Modo deslizar ya no llama a TMDB; trabaja con el catálogo que hay (el carrusel de estrenos del inicio, §4.6, sigue importando). Antes (DF51) importaba lo popular de los últimos 90 y 365 días.
 - **Sin paginado:** el siguiente pedido trae lo que sigue porque lo marcado ya no sale y lo que se pasó sin marcar viaja en `exclude` (no se guarda: al recargar la página puede volver). Como el front pide el lote antes de terminar el actual, vuelven las pendientes y tiene que descartar las repetidas. **Límite:** el front manda los últimos 200 ids; pasadas más de 200 sin marcar en una misma sesión, las más viejas vuelven a ocupar lugar en el lote.
 
 ### 4.8 ¿Qué veo hoy? (`/api/que-veo-hoy`, F10, DF54)
 
-`GET /api/que-veo-hoy?type=&mood=&time=&exclude=`: público con sesión opcional. 3 respuestas → un título para ver hoy. **No guarda nada**, no usa TMDB (solo el catálogo) y es **determinístico**.
+`GET /api/que-veo-hoy?type=&mood=&time=&exclude=`: público con sesión opcional. 3 respuestas → un título para ver hoy. **No guarda nada**, no usa TMDB (solo el catálogo) y **tiene azar** (DF70): entre los mejores candidatos se elige con peso, así que dos pedidos iguales pueden dar otro principal.
 
 | Pregunta | Parámetro | Valores y qué filtran |
 |---|---|---|
@@ -473,10 +473,30 @@ No hay "No me interesa" (DF53): pasar una tarjeta no guarda nada.
 Las series de TMDB no traen terror, suspenso ni romance: por eso cada ánimo agrupa varios géneros.
 
 - **Query** (`quizQuerySchema`): los tres obligatorios; `exclude` con las mismas reglas que en deslizar (§4.7). Un valor inválido, un id mal formado, más de 200 o un parámetro repetido, 400 con `details`.
-- **Respuesta 200:** `data.main` (o `null`) y `data.alternatives` (hasta 3), con la tarjeta de los estrenos más `runtimeMinutes` y `seasonsCount` (`null` en películas). `meta.exact`: cuántos de los devueltos cumplen las 3 respuestas (van primeros). `meta.relaxed`: qué se aflojó (`time`, `mood`). `meta.basedOn.genres`: géneros del principal que coinciden con tus gustos (vacío sin sesión).
-- **Cómo se elige** (`services/quiz.service.ts`): títulos activos, con póster y ya estrenados que cumplan las 3 respuestas, sin lo excluido y, con sesión, sin lo que ya viste (marcado "La vi" o con puntaje; "Quiero verla", "Me gusta" y las listas no lo sacan). De esos, los 40 más populares, ordenados por afinidad con tus gustos (la regla de Recomendados, `getTaste`) y después por puntaje. El primero es el principal.
+- **Respuesta 200:** `data.main` (o `null`) y `data.alternatives` (hasta 3), con la tarjeta de los estrenos más `runtimeMinutes` y `seasonsCount` (`null` en películas). `meta.exact`: cuántos de los devueltos cumplen las 3 respuestas (van primeros). `meta.relaxed`: qué se aflojó (`time`, `mood`). `meta.basedOn.genres`: géneros del principal que coinciden con tus gustos (vacío sin sesión). **`meta.because`** (DF70): `{ titleId, title, source, text }` con la semilla de tus gustos a la que más se parece el principal (`source`: `rated`, `liked`, `watchlist`, `list`, `watched` o `reviewed`; `text`, por ejemplo "Porque te gustó Prisoners"), o `null` sin sesión, sin historial o si no se parece a nada.
+- **Cómo se elige** (`services/quiz.service.ts`, DF70): títulos activos, con póster, ya estrenados y con 300 votos si el dato existe, que cumplan las 3 respuestas, sin lo excluido y, con sesión, sin lo que ya viste o calificaste (marcado "La vi" o con puntaje; "Quiero verla", "Me gusta" y las listas no lo sacan). De esos, los 150 de mejor puntaje se puntúan contra el perfil de gustos (§4.9: lo parecido a lo que le gustó suma, lo parecido a lo que calificó con 2 o menos resta) y se elige con **azar ponderado** (no más de 2 de una misma década entre los 4). Sin sesión o sin historial pesa solo la calidad. El primero es el principal.
 - **Si no llegan a 4**, se completa aflojando de a un filtro: primero el tiempo y después el ánimo. El tipo, lo visto y `exclude` no se aflojan. `main` es `null` solo si no queda ningún título de ese tipo.
 - **"Dame otra":** el front vuelve a pedir con los ids ya mostrados en `exclude`.
+
+### 4.9 Perfil de gustos y ranking personal (F10, DF70)
+
+Lo comparten Modo deslizar, ¿Qué veo hoy?, Recomendados y la herramienta `recomendar` del asistente. Sin LLM, sin modelos ni colecciones nuevas: el perfil se recalcula en cada pedido (calificaciones, listas y las semillas, 3 consultas).
+
+| Señal sobre un título | Peso como semilla (se suman por título, tope 4) |
+|---|---|
+| Puntaje 4 / 4,5 / 5 | 1 / 1,5 / 2 (la regla de DF63) |
+| "Me gusta" | 1,5 |
+| "Quiero ver" (`watchlist`) | 1 |
+| Está en alguna de sus listas | 0,75 |
+| "La vi" sin puntaje | 0,5 |
+| Escribió una reseña | 0,5 |
+| Puntaje 2 o menos | **negativa**, peso 3 − puntaje (2 → 1, 1 → 2, 0,5 → 2,5); manda sobre las positivas del mismo título |
+
+- **Semillas** (`services/taste.service.ts`): con temporadas calificadas, el puntaje es el promedio; un 3 no dice nada. Se usan las 40 positivas y las 15 negativas de más peso. `seen` (visto o con puntaje) y `marked` (cualquier marca, reseña o lista) salen del mismo cálculo.
+- **Puntaje de un candidato** (`services/personalized.service.ts`, sobre `similar.service`): el de DF63 contra las positivas (recomendada de TMDB +10, director +3, palabras clave hasta +2 por rareza, géneros +0,5; entra solo si es recomendada de TMDB o comparte un género fuerte, y con mínimo 4) **menos 0,5 veces** el mismo puntaje contra las negativas.
+- **Elección:** muestreo ponderado (`azar^(1/peso)`; peso 0,2 a 1,2 por calidad y, si se parece a lo que le gustó, 1,5 a 5,7) y topes de diversidad (≈30 % por década, 65 % por tipo si se mezclan). Sin historial o con pocos personales se completa con los mejor puntuados de cualquier época (500 votos si el dato existe). Recomendados y `recomendar` usan el mismo puntaje **sin azar**.
+- **Rendimiento:** hasta 600 candidatos personales y 300 de relleno por pedido, sin el reparto ni los proveedores; las estadísticas de palabras clave están en caché de 10 minutos. Sin índices nuevos. ~60 ms en el servicio con el catálogo de dev (184 títulos); estimado de 300 a 500 ms con ~2.500 en producción, incluida la base.
+- **Pruebas:** `npm run probar:recomendaciones` (sin red, solo lectura, contra `peliculas-dev`).
 
 ## 5. Better Auth (backend)
 
