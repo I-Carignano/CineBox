@@ -60,8 +60,10 @@ Uso:
 
 | Ancho | Navegación |
 |---|---|
-| Mobile (< 768 px) | Header con logo y campana; **barra inferior fija**: Inicio · Buscar · Qué veo · Comunidad · Perfil |
-| Desktop | Barra superior: logo · Inicio · Descubrir · ¿Qué veo hoy? · Comunidad · buscador · avatar con nivel |
+| Celular (< 1024 px) | Arriba: logo chico y, a la derecha, íconos de Buscar · Asistente · Comunidad · Administración (solo admin) · Mis listas. **Barra inferior fija** (ícono + texto corto): Inicio · Catálogo · Qué veo hoy · Listas · Descubrir · Perfil |
+| Escritorio (≥ 1024 px) | Barra ancha y con aire: logo grande a la izquierda · Inicio · Catálogo · ¿Qué veo hoy? · Listas · Descubrir · Comunidad (cada uno con ícono; texto desde 1280 px) · buscador (input desde 1536 px, antes la lupa) · Asistente · insignia de nivel · avatar con menú · Salir |
+
+**Insignia de nivel:** píldora `bg` con borde, estrella dorada y el nombre del nivel (en celular va dentro del menú del perfil). **Menú del avatar** (escritorio, cada ítem con ícono): Mi perfil · Mis listas · Administración (solo admin) · Cambiar cuenta · Cerrar sesión. **Menú ☰ de `/perfil`:** en escritorio, Editar perfil y Mis sesiones; en celular, además, la insignia, Cambiar cuenta y Cerrar sesión. Íconos de trazo 2, `aria-hidden`; los controles de solo ícono llevan `aria-label`. Activo: dorado.
 
 Contenedor máximo de 1280 px. Carruseles horizontales con scroll y snap en mobile, y flechas en desktop.
 
