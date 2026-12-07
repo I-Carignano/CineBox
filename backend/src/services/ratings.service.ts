@@ -166,25 +166,17 @@ export function listMyRatings(
   return paginate(filter, input, { updatedAt: -1 }, true, input.type);
 }
 
-// Lo que las recomendaciones (F8) necesitan de TODAS las calificaciones del usuario, sin paginar.
-export function listRatingSignals(
-  userId: string,
-): Promise<Pick<IRating, "titleId" | "score" | "watched">[]> {
-  return Rating.find({ userId }, { _id: 0, titleId: 1, score: 1, watched: 1 }).lean();
-}
-
-// Los títulos que el Modo deslizar no vuelve a mostrar (F10): con alguna marca, en el título o en una temporada.
-// Una calificación a la que se le sacó todo no cuenta.
-export async function listSwipedTitleIds(userId: string): Promise<string[]> {
-  const marked: QueryFilter<IRatingDocument>[] = [
-    { watched: true },
-    { liked: true },
-    { watchlist: true },
-    { score: { $gte: SCORE_MIN } },
-    { review: { $gt: "" } },
-  ];
-  const ids = await Rating.distinct("titleId", { userId, $or: marked });
-  return ids.map(String);
+// Lo que el perfil de gustos (DF70) necesita de TODAS las calificaciones del usuario, sin paginar: puntaje, "La vi",
+// "Me gusta", "Para ver" y si escribió reseña (el texto en sí no hace falta, pero Mongo lo trae: es corto).
+export type RatingSignal = Pick<
+  IRating,
+  "titleId" | "score" | "watched" | "liked" | "watchlist" | "review"
+>;
+export function listRatingSignals(userId: string): Promise<RatingSignal[]> {
+  return Rating.find(
+    { userId },
+    { _id: 0, titleId: 1, score: 1, watched: 1, liked: 1, watchlist: 1, review: 1 },
+  ).lean();
 }
 
 // ---- Tendencias de la home (F9, DF45) ----
