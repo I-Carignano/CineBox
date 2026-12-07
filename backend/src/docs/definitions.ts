@@ -92,6 +92,30 @@ export const definitions: Record<string, SwaggerSchema> = {
     tmdbId: { type: "integer", "x-nullable": true, description: "null en las altas manuales" },
     createdBy: nullableStr("Id del admin que lo cargó; null si lo trajo el sistema desde TMDB"),
     popularity: { type: "number", description: "Popularidad de TMDB (solo lectura; los manuales no la tienen)" },
+    tmdbVotes: { type: "integer", description: "Votos detrás de `tmdbRating` (solo lectura; DF63)", example: 36500 },
+    certification: {
+      type: "string",
+      description: 'Clasificación por edad tal como la da TMDB, de Argentina o, si no hay, de Estados Unidos (solo lectura; DF63). Ej.: "+13", "PG-13", "TV-14"',
+      example: "PG-13",
+    },
+    minAge: {
+      type: "integer",
+      "x-nullable": true,
+      description: "Edad mínima normalizada de `certification` (solo lectura; DF63): 0 (ATP, G, TV-Y), 7, 10 (PG), 13, 14, 16, 17 (R, TV-MA) o 18. null = sin clasificación",
+      example: 13,
+    },
+    keywords: {
+      type: "array",
+      items: { type: "string" },
+      description: "Palabras clave de la trama, en inglés, hasta 15 (solo lectura; DF63)",
+      example: ["space", "time travel", "black hole"],
+    },
+    similarTmdbIds: {
+      type: "array",
+      items: { type: "integer" },
+      description: "Ids de TMDB de los títulos parecidos (del mismo tipo), hasta 10 (solo lectura; DF63). Los completa `npm run resync:tmdb`",
+      example: [157336, 27205],
+    },
     ...softDelete,
   }),
 

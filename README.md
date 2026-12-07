@@ -215,6 +215,7 @@ Van en `backend/.env`, a partir de `backend/.env.example`. El archivo `.env` **n
 | `R2_PUBLIC_URL` | URL pública del bucket, sin `/` al final: es la que se guarda en la base | Bucket → *Settings* → *Public access* → *R2.dev subdomain* (o un dominio propio) |
 | `GROQ_API_KEY` | Asistente (solo backend, nunca se loguea). Si falta, `/api/agente/chat` responde 503 y el resto anda | console.groq.com → *API Keys* |
 | `GROQ_MODEL` | Modelo del asistente. Vacío: `openai/gpt-oss-20b` | console.groq.com → *Models* (tiene que admitir *tool use*) |
+| `GROQ_FALLBACK_MODEL` | Modelo de respaldo (opcional, DF64): si el principal da 429 (límite por minuto o por día), el mismo pedido va una vez a este, que tiene su propio cupo. Vacío: sin respaldo (se espera el `retry-after`). Sugerido: `openai/gpt-oss-120b` | console.groq.com → *Models* (con *tool use*; tiene que estar habilitado en la cuenta) |
 
 **Cómo configurar Cloudflare R2** (fotos de perfil, F7). Sin estas variables la app anda igual, pero subir una foto responde 503.
 
@@ -334,7 +335,7 @@ Base: `/api`. Respuestas de error con el formato `{ success: false, error: { mes
 | GET | `/api/perfil/resumen` | Logueado | 200 `{ memberSince, counts, level }`: desde cuándo es miembro, contadores (vistos, para ver, me gusta, reseñas y listas) y nivel por títulos vistos (Espectador, Aficionado, Cinéfilo, Erudito, Leyenda) con el avance al próximo; 401 |
 | POST | `/api/perfil/avatar` | Logueado | 200 con el usuario: sube la foto de perfil a Cloudflare R2 (`multipart/form-data`, campo `avatar`, JPG / PNG / WEBP de hasta 2 MB) y guarda solo su URL; borra la anterior si era nuestra; 400 si el archivo no sirve; 401; 503 si R2 no está configurado |
 | DELETE | `/api/perfil/avatar` | Logueado | 204: quita la foto (vuelve la inicial) y la borra de R2 si era nuestra; una de Google o GitHub solo se desvincula; 401 |
-| POST | `/api/agente/chat` | Logueado | 200 `{ reply, titles }`: el asistente contesta usando herramientas sobre nuestra base (buscar, detalle, mis calificaciones, mis listas y recomendar). Body `{ messages: [{ role, content }] }` (hasta 20 mensajes de 2.000 caracteres); no se guarda la conversación. 400; 401; 429 (20 por minuto); 502; 503 sin `GROQ_API_KEY` |
+| POST | `/api/agente/chat` | Logueado | 200 `{ reply, titles }`: el asistente contesta usando herramientas sobre nuestra base (buscar, con edad máxima y palabra clave; detalle; mis calificaciones; mis listas; recomendar; y títulos parecidos a los que nombra el usuario, DF63). Body `{ messages: [{ role, content }] }` (hasta 20 mensajes de 2.000 caracteres); no se guarda la conversación. 400; 401; 429 (20 por minuto); 502; 503 sin `GROQ_API_KEY` |
 | GET | `/api/config` | Público | `{ googleEnabled }` |
 | GET | `/health` | Público | Estado del servidor (fuera de `/api`) |
 | * | `/api/auth/*` | Better Auth | Registro, login, logout, sesión, OAuth y `admin/*` (usuarios y roles). Los de sesiones de Better Auth (`list-sessions`, `admin/list-user-sessions`, `admin/revoke-user-session(s)`) están bloqueados (403): las sesiones van por `/api/sesiones`, que nunca devuelve tokens |

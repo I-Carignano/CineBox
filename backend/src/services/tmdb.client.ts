@@ -97,15 +97,16 @@ async function tmdbGet<T>(path: string, params: Params = {}): Promise<T> {
   }
 }
 
-// Detalle de una película con elenco, equipo y plataformas en una sola llamada.
+// Detalle de una película con elenco, equipo, plataformas, clasificación por edad, palabras clave y recomendadas en una
+// sola llamada (DF63: sin pedidos extra).
 export function getMovieDetails(tmdbId: number, language?: string): Promise<TmdbMovieDetails> {
-  return tmdbGet(`/movie/${tmdbId}`, { language, append_to_response: "credits,watch/providers" });
+  return tmdbGet(`/movie/${tmdbId}`, { language, append_to_response: "credits,watch/providers,release_dates,keywords,recommendations" });
 }
 
 // Detalle de una serie: trae las temporadas en el mismo detalle, más plataformas y aggregate_credits
-// (el elenco de todas las temporadas; credits solo trae el de la última).
+// (el elenco de todas las temporadas; credits solo trae el de la última), más clasificación, palabras clave y recomendadas.
 export function getSeriesDetails(tmdbId: number, language?: string): Promise<TmdbSeriesDetails> {
-  return tmdbGet(`/tv/${tmdbId}`, { language, append_to_response: "aggregate_credits,watch/providers" });
+  return tmdbGet(`/tv/${tmdbId}`, { language, append_to_response: "aggregate_credits,watch/providers,content_ratings,keywords,recommendations" });
 }
 
 // Solo el texto en otro idioma (para la sinopsis de respaldo en en-US), sin append.

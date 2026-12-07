@@ -32,6 +32,28 @@ export interface TmdbWatchProviders {
   results?: Record<string, { flatrate?: TmdbProvider[] } | undefined>;
 }
 
+// append_to_response=release_dates (películas): por país, una lista de estrenos y cada uno con su certification
+// (type 3 = estreno en cines). Puede venir vacía ("").
+export interface TmdbReleaseDates {
+  results?: { iso_3166_1?: string; release_dates?: { certification?: string | null; type?: number }[] }[];
+}
+
+// append_to_response=content_ratings (series): un rating por país ("TV-14", "TV-MA"...).
+export interface TmdbContentRatings {
+  results?: { iso_3166_1?: string; rating?: string | null }[];
+}
+
+// append_to_response=keywords: en películas viene como { keywords: [...] } y en series como { results: [...] }.
+export interface TmdbKeywords {
+  keywords?: { id?: number; name?: string }[];
+  results?: { id?: number; name?: string }[];
+}
+
+// append_to_response=recommendations: la primera página (20) de /recommendations, del mismo tipo que el título.
+export interface TmdbRecommendations {
+  results?: { id: number }[];
+}
+
 interface TmdbDetailsBase {
   id: number;
   overview?: string | null;
@@ -43,6 +65,8 @@ interface TmdbDetailsBase {
   popularity?: number;
   credits?: TmdbCredits;
   "watch/providers"?: TmdbWatchProviders;
+  keywords?: TmdbKeywords;
+  recommendations?: TmdbRecommendations;
   original_language?: string | null; // ISO 639-1, ej.: "en"
   origin_country?: string[]; // ISO 3166-1, ej.: ["US"] (en películas viene desde 2024; si no, production_countries)
 }
@@ -53,6 +77,7 @@ export interface TmdbMovieDetails extends TmdbDetailsBase {
   release_date?: string | null;
   runtime?: number | null;
   production_countries?: { iso_3166_1?: string; name?: string }[];
+  release_dates?: TmdbReleaseDates;
 }
 
 export interface TmdbSeason {
@@ -80,6 +105,7 @@ export interface TmdbSeriesDetails extends TmdbDetailsBase {
   seasons?: TmdbSeason[];
   aggregate_credits?: { cast?: TmdbAggregateCastMember[] };
   networks?: { name?: string }[];
+  content_ratings?: TmdbContentRatings;
   // Último episodio emitido y el próximo: de acá sale la duración si episode_run_time viene vacío.
   last_episode_to_air?: { runtime?: number | null } | null;
   next_episode_to_air?: { runtime?: number | null } | null;

@@ -37,6 +37,13 @@ export interface ITitle {
   tmdbId: number | null; // null en las altas manuales
   tmdbRating?: number; // 0–10, informativo
   popularity?: number; // popularidad de TMDB; la guardan el import y resync:tmdb (los manuales no tienen)
+  tmdbVotes?: number; // cantidad de votos detrás de tmdbRating (DF63): un 9 con 12 votos no es un "mejor"
+  // Clasificación por edad (DF63): el texto de TMDB (Argentina o, si no hay, Estados Unidos; ej.: "+13", "PG-13",
+  // "TV-14") y la edad mínima normalizada (0, 7, 10, 13, 14, 16, 17 o 18). null = sin clasificación.
+  certification?: string;
+  minAge?: number | null;
+  keywords: string[]; // palabras clave de TMDB (en inglés), hasta 15
+  similarTmdbIds: number[]; // ids de TMDB de las "recomendadas" (del mismo tipo), hasta 10
   seasons: ISeason[]; // solo series
   providersAR: IProvider[]; // dónde verla en Argentina
   originalLanguage?: string; // ISO 639-1 del idioma original, ej.: "en"
@@ -98,6 +105,11 @@ const titleSchema = new Schema<ITitleDocument>(
     tmdbId: { type: Number, default: null },
     tmdbRating: { type: Number, min: 0, max: 10 },
     popularity: { type: Number, min: 0 }, // no se manda por la API: es un dato de TMDB
+    tmdbVotes: { type: Number, min: 0 },
+    certification: { type: String, trim: true, maxlength: 30 },
+    minAge: { type: Number, min: 0, max: 21, default: null },
+    keywords: { type: [String], default: [] },
+    similarTmdbIds: { type: [Number], default: [] },
     seasons: { type: [seasonSchema], default: [] },
     providersAR: { type: [providerSchema], default: [] },
     originalLanguage: { type: String, trim: true, lowercase: true, maxlength: 10 },

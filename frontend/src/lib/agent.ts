@@ -30,7 +30,11 @@ export const toChatFailure = (error: unknown): ChatFailure => {
   if (status === 429)
     return { message: "Esperá un momento antes de volver a preguntar.", retry: true };
   if (status === 502 || status === 503 || status === 504) {
-    return { message: "El asistente no está disponible ahora.", retry: true };
+    // El backend explica cada caso ("Hay muchas consultas en este momento…", "El asistente tardó demasiado…"): se
+    // muestra eso. Solo si no hay explicación (ej.: el 504 del proxy, que no trae JSON) va el mensaje genérico.
+    const message = getErrorMessage(error);
+    const hasExplanation = message !== "" && !message.startsWith("Request failed") && message !== "Error desconocido";
+    return { message: hasExplanation ? message : "El asistente no está disponible ahora. Probá de nuevo en un rato.", retry: true };
   }
   if (status === 401) return { message: "Tu sesión venció.", retry: false, login: true };
   // 400 (ej.: conversación demasiado larga) trae su explicación y repetirlo daría lo mismo.
