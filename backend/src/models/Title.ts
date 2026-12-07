@@ -51,6 +51,9 @@ export interface ITitle {
   minAge?: number | null;
   keywords: string[]; // palabras clave de TMDB (en inglés), hasta 15
   similarTmdbIds: number[]; // ids de TMDB de las "recomendadas" (del mismo tipo), hasta 10
+  // Otros nombres con los que se lo conoce (DF68): títulos alternativos de TMDB para US, GB, ES, MX y AR, sin repetir
+  // el título ni el original, hasta 10. Solo para encontrarlo por nombre ("Seven" → "Se7en"); no se muestran.
+  alternativeTitles: string[];
   seasons: ISeason[]; // solo series
   providersAR: IProvider[]; // dónde verla en Argentina
   originalLanguage?: string; // ISO 639-1 del idioma original, ej.: "en"
@@ -117,6 +120,7 @@ const titleSchema = new Schema<ITitleDocument>(
     minAge: { type: Number, min: 0, max: 21, default: null },
     keywords: { type: [String], default: [] },
     similarTmdbIds: { type: [Number], default: [] },
+    alternativeTitles: { type: [String], default: [] },
     seasons: { type: [seasonSchema], default: [] },
     providersAR: { type: [providerSchema], default: [] },
     originalLanguage: { type: String, trim: true, lowercase: true, maxlength: 10 },

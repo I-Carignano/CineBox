@@ -109,12 +109,13 @@ async function tmdbGet<T>(path: string, params: Params = {}): Promise<T> {
   }
 }
 
-// Detalle de una película con elenco, equipo, plataformas, clasificación por edad, palabras clave y recomendadas en una
-// sola llamada (DF63: sin pedidos extra).
+// Detalle de una película con elenco, equipo, plataformas, clasificación por edad, palabras clave, títulos alternativos
+// (DF68) y recomendadas en una sola llamada (DF63: sin pedidos extra).
 export function getMovieDetails(tmdbId: number, language?: string): Promise<TmdbMovieDetails> {
   return tmdbGet(`/movie/${tmdbId}`, {
     language,
-    append_to_response: "credits,watch/providers,release_dates,keywords,recommendations",
+    append_to_response:
+      "credits,watch/providers,release_dates,keywords,alternative_titles,recommendations",
   });
 }
 
@@ -124,7 +125,7 @@ export function getSeriesDetails(tmdbId: number, language?: string): Promise<Tmd
   return tmdbGet(`/tv/${tmdbId}`, {
     language,
     append_to_response:
-      "aggregate_credits,watch/providers,content_ratings,keywords,recommendations",
+      "aggregate_credits,watch/providers,content_ratings,keywords,alternative_titles,recommendations",
   });
 }
 

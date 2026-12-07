@@ -139,6 +139,13 @@ export const definitions: Record<string, SwaggerSchema> = {
         "Ids de TMDB de los títulos parecidos (del mismo tipo), hasta 10 (solo lectura; DF63). Los completa `npm run resync:tmdb`",
       example: [157336, 27205],
     },
+    alternativeTitles: {
+      type: "array",
+      items: { type: "string" },
+      description:
+        "Otros nombres del título (títulos alternativos de TMDB para US, GB, AR, MX y ES, sin repetir el título ni el original), hasta 10; solo lectura (DF68). Sirven para encontrarlo por nombre (`seven` → \"Se7en\"). Los completa `npm run resync:tmdb`",
+      example: ["Seven"],
+    },
     ...softDelete,
   }),
 

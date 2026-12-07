@@ -52,6 +52,12 @@ export interface TmdbKeywords {
   results?: { id?: number; name?: string }[];
 }
 
+// append_to_response=alternative_titles: en películas viene como { titles: [...] } y en series como { results: [...] }.
+export interface TmdbAlternativeTitles {
+  titles?: { iso_3166_1?: string; title?: string }[];
+  results?: { iso_3166_1?: string; title?: string }[];
+}
+
 // append_to_response=recommendations: la primera página (20) de /recommendations, del mismo tipo que el título.
 export interface TmdbRecommendations {
   results?: { id: number }[];
@@ -69,6 +75,7 @@ interface TmdbDetailsBase {
   credits?: TmdbCredits;
   "watch/providers"?: TmdbWatchProviders;
   keywords?: TmdbKeywords;
+  alternative_titles?: TmdbAlternativeTitles;
   recommendations?: TmdbRecommendations;
   original_language?: string | null; // ISO 639-1, ej.: "en"
   origin_country?: string[]; // ISO 3166-1, ej.: ["US"] (en películas viene desde 2024; si no, production_countries)
