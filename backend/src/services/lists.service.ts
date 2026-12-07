@@ -22,7 +22,7 @@ const COVER_POSTERS = 4;
 
 // ---- Formas de salida ----
 
-type ListPlain = IList & { _id: Types.ObjectId; createdAt: Date; updatedAt: Date };
+export type ListPlain = IList & { _id: Types.ObjectId; createdAt: Date; updatedAt: Date };
 type ListMeta = Omit<ListPlain, "items">;
 
 // En los listados: la lista sin sus items, con el dueño, cuántos títulos tiene y los pósters de la portada.
@@ -102,7 +102,7 @@ const visibleItems = (items: IListItem[], titles: Map<string, TitleInfo>) =>
 const withoutItems = ({ items: _items, ...meta }: ListPlain): ListMeta => meta;
 
 // Una consulta a "user" y una a "titles" por página, sin importar cuántas listas o títulos haya.
-async function toSummaries(lists: ListPlain[], containsTitleId?: string): Promise<ListSummary[]> {
+export async function toSummaries(lists: ListPlain[], containsTitleId?: string): Promise<ListSummary[]> {
   const [owners, titles] = await Promise.all([
     findPublicUsers(lists.map((list) => list.ownerId)),
     findActiveTitles(lists.flatMap((list) => list.items.map((item) => item.titleId))),

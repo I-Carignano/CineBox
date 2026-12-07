@@ -236,6 +236,11 @@ Base: `/api`. Las rutas de los recursos cuelgan de `/api/titulos`, `/api/calific
 | GET | `/api/inicio/recomendados` | Logueado | 200 `{ data, basedOn }`: recomendados para el usuario de la sesión (§4.6). Query `type`, `limit` (1–20) | 400, 401 |
 | GET | `/api/inicio/tendencias` | Público | 200 `{ data, meta }`: lo más puntuado en CineBox en 7 días, completado con los mejor puntuados (§4.6) | 400 |
 | GET | `/api/inicio/populares` | Público | 200 `{ data }`: por popularidad de TMDB guardada (§4.6) | 400 |
+| GET | `/api/inicio/comunidad` | Público | 200 `{ data: { reviews, lists, critics } }`: 6 reseñas, 4 listas y 5 críticos de la comunidad en un solo pedido (§4.10, DF72) | — |
+| GET | `/api/comunidad/resenas` | Público | 200 `{ data, meta }`: reseñas recientes con texto (recortadas a 280), de usuarios y títulos activos, con título y autor público con nivel (§4.10, DF72). Query `page`, `limit` (1–50, default 12), `type` (`movie`, `series`) | 400 |
+| GET | `/api/comunidad/listas` | Público | 200 `{ data, meta }`: listas públicas destacadas (por títulos visibles y última actualización), con dueño público, `itemsCount` y hasta 4 pósters (§4.10, DF72). Query `page`, `limit` | 400 |
+| GET | `/api/comunidad/criticos` | Público | 200 `{ data }`: ranking de usuarios con reseñas, por nivel (DF41) y cantidad de reseñas, con contadores (§4.10, DF72). Query `limit` (1–20, default 10) | 400 |
+| GET | `/api/comunidad/usuarios/:id` | Público | 200 `{ data }`: perfil público con nivel, contadores, últimas reseñas y listas públicas (§4.10, DF72) | 400 id mal formado, 404 no existe, eliminado o dado de baja |
 | GET | `/api/deslizar` | Logueado | 200 `{ data, meta: { rangeDays: null, personalized } }`: próximo lote del Modo deslizar, personal y de todas las épocas (§4.7, DF51, DF53 y DF70). Query `type` (`all`, `movie`, `series`), `limit` (1–20, default 20) y `exclude` (ids separados por coma, hasta 200) | 400, 401 |
 | GET | `/api/que-veo-hoy` | Público (`optionalAuth`) | 200 `{ data: { main, alternatives }, meta: { exact, relaxed, basedOn, because } }`: un título principal y hasta 3 alternativas, personalizado y con azar (§4.8, DF54 y DF70). Query `type`, `mood`, `time` (obligatorios) y `exclude` (ids separados por coma, hasta 200) | 400 |
 | GET | `/api/tmdb/buscar` | Público | 200 `{ data, meta }`. Query: `q` (obligatorio, 1–100), `type` (`movie`, `series` o `all`; default `all`, que usa `/search/multi` y descarta personas), `page` (1–500, default 1). Cada ítem: `{ type, tmdbId, title, originalTitle, overview, releaseDate, posterUrl, tmdbRating, localId }`; `localId` es el `_id` local si ya está en el catálogo **y activo**, si no `null`. `meta.total` y `totalPages` son los de TMDB, `limit` 20 | 400 sin `q` o query inválida |
@@ -497,6 +502,19 @@ Lo comparten Modo deslizar, ¿Qué veo hoy?, Recomendados y la herramienta `reco
 - **Elección:** muestreo ponderado (`azar^(1/peso)`; peso 0,2 a 1,2 por calidad y, si se parece a lo que le gustó, 1,5 a 5,7) y topes de diversidad (≈30 % por década, 65 % por tipo si se mezclan). Sin historial o con pocos personales se completa con los mejor puntuados de cualquier época (500 votos si el dato existe). Recomendados y `recomendar` usan el mismo puntaje **sin azar**.
 - **Rendimiento:** hasta 600 candidatos personales y 300 de relleno por pedido, sin el reparto ni los proveedores; las estadísticas de palabras clave están en caché de 10 minutos. Sin índices nuevos. ~60 ms en el servicio con el catálogo de dev (184 títulos); estimado de 300 a 500 ms con ~2.500 en producción, incluida la base.
 - **Pruebas:** `npm run probar:recomendaciones` (sin red, solo lectura, contra `peliculas-dev`).
+
+### 4.10 Comunidad (`/api/comunidad`, DF72)
+
+Solo lectura y pública (sin `authMiddleware`), sobre lo que ya existe: **no hay modelos ni colecciones nuevos**. `services/community.service.ts`; query y params con Zod (`schemas/community.schema.ts`, `validateQuery` y `validateParams`), errores con el formato de siempre.
+
+- **Privacidad:** el usuario sale **siempre** de `toPublicUser` (`lib/public-users.ts`): `id`, `name`, `username` (sin @) e `image`; la Comunidad le suma `level` (`{ key, name }`, DF41). Nunca email, rol, sesiones ni listas privadas. Los usuarios **eliminados** (DF36) y **dados de baja** (ban sin vencer) no aparecen en la Comunidad (`findPublicUsers(ids, { activeOnly: true })`); el resto de la app sigue mostrando "Usuario eliminado".
+- **Reseñas** (`/resenas`): calificaciones activas con texto, de títulos activos, por `createdAt` descendente (`_id` desempata). `text` se recorta a 280 caracteres con "…" (`truncated`); `hasSpoilers` avisa; `season` es `null` o el número. Cada una: `id`, `score`, `text`, `truncated`, `hasSpoilers`, `season`, `createdAt`, `title` (`id`, `title`, `posterUrl`, `year`, `type`) y `author`.
+- **Listas** (`/listas`): públicas, activas y con al menos un título visible (los dados de baja no cuentan), por títulos visibles y luego `updatedAt` descendente. Cada una: `id`, `name`, `description`, `updatedAt`, `itemsCount`, `posters` (hasta 4) y `owner` (usuario público).
+- **Críticos** (`/criticos`): usuarios con al menos una reseña pública, por nivel, reseñas, títulos vistos e id. Cada uno: usuario público con `level` y `counts` (`watched` = títulos vistos activos, `reviews`, `lists` = públicas con algún título visible).
+- **Perfil** (`/usuarios/:id`): usuario público con `level`, `memberSince`, `counts`, `reviews` (las últimas 10, sin `author`) y `lists` (hasta 12, sin `owner`). El id es de 1 a 64 caracteres `A-Z a-z 0-9 _ -` (si no, 400); si no existe, se eliminó o está dado de baja, 404 `Usuario no encontrado` (el mismo mensaje).
+- **Inicio** (`/api/inicio/comunidad`): `{ data: { reviews: 6, lists: 4, critics: 5 } }`, con las mismas reglas.
+- **Rendimiento:** una consulta a `user` por pedido para validar autores y una aggregation (`$lookup` de títulos por `_id` y `$facet` con el total). Sin índices nuevos.
+- **Pruebas:** `npm run probar:comunidad` (contra `peliculas-dev`, sin red; inserta y borra documentos marcados en colecciones existentes).
 
 ## 5. Better Auth (backend)
 

@@ -8,6 +8,7 @@ import {
   getTmdbTrending,
   getTrending,
 } from "../controllers/home.controller.js";
+import { getHomeSummary } from "../controllers/community.controller.js";
 import { authMiddleware } from "../middlewares/auth.middleware.js";
 import { validateQuery } from "../middlewares/validate.js";
 import {
@@ -24,5 +25,7 @@ router.get("/tmdb-tendencias", validateQuery(tmdbTrendingQuerySchema), getTmdbTr
 router.get("/recomendados", authMiddleware, validate, getRecommended);
 router.get("/tendencias", validate, getTrending);
 router.get("/populares", validate, getPopular);
+// Resumen de la Comunidad para el inicio (DF72): 6 reseñas, 4 listas y 5 críticos, público.
+router.get("/comunidad", getHomeSummary);
 
 export default router;
