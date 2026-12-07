@@ -17,6 +17,7 @@ interface SwipeState {
   saving: number; // cambios que todavía se están guardando
   asked: string; // "chip:pendientes" del último pedido de más tarjetas, para no repetirlo
   exclude: string[]; // ids que ese pedido mandó para que no vuelvan
+  personalized: Record<DeckType, boolean | null>; // meta.personalized del último lote de cada chip (null = no llegó)
 }
 
 const initialState: SwipeState = {
@@ -25,6 +26,7 @@ const initialState: SwipeState = {
   saving: 0,
   asked: "",
   exclude: [],
+  personalized: { all: null, movie: null, series: null },
 };
 
 const swipeSlice = createSlice({
@@ -32,7 +34,11 @@ const swipeSlice = createSlice({
   initialState,
   reducers: {
     // Un lote nuevo: lo que no estaba va al final.
-    batchReceived: (state, { payload }: PayloadAction<{ type: DeckType; cards: HomeCard[] }>) => {
+    batchReceived: (
+      state,
+      { payload }: PayloadAction<{ type: DeckType; cards: HomeCard[]; personalized: boolean }>,
+    ) => {
+      state.personalized[payload.type] = payload.personalized;
       const queue = state.queues[payload.type];
       const known = new Set(queue.map((card) => card.id));
       queue.push(...payload.cards.filter((card) => !known.has(card.id)));

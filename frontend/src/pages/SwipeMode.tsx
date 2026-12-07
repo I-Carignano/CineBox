@@ -11,7 +11,7 @@ import { Button } from "../components/ui/Button";
 import { buttonClasses } from "../components/ui/button-classes";
 import { EmptyState } from "../components/ui/EmptyState";
 import { ErrorState } from "../components/ui/ErrorState";
-import { LayersIcon } from "../components/ui/icons";
+import { LayersIcon, SparklesIcon } from "../components/ui/icons";
 import { Poster } from "../components/ui/Poster";
 import { Skeleton } from "../components/ui/Skeleton";
 import { WatchedModal } from "../components/WatchedModal";
@@ -174,6 +174,15 @@ export const SwipeMode = () => {
         <p className="text-sm text-muted">Marcá lo que ves y mejoran tus recomendaciones.</p>
       </div>
       <TypeFilter value={type} onChange={setType} />
+      {/* Cómo se armó el mazo (DF70, DF71). Sin nada hasta que llega el primer lote. */}
+      {deck.personalized !== null && (
+        <p className="flex items-center gap-1.5 text-center text-xs text-muted">
+          <SparklesIcon className="size-3.5 shrink-0 text-gold" />
+          {deck.personalized
+            ? "Elegido según tus gustos"
+            : "Títulos destacados de todas las épocas"}
+        </p>
+      )}
       {renderStage()}
       <p className="sr-only" aria-live="polite">
         {current ? `Ahora: ${current.title}` : ""}

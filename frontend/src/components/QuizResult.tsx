@@ -1,13 +1,14 @@
 // Resultado de ¿Qué veo hoy? (F10, DF55): el título principal, hasta 3 alternativas y "Dame otra", que vuelve a
 // pedir sin lo ya mostrado. Con sus estados de carga, error y "ya te mostramos todo".
 import { skipToken } from "@reduxjs/toolkit/query";
-import { useLocation, useSearchParams } from "react-router";
+import { Link, useLocation, useSearchParams } from "react-router";
 import { getErrorMessage } from "../lib/api";
 import { useSession } from "../lib/auth-client";
 import { readShown, relaxedNotice, type QuizAnswers } from "../lib/quiz";
 import { EXCLUDE_MAX } from "../lib/swipe";
 import { GENRE_LABELS } from "../lib/titles";
 import { useGetQuizPickQuery } from "../store/api";
+import type { Because } from "../types/home";
 import { QuizMainCard } from "./QuizMainCard";
 import { HomeTitleCard, TitleCardSkeleton } from "./TitleCard";
 import { Button } from "./ui/Button";
@@ -42,6 +43,35 @@ const QuizSkeleton = () => (
     </div>
   </div>
 );
+
+// "Porque te gustó El Padrino" (DF70): el título es un link al detalle. El texto viene armado del backend; se parte para
+// que solo el nombre sea link (si no terminara en el título, se muestra entero, sin link).
+const BecauseLine = ({ because, from }: { because: Because; from: string }) => {
+  const prefix = because.text.endsWith(because.title)
+    ? because.text.slice(0, -because.title.length).trimEnd()
+    : null;
+  return (
+    <p className="flex items-start justify-center gap-1.5 text-center text-sm text-muted">
+      <SparklesIcon className="mt-0.5 size-4 shrink-0 text-gold" />
+      <span className="min-w-0 wrap-anywhere">
+        {prefix === null ? (
+          because.text
+        ) : (
+          <>
+            {prefix}{" "}
+            <Link
+              to={`/titulos/${because.titleId}`}
+              state={{ from }}
+              className="text-gold underline-offset-2 hover:underline"
+            >
+              {because.title}
+            </Link>
+          </>
+        )}
+      </span>
+    </p>
+  );
+};
 
 interface QuizResultProps {
   answers: QuizAnswers;
@@ -109,6 +139,7 @@ export const QuizResult = ({ answers, from, onRestart }: QuizResultProps) => {
 
   const notice = relaxedNotice(currentData.meta.relaxed);
   const liked = currentData.meta.basedOn.genres;
+  const because = session ? currentData.meta.because : null;
   const another = () =>
     showFrom([...shown, main.id, ...alternatives.map((card) => card.id)].slice(-EXCLUDE_MAX));
 
@@ -125,11 +156,18 @@ export const QuizResult = ({ answers, from, onRestart }: QuizResultProps) => {
           {notice}
         </p>
       )}
-      {session && liked.length > 0 && (
-        <p className="text-center text-sm text-muted">
-          Porque te gusta:{" "}
-          <span className="text-gold">{liked.map((genre) => GENRE_LABELS[genre]).join(", ")}</span>
-        </p>
+      {because ? (
+        <BecauseLine because={because} from={from} />
+      ) : (
+        session &&
+        liked.length > 0 && (
+          <p className="text-center text-sm text-muted">
+            Porque te gusta:{" "}
+            <span className="text-gold">
+              {liked.map((genre) => GENRE_LABELS[genre]).join(", ")}
+            </span>
+          </p>
+        )
       )}
       {/* key: cada título arranca sin el error de imagen ni el modal del anterior. */}
       <QuizMainCard key={main.id} card={main} from={from} />
