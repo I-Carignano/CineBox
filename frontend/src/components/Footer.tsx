@@ -1,6 +1,6 @@
 // Pie de página de toda la app (Layout, login / registro y completar perfil): columna de marca, columnas CineBox,
-// Géneros y Ayuda y, abajo, el copyright y la atribución obligatoria de TMDB (logo oficial + texto en inglés, tal como
-// lo pide TMDB). Lo que todavía no existe va como texto "Próximamente", sin link.
+// Géneros y Ayuda (Privacidad, documentación de la API y repositorio) y, abajo, el copyright y la atribución
+// obligatoria de TMDB (logo oficial + texto en inglés, tal como lo pide TMDB).
 // Va con mt-auto dentro de un contenedor flex en columna, así queda pegado al fondo de la ventana cuando el
 // contenido es corto.
 import type { ReactNode } from "react";
@@ -34,13 +34,6 @@ const RouteItem = ({ to, children }: { to: string; children: string }) => (
     <Link to={to} className={linkClass}>
       {children}
     </Link>
-  </li>
-);
-
-const SoonItem = ({ label }: { label: string }) => (
-  <li className="flex flex-wrap items-center gap-x-1.5">
-    <span>{label}</span>
-    <span className="text-xs text-gold">(Próximamente)</span>
   </li>
 );
 
@@ -98,8 +91,6 @@ export const Footer = () => {
             </Column>
             <Column title="Ayuda">
               <RouteItem to="/privacidad">Privacidad</RouteItem>
-              <SoonItem label="Términos" />
-              <SoonItem label="Contacto" />
               {/* La sirve el backend (Swagger UI), no el router. */}
               <ExternalItem href="/api/docs">Documentación de la API</ExternalItem>
               <ExternalItem href={REPOSITORY_URL}>Repositorio en GitHub</ExternalItem>

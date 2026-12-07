@@ -35,6 +35,10 @@ export const Privacy = () => {
           ingresaste, para poder verlas y cerrarlas.
         </li>
         <li>
+          En tu navegador (no en nuestros servidores), el último email con el que ingresaste, para
+          dejarlo escrito al cambiar de cuenta. Nunca la contraseña.
+        </li>
+        <li>
           Las conversaciones con el asistente no se guardan: CineBox no conserva su historial.
         </li>
       </ul>

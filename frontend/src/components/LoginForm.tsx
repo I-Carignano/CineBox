@@ -8,6 +8,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Navigate, useLocation, useNavigate } from "react-router";
 import { authErrorMessage } from "../lib/auth-errors";
 import { signIn, useSession } from "../lib/auth-client";
+import { readLastEmail, saveLastEmail } from "../lib/last-email";
 import { loginSchema, type LoginFormValues } from "../schemas/auth.schema";
 import { FormField } from "./FormField";
 import { Button } from "./ui/Button";
@@ -36,7 +37,8 @@ export const LoginForm = ({ from }: { from: string }) => {
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: "", password: "" },
+    // El último email con el que se ingresó (DF69, "Cambiar cuenta"): solo el email, nunca la contraseña.
+    defaultValues: { email: readLastEmail(), password: "" },
   });
 
   const oauthError = new URLSearchParams(location.search).get("error");
@@ -55,6 +57,7 @@ export const LoginForm = ({ from }: { from: string }) => {
       });
       return;
     }
+    saveLastEmail(credentials.email);
     if ((location.state as { back?: boolean } | null)?.back) {
       setLeaving(true);
       navigate(-1);

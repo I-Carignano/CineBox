@@ -1,14 +1,20 @@
-// Avatar con menú desplegable del header: Perfil, Modo deslizar (DF52), ¿Qué veo hoy? (DF55), Admin (solo admin y
-// superadmin) y Cerrar sesión. Por debajo de 1024 px suma Descubrir y Comunidad, que ahí no entran ni en el header
-// ni en la barra inferior (DF34).
+// Avatar con menú desplegable del header de escritorio (DF69), cada ítem con ícono y en este orden: Mi perfil, Mis listas,
+// Administración (solo admin y superadmin: es el acceso al panel), Cambiar cuenta y Cerrar sesión. Comunidad, Modo
+// deslizar y ¿Qué veo hoy? no están acá: Comunidad y ¿Qué veo hoy? son links de la barra y Deslizar se abre desde el inicio.
 // Patrón "disclosure" (botón con aria-expanded + panel de links): se recorre con Tab y cierra con Escape
 // (devuelve el foco al avatar), con clic afuera y al elegir una opción.
 import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router";
-import { SECONDARY_NAV } from "../lib/nav";
 import { isAdminRole } from "../lib/roles";
 import { Avatar } from "./ui/Avatar";
-import { ChevronDownIcon } from "./ui/icons";
+import {
+  ChevronDownIcon,
+  ListIcon,
+  LogoutIcon,
+  ShieldIcon,
+  SwitchIcon,
+  UserIcon,
+} from "./ui/icons";
 
 interface UserMenuProps {
   user: {
@@ -19,12 +25,13 @@ interface UserMenuProps {
     username?: string | null;
   };
   onLogout: () => void;
+  onSwitchAccount: () => void;
 }
 
 const itemClass =
-  "block w-full rounded-lg px-3 py-2 text-left text-sm transition hover:bg-surface-2";
+  "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm transition hover:bg-surface-2";
 
-export const UserMenu = ({ user, onLogout }: UserMenuProps) => {
+export const UserMenu = ({ user, onLogout, onSwitchAccount }: UserMenuProps) => {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -82,30 +89,37 @@ export const UserMenu = ({ user, onLogout }: UserMenuProps) => {
           <ul className="pt-1">
             <li>
               <Link to="/perfil" onClick={close} className={itemClass}>
-                Perfil
+                <UserIcon className="size-4.5" />
+                Mi perfil
               </Link>
             </li>
-            {/* En todos los anchos: no entra en el header ni en la barra inferior. */}
             <li>
-              <Link to="/deslizar" onClick={close} className={itemClass}>
-                Modo deslizar
+              <Link to="/perfil?actividad=listas" onClick={close} className={itemClass}>
+                <ListIcon className="size-4.5" />
+                Mis listas
               </Link>
             </li>
-            {SECONDARY_NAV.map(({ to, label }) => (
-              // ¿Qué veo hoy? queda en todos los anchos, como Modo deslizar (DF55).
-              <li key={to} className={to === "/que-veo-hoy" ? undefined : "lg:hidden"}>
-                <Link to={to} onClick={close} className={itemClass}>
-                  {label}
-                </Link>
-              </li>
-            ))}
             {isAdminRole(user.role) && (
               <li>
                 <Link to="/admin" onClick={close} className={itemClass}>
-                  Admin
+                  <ShieldIcon className="size-4.5" />
+                  Administración
                 </Link>
               </li>
             )}
+            <li>
+              <button
+                type="button"
+                onClick={() => {
+                  close();
+                  onSwitchAccount();
+                }}
+                className={itemClass}
+              >
+                <SwitchIcon className="size-4.5" />
+                Cambiar cuenta
+              </button>
+            </li>
             <li>
               <button
                 type="button"
@@ -115,6 +129,7 @@ export const UserMenu = ({ user, onLogout }: UserMenuProps) => {
                 }}
                 className={`${itemClass} text-red-300`}
               >
+                <LogoutIcon className="size-4.5" />
                 Cerrar sesión
               </button>
             </li>

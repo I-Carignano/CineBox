@@ -47,7 +47,7 @@ Cualquier persona puede explorar el catálogo sin crear una cuenta. Quien se reg
 
 ## 2. Recorrido por la aplicación
 
-Las capturas corresponden a la aplicación en producción (pantallas públicas) y a la misma versión del código ejecutada en local con datos de prueba (pantallas con sesión). Las que requieren sesión usan los [usuarios de prueba](#6-usuarios-de-prueba-y-roles).
+Las capturas corresponden a la misma versión del código ejecutada en local con datos de prueba (las de ingreso y las de Swagger son de producción). Las que requieren sesión usan los [usuarios de prueba](#6-usuarios-de-prueba-y-roles).
 
 ### 2.1 Inicio (`/`)
 
@@ -145,7 +145,7 @@ Especificación Swagger 2.0 servida por el backend, con ejemplos de body y respu
 
 ### 2.13 Versión móvil
 
-La interfaz es *mobile first*: en pantallas chicas el menú pasa a una barra inferior.
+La interfaz es *mobile first*: en pantallas chicas el menú pasa a una barra inferior (Inicio, Catálogo, Qué veo hoy, Listas, Descubrir y Perfil) y arriba quedan Buscar, Asistente, Comunidad, Mis listas y, solo para admin, Administración.
 
 | Inicio | Catálogo | Detalle | Deslizar | Perfil | Ingreso |
 |---|---|---|---|---|---|
