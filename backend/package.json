@@ -17,7 +17,8 @@
     "link:tmdb": "tsx scripts/vincular-tmdb.ts",
     "resync:tmdb": "tsx scripts/resincronizar-tmdb.ts",
     "limpiar:dismissed": "tsx scripts/limpiar-dismissed.ts",
-    "seed:demo": "tsx scripts/seed-demo.ts"
+    "seed:demo": "tsx scripts/seed-demo.ts",
+    "probar:asistente": "tsx scripts/probar-asistente.ts"
   },
   "license": "ISC",
   "dependencies": {

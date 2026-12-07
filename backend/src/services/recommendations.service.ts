@@ -59,8 +59,11 @@ export async function recommendFor(
   type: TitleType | undefined,
   limit: number,
   maxAge?: number,
+  alsoExclude: string[] = [], // ya recomendados en la charla (DF68)
+  skip?: (title: TitleLean) => boolean, // los que el usuario nombró en la charla (DF68)
 ): Promise<Recommendations> {
-  const { seen, liked, weights, likedWeights } = await getTaste(userId);
+  const { seen: seenIds, liked, weights, likedWeights } = await getTaste(userId);
+  const seen = [...seenIds, ...alsoExclude];
   const genres = [...weights.entries()].sort((a, b) => b[1] - a[1]).map(([genre]) => genre);
   const basedOn = {
     titles: liked.slice(0, 5).map((title) => title.title),
@@ -73,6 +76,7 @@ export async function recommendFor(
     type,
     maxAge,
     excludeIds: seen,
+    skip,
     limit,
   });
   if (similar.length > 0) {
@@ -84,6 +88,17 @@ export async function recommendFor(
   }
 
   // Sin semillas (o sin nada parecido): los mejor puntuados que no vio.
-  const top = await findTopTitles({ excludeIds: seen, type, maxAge, limit });
-  return { basedOn, titles: top, reasons: new Map() };
+  // Con el filtro de recomendables (DF68): estrenados y con votos. Se piden de más porque `skip` puede descartar.
+  const top = await findTopTitles({
+    excludeIds: seen,
+    type,
+    maxAge,
+    recommendable: true,
+    limit: skip ? limit + 10 : limit,
+  });
+  return {
+    basedOn,
+    titles: top.filter((title) => !skip?.(title)).slice(0, limit),
+    reasons: new Map(),
+  };
 }

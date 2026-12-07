@@ -4,6 +4,7 @@ import type { TitleType } from "../lib/titles";
 export interface ChatMessage {
   role: "user" | "assistant";
   content: string;
+  titleIds?: string[]; // solo en respuestas del asistente: ids de las tarjetas que mostró (DF68), para no repetirlas
 }
 
 // Un título que nombra la respuesta: alcanza para su tarjeta y su link al detalle.

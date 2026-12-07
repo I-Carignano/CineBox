@@ -1,9 +1,11 @@
 // Mapper TMDB → Title: funciones puras (sin HTTP ni base) que pasan las respuestas de TMDB a nuestros campos.
 // Recorta los textos a los máximos del modelo, así un dato largo de TMDB no hace fallar la validación de Mongoose.
+import { foldName } from "../lib/names.js";
 import { ITitle } from "../models/Title.js";
 import { TitleGenre, TitleType } from "../schemas/title.schema.js";
 import {
   TmdbAggregateCastMember,
+  TmdbAlternativeTitles,
   TmdbKeywords,
   TmdbRecommendations,
   TmdbCredits,
@@ -198,6 +200,28 @@ function keywords(data: TmdbKeywords | undefined): string[] {
   ).slice(0, 15);
 }
 
+// Otros nombres del título (DF68): los alternativos de TMDB de estos países, en este orden de preferencia (los de
+// Estados Unidos y Gran Bretaña suelen ser los nombres con los que la gente lo busca), sin repetir el título ni el
+// original (sin tildes, mayúsculas ni artículo). Hasta 10.
+const ALTERNATIVE_COUNTRIES = ["US", "GB", "AR", "MX", "ES"];
+function alternativeTitles(
+  data: TmdbAlternativeTitles | undefined,
+  ...own: (string | undefined)[]
+): string[] {
+  const items = data?.titles ?? data?.results ?? [];
+  const seen = new Set(own.flatMap((name) => (name ? [foldName(name)] : [])));
+  const names: string[] = [];
+  for (const country of ALTERNATIVE_COUNTRIES) {
+    for (const item of items) {
+      const name = item.iso_3166_1 === country ? text(item.title, 200) : undefined;
+      if (!name || seen.has(foldName(name))) continue;
+      seen.add(foldName(name));
+      names.push(name);
+    }
+  }
+  return names.slice(0, 10);
+}
+
 // Ids de TMDB de las recomendadas (siempre del mismo tipo que el título). Hasta 10.
 function similarIds(data: TmdbRecommendations | undefined): number[] {
   return unique(
@@ -316,12 +340,14 @@ function requiredTitle(...candidates: (string | undefined)[]): string {
 
 // overviewFallback: la sinopsis en el idioma de respaldo (en-US), si en TMDB_LANGUAGE vino vacía.
 export function mapMovie(movie: TmdbMovieDetails, overviewFallback?: string | null): TmdbTitleData {
+  const title = requiredTitle(movie.title, movie.original_title);
+  const originalTitle = text(movie.original_title, 200);
   return {
     type: "movie",
     source: "tmdb",
     tmdbId: movie.id,
-    title: requiredTitle(movie.title, movie.original_title),
-    originalTitle: text(movie.original_title, 200),
+    title,
+    originalTitle,
     overview: text(movie.overview, 5000) ?? text(overviewFallback, 5000),
     releaseDate: date(movie.release_date),
     runtimeMinutes: minutes(movie.runtime),
@@ -341,6 +367,7 @@ export function mapMovie(movie: TmdbMovieDetails, overviewFallback?: string | nu
     ...movieCertification(movie),
     keywords: keywords(movie.keywords),
     similarTmdbIds: similarIds(movie.recommendations),
+    alternativeTitles: alternativeTitles(movie.alternative_titles, title, originalTitle),
     seasons: [],
     providersAR: providersAR(movie["watch/providers"]),
     originalLanguage: language(movie.original_language),
@@ -358,12 +385,14 @@ export function mapSeries(
   series: TmdbSeriesDetails,
   overviewFallback?: string | null,
 ): TmdbTitleData {
+  const title = requiredTitle(series.name, series.original_name);
+  const originalTitle = text(series.original_name, 200);
   return {
     type: "series",
     source: "tmdb",
     tmdbId: series.id,
-    title: requiredTitle(series.name, series.original_name),
-    originalTitle: text(series.original_name, 200),
+    title,
+    originalTitle,
     overview: text(series.overview, 5000) ?? text(overviewFallback, 5000),
     releaseDate: date(series.first_air_date),
     // Duración media del episodio (ver seriesRuntime).
@@ -385,6 +414,7 @@ export function mapSeries(
     ...seriesCertification(series),
     keywords: keywords(series.keywords),
     similarTmdbIds: similarIds(series.recommendations),
+    alternativeTitles: alternativeTitles(series.alternative_titles, title, originalTitle),
     // Sin la temporada 0 ("Especiales").
     seasons: (series.seasons ?? [])
       .filter((season) => season.season_number > 0)

@@ -10,8 +10,8 @@ _Actualizado: 07/12/2026 (estado de entrega)_
 |---|---|
 | Obligatorios de la consigna (§4.1 a §4.5) | ✅ Cumplidos en código, uno por uno en [`CHECKLIST_FINAL.md`](CHECKLIST_FINAL.md) |
 | Opcionales | ✅ Los 6: Google, paginación, panel de sesiones y permisos, agente LLM, Swagger 2.0 e imágenes en R2 |
-| PRs | ✅ 57 mergeados (#1 a #57), todos con descripción y verificación; `main` protegida |
-| README | ✅ Rehecho para la entrega (docs/readme-final): recorrido con capturas, modelos, ejecución local, usuarios de prueba, endpoints, opcionales y decisiones |
+| PRs | ✅ 58 mergeados (#1 a #58), todos con descripción y verificación; `main` protegida |
+| README | ✅ Rehecho para la entrega (#58): recorrido con capturas, modelos, ejecución local, usuarios de prueba, endpoints, opcionales y decisiones |
 | Producción | ✅ Frontend y API arriba; 2.540 títulos, 7 listas públicas y 13 reseñas (datos de demostración con `seed:demo`) |
 | Secretos | ✅ Historial sin secretos (`git log --all -- "*.env"` vacío) |
 | Fases opcionales sin hacer | F11 (perfil social) y F12 (comunidad): "Comunidad" muestra "Próximamente" |
@@ -47,7 +47,8 @@ _Actualizado: 07/12/2026 (estado de entrega)_
 | Asistente con edad, palabras clave y parecidos (DF63) | ✅ **Backend mergeado (#55)**: `Title` con `certification`, `minAge`, `keywords`, `similarTmdbIds` y `tmdbVotes`; herramienta `titulos_parecidos` con puntaje determinista y `motivos`; `edadMaxima` y `palabraClave` en `buscar_titulos`; `recomendar` con el mismo puntaje. **En producción hay que correr `npm run resync:tmdb`** (completa los campos nuevos; ~5 minutos para los ~2.500 títulos): sin eso, la edad y los parecidos no funcionan con los títulos viejos. Medido en `peliculas-dev` (175 títulos): clasificación 155, edad 153, palabras clave 166, recomendadas 175, votos 170. **DF64 (mismo PR; en Render hay que agregar `GROQ_FALLBACK_MODEL=openai/gpt-oss-120b`):** el segundo mensaje del chat ya no se corta por el límite de tokens de Groq (historial recortado, resultados más chicos, reintento con `retry-after`, mensajes claros y logs) y el asistente conversa de cine en general. **Ojo con los cupos de Groq** (8.000 tokens por minuto y 200.000 por día con `gpt-oss-20b`, ~40 mensajes por día): no gastarlos en pruebas antes de la defensa |
 | Limpieza de cierre (DF65) | ✅ Mergeado (#56): se saca `/api/peliculas`, textos sin "TMDB" en la interfaz, edad del asistente con "+", login que vuelve bien, `/privacidad` completa, code-splitting y Prettier (commit aparte). Sin funciones nuevas |
 | Cierre: Swagger de autenticación y datos demo (DF66) | ✅ Mergeado (#57): `change-password` y login social detallados en Swagger (55 rutas propias = 55 operaciones) y `npm run seed:demo` (6 listas públicas y 15 reseñas, con `--dry-run`). Ya aplicado en producción (7 listas públicas y 13 reseñas visibles) |
-| README final, checklist y capturas (DF67) | ⏳ Rama `docs/readme-final` a la espera de commit y merge: README rehecho con capturas, `docs/CHECKLIST_FINAL.md`, `docs/ENDPOINTS.md` y este estado de entrega. Solo documentación |
+| README final, checklist y capturas (DF67) | ✅ Mergeado (#58): README rehecho con capturas, `docs/CHECKLIST_FINAL.md`, `docs/ENDPOINTS.md` y este estado de entrega. Solo documentación |
+| El asistente conversa y no repite (DF68) | ⏳ Rama `fix/asistente-conversacion` a la espera de commit y merge: reintento si contesta vacío o con la lista primero, prompt con frase de entrada y cierre, `titulos_parecidos` con todo lo nombrado, nombres alternativos de TMDB (`alternativeTitles`, en el asistente y en la búsqueda pública), ninguna herramienta que recomienda (incluida `buscar_titulos`) devuelve lo ya mostrado, lo nombrado, lo no estrenado ni lo de menos de 300 votos, con red de seguridad en el código, y el texto sale sin asteriscos. Probado con Groq mockeado (`npm run probar:asistente`). **Después del merge: `npm run resync:tmdb` en producción (~5 min)** |
 | F11–F12 | ⏳ Opcionales sin hacer (perfil social y comunidad) |
 | F13 · Cierre y defensa | ⏳ Entrega 08/12; defensa (mesa) 15/12 |
 
@@ -123,7 +124,7 @@ Agente de la clase (clase 14, la 15 todavía no salió): `langchain ^1.6.3`, `@l
 
 ## Próximo paso
 
-1. **08/12 · entrega:** mergear el PR de `docs/readme-final`, repasar los pendientes de "Estado de entrega" (arriba) y enviar el correo con el link al repo, la URL del frontend, los usuarios de prueba y los opcionales.
+1. **08/12 · entrega:** mergear el PR de `fix/asistente-conversacion` (DF68), correr `resync:tmdb` en producción, probar el asistente con 2 mensajes, repasar los pendientes de "Estado de entrega" (arriba) y enviar el correo con el link al repo, la URL del frontend, los usuarios de prueba y los opcionales.
 2. **Antes de la defensa (15/12):** preparar el recorrido del flujo de datos de cada modelo (formulario → estado → ruta → middleware → controlador → base) con el apoyo del README (sección 4), `SPEC.md` y `DECISIONES.md`.
 3. **Después de la corrección:** cambiar las contraseñas de los usuarios de prueba en producción.
 4. **Si hay tiempo (opcional):** F11 y F12, y revisar si `ipAddress` de las sesiones llega o queda vacía detrás de Render.

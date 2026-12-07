@@ -293,7 +293,7 @@ const titlesPaths = {
         page: "Página, desde 1. Ej.: `1`",
         limit: "Resultados por página, de 1 a 60 (por defecto 24). Ej.: `24`",
         search:
-          "Busca en el título y en el título original, sin distinguir mayúsculas ni tildes (DF61). Ej.: `padrino`, `prisoners` o `nino`",
+          "Busca en el título, en el título original y en los títulos alternativos, sin distinguir mayúsculas ni tildes (DF61, DF68). Ej.: `padrino`, `prisoners`, `seven` o `nino`",
         type: "Solo películas (`movie`) o solo series (`series`)",
         genre:
           "Uno o varios géneros separados por coma; alcanza con que el título tenga uno. Ej.: `accion,comedia`",
@@ -1032,7 +1032,7 @@ const agentPaths = {
       description:
         "F8, DF43. El modelo (Groq) responde usando **herramientas** de solo lectura sobre nuestra base: `buscar_titulos` (con edad máxima y palabra clave), `detalle_titulo`, `mis_calificaciones`, `mis_listas`, `recomendar` y `titulos_parecidos` (DF63: a partir de títulos que nombra el usuario, con los motivos de cada uno) (hasta 5 vueltas por pedido). " +
         "Las herramientas personales usan **siempre el usuario de la sesión**. " +
-        "La conversación **no se guarda**: el front manda el historial (hasta 20 mensajes de 2000 caracteres; el último, del usuario) y el backend se queda con los últimos 6 (DF64). Sin streaming. " +
+        "La conversación **no se guarda**: el front manda el historial (hasta 20 mensajes de 2000 caracteres; el último, del usuario) y el backend se queda con los últimos 6 (DF64). Las respuestas del asistente pueden traer `titleIds` (los ids de las tarjetas que mostró) para que no se repitan recomendaciones (DF68). Sin streaming. " +
         "Si Groq limita los tokens por minuto (429), espera el `retry-after` si es corto y reintenta una vez; si sigue limitando responde 503 con `Retry-After`. " +
         "Límite: **20 mensajes por minuto por usuario**.",
       auth: "required",

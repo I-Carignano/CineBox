@@ -141,6 +141,8 @@ export interface FindSimilarOptions {
   maxAge?: number;
   // Ids que no se ofrecen (ya vistos). Las semillas nunca se ofrecen.
   excludeIds?: string[];
+  // Candidatos que se descartan por otra razón (DF68: los que el usuario nombró en la charla).
+  skip?: (title: TitleLean) => boolean;
   limit: number;
 }
 
@@ -151,6 +153,7 @@ export async function findSimilar({
   type,
   maxAge,
   excludeIds = [],
+  skip,
   limit,
 }: FindSimilarOptions): Promise<ScoredTitle[]> {
   if (seeds.length === 0) return [];
@@ -167,7 +170,7 @@ export async function findSimilar({
   ]);
   return candidates
     .map((title) => ({ title, ...scoreCandidate(title, seeds, stats) }))
-    .filter(({ eligible, score }) => eligible && score >= MIN_SCORE)
+    .filter(({ title, eligible, score }) => eligible && score >= MIN_SCORE && !skip?.(title))
     .map(({ title, score, reasons }) => ({ title, score, reasons }))
     .sort(byScore)
     .slice(0, limit);
