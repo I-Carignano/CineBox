@@ -35,7 +35,8 @@ export function isoToDate(iso: string): Date | null {
   if (!ISO_DATE.test(iso)) return null;
   const [year, month, day] = iso.split("-").map(Number);
   const date = new Date(year, month - 1, day);
-  const real = date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
+  const real =
+    date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
   return real ? date : null;
 }
 
@@ -56,4 +57,5 @@ export function textToIso(text: string): string | null {
 
 // Del valor del formulario al texto del input: un ISO se muestra "dd/mm/aaaa"; lo demás (vacío o lo que se
 // está escribiendo) queda como está.
-export const valueToText = (value: string): string => (isoToDate(value) ? formatDateShort(value) : value);
+export const valueToText = (value: string): string =>
+  isoToDate(value) ? formatDateShort(value) : value;

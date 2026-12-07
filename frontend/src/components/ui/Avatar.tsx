@@ -47,7 +47,10 @@ export const Avatar = ({ name, email, image, size = "md", className = "" }: Avat
   }
 
   return (
-    <span aria-hidden="true" className={`${base} bg-gold-soft font-display font-semibold text-gold`}>
+    <span
+      aria-hidden="true"
+      className={`${base} bg-gold-soft font-display font-semibold text-gold`}
+    >
       {initialOf(name, email)}
     </span>
   );

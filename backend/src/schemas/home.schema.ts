@@ -13,7 +13,9 @@ const limitUpTo = (max: number) =>
     .min(1, "limit tiene que ser al menos 1")
     .max(max, `limit admite hasta ${max}`);
 
-export const typeOrAll = z.enum(["all", ...TITLE_TYPES], { error: 'type tiene que ser "all", "movie" o "series"' }).default("all");
+export const typeOrAll = z
+  .enum(["all", ...TITLE_TYPES], { error: 'type tiene que ser "all", "movie" o "series"' })
+  .default("all");
 
 // z.object (no strict), como el listado de títulos: un parámetro desconocido se ignora.
 export const homeSectionQuerySchema = z.object({

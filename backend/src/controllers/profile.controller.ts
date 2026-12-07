@@ -13,7 +13,10 @@ import { deleteAvatarObject, ownAvatarKey, uploadAvatar } from "../services/avat
 import { getProfileCounts, levelFor } from "../services/profile.service.js";
 
 // POST /api/perfil/contrasena: authMiddleware ya garantiza la sesión y validateBody el formato.
-export async function setPassword(req: Request<{}, {}, SetPasswordInput>, res: Response): Promise<void> {
+export async function setPassword(
+  req: Request<{}, {}, SetPasswordInput>,
+  res: Response,
+): Promise<void> {
   // Better Auth identifica al usuario por la cookie de sesión, así que se le pasan los mismos headers.
   const headers = fromNodeHeaders(req.headers);
 
@@ -148,7 +151,7 @@ export async function getMySummary(req: Request, res: Response): Promise<void> {
   }
   const createdAt = user.createdAt;
   res.json({
-    memberSince: createdAt instanceof Date ? createdAt.toISOString() : createdAt ?? null,
+    memberSince: createdAt instanceof Date ? createdAt.toISOString() : (createdAt ?? null),
     counts,
     level: levelFor(counts.watched),
   });

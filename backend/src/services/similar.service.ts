@@ -16,7 +16,12 @@
 //   - géneros en común ...................................................... 0,5 cada uno
 // Desempate: el puntaje de TMDB y, por último, el id.
 import { TitleGenre, TitleType } from "../schemas/title.schema.js";
-import { findSimilarityCandidates, getKeywordStats, KeywordStats, TitleLean } from "./titles.service.js";
+import {
+  findSimilarityCandidates,
+  getKeywordStats,
+  KeywordStats,
+  TitleLean,
+} from "./titles.service.js";
 
 export const SIMILAR_WEIGHT = 10;
 export const DIRECTOR_WEIGHT = 3;
@@ -32,8 +37,10 @@ export const LONGER_RATIO = 1.3;
 const MAX_KEYWORDS_PER_SEED = 5;
 const CANDIDATES = 500;
 
-export const isClearlyShorter = (length: number, reference: number): boolean => length <= reference * SHORTER_RATIO;
-export const isClearlyLonger = (length: number, reference: number): boolean => length >= reference * LONGER_RATIO;
+export const isClearlyShorter = (length: number, reference: number): boolean =>
+  length <= reference * SHORTER_RATIO;
+export const isClearlyLonger = (length: number, reference: number): boolean =>
+  length >= reference * LONGER_RATIO;
 
 // Cuánto pesa una palabra clave compartida: KEYWORD_WEIGHT si no hay estadísticas; con ellas, según su rareza (0 si la
 // tienen todos los títulos, casi KEYWORD_WEIGHT si la tienen 2).
@@ -54,7 +61,8 @@ export interface ScoredTitle {
   reasons: string[]; // en castellano, con datos reales
 }
 
-const names = (items: string[]): string => (items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} y ${items.at(-1)}`);
+const names = (items: string[]): string =>
+  items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} y ${items.at(-1)}`;
 const genreLabel = (genre: TitleGenre) => genre.replaceAll("_", " ");
 const unique = <T>(items: T[]): T[] => [...new Set(items)];
 const round1 = (value: number) => Math.round(value * 10) / 10;
@@ -64,7 +72,7 @@ const round1 = (value: number) => Math.round(value * 10) / 10;
 export function scoreCandidate(
   candidate: TitleLean,
   seeds: Seed[],
-  stats?: KeywordStats
+  stats?: KeywordStats,
 ): { score: number; reasons: string[]; eligible: boolean } {
   let score = 0;
   let eligible = false;
@@ -76,7 +84,11 @@ export function scoreCandidate(
 
   for (const { title: seed, weight = 1 } of seeds) {
     // Los ids de TMDB de películas y de series se pisan entre sí: solo cuenta si son del mismo tipo.
-    if (candidate.tmdbId !== null && seed.type === candidate.type && seed.similarTmdbIds?.includes(candidate.tmdbId)) {
+    if (
+      candidate.tmdbId !== null &&
+      seed.type === candidate.type &&
+      seed.similarTmdbIds?.includes(candidate.tmdbId)
+    ) {
       score += SIMILAR_WEIGHT * weight;
       similarTo.push(seed.title);
       eligible = true;
@@ -88,10 +100,15 @@ export function scoreCandidate(
       sharedDirectors.push(...directors);
     }
     const seedKeywords = new Set((seed.keywords ?? []).map((keyword) => keyword.toLowerCase()));
-    const keywords = (candidate.keywords ?? []).filter((keyword) => seedKeywords.has(keyword.toLowerCase()));
+    const keywords = (candidate.keywords ?? []).filter((keyword) =>
+      seedKeywords.has(keyword.toLowerCase()),
+    );
     // Las más raras primero: son las que valen y las que se muestran.
-    const rare = keywords.map((keyword) => ({ keyword, weight: keywordWeight(keyword, stats) })).sort((a, b) => b.weight - a.weight);
-    score += rare.slice(0, MAX_KEYWORDS_PER_SEED).reduce((total, item) => total + item.weight, 0) * weight;
+    const rare = keywords
+      .map((keyword) => ({ keyword, weight: keywordWeight(keyword, stats) }))
+      .sort((a, b) => b.weight - a.weight);
+    score +=
+      rare.slice(0, MAX_KEYWORDS_PER_SEED).reduce((total, item) => total + item.weight, 0) * weight;
     sharedKeywords.push(...rare.map((item) => item.keyword));
     const genres = candidate.genres.filter((genre) => seed.genres.includes(genre));
     score += GENRE_WEIGHT * genres.length * weight;
@@ -101,15 +118,22 @@ export function scoreCandidate(
 
   const reasons: string[] = [];
   if (similarTo.length > 0) reasons.push(`aparece como parecida a ${names(unique(similarTo))}`);
-  if (sharedDirectors.length > 0) reasons.push(`mismo director (${names(unique(sharedDirectors))}) que ${names(unique(directorOf))}`);
-  if (sharedKeywords.length > 0) reasons.push(`comparte palabras clave: ${unique(sharedKeywords).slice(0, 4).join(", ")}`);
-  if (sharedGenres.length > 0) reasons.push(`géneros en común: ${unique(sharedGenres).map(genreLabel).join(", ")}`);
+  if (sharedDirectors.length > 0)
+    reasons.push(
+      `mismo director (${names(unique(sharedDirectors))}) que ${names(unique(directorOf))}`,
+    );
+  if (sharedKeywords.length > 0)
+    reasons.push(`comparte palabras clave: ${unique(sharedKeywords).slice(0, 4).join(", ")}`);
+  if (sharedGenres.length > 0)
+    reasons.push(`géneros en común: ${unique(sharedGenres).map(genreLabel).join(", ")}`);
   return { score: round1(score), reasons, eligible };
 }
 
 // Orden final: más puntaje primero, a igualdad el de mejor puntaje de TMDB y, por último, el id (siempre el mismo orden).
 export const byScore = (a: ScoredTitle, b: ScoredTitle): number =>
-  b.score - a.score || (b.title.tmdbRating ?? 0) - (a.title.tmdbRating ?? 0) || String(a.title._id).localeCompare(String(b.title._id));
+  b.score - a.score ||
+  (b.title.tmdbRating ?? 0) - (a.title.tmdbRating ?? 0) ||
+  String(a.title._id).localeCompare(String(b.title._id));
 
 export interface FindSimilarOptions {
   seeds: Seed[];
@@ -122,7 +146,13 @@ export interface FindSimilarOptions {
 
 // Los candidatos que se parecen a las semillas, puntuados: solo los que cumplen la condición para entrar y llegan a
 // MIN_SCORE. Puede devolver menos de `limit` (o ninguno): no se rellena.
-export async function findSimilar({ seeds, type, maxAge, excludeIds = [], limit }: FindSimilarOptions): Promise<ScoredTitle[]> {
+export async function findSimilar({
+  seeds,
+  type,
+  maxAge,
+  excludeIds = [],
+  limit,
+}: FindSimilarOptions): Promise<ScoredTitle[]> {
   if (seeds.length === 0) return [];
   const [candidates, stats] = await Promise.all([
     findSimilarityCandidates({

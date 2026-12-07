@@ -44,7 +44,9 @@ export const SortSelect = ({
   <SelectField
     label="Ordenar por"
     value={value}
-    onChange={(event) => onChange(DISCOVER_SORTS.find((sort) => sort === event.target.value) ?? "popular")}
+    onChange={(event) =>
+      onChange(DISCOVER_SORTS.find((sort) => sort === event.target.value) ?? "popular")
+    }
   >
     {DISCOVER_SORTS.map((sort) => (
       <option key={sort} value={sort}>
@@ -106,7 +108,11 @@ export const DiscoverFilters = ({
       <Group title="Géneros">
         <div className="flex flex-wrap gap-2">
           {genres.map((genre) => (
-            <Chip key={genre} active={filters.genre.includes(genre)} onClick={() => toggleGenre(genre)}>
+            <Chip
+              key={genre}
+              active={filters.genre.includes(genre)}
+              onClick={() => toggleGenre(genre)}
+            >
               {GENRE_LABELS[genre]}
             </Chip>
           ))}
@@ -131,7 +137,14 @@ export const DiscoverFilters = ({
                   }`}
                 >
                   {logoUrl ? (
-                    <img src={logoUrl} alt="" width={24} height={24} loading="lazy" className="size-6 rounded-full" />
+                    <img
+                      src={logoUrl}
+                      alt=""
+                      width={24}
+                      height={24}
+                      loading="lazy"
+                      className="size-6 rounded-full"
+                    />
                   ) : (
                     <span aria-hidden="true" className="size-6 rounded-full bg-surface" />
                   )}
@@ -147,7 +160,9 @@ export const DiscoverFilters = ({
         <SelectField
           label="Año desde"
           value={filters.yearFrom ?? ""}
-          onChange={(event) => onChange({ yearFrom: event.target.value ? Number(event.target.value) : undefined })}
+          onChange={(event) =>
+            onChange({ yearFrom: event.target.value ? Number(event.target.value) : undefined })
+          }
         >
           <option value="">Cualquiera</option>
           {withYear(
@@ -162,7 +177,9 @@ export const DiscoverFilters = ({
         <SelectField
           label="Año hasta"
           value={filters.yearTo ?? ""}
-          onChange={(event) => onChange({ yearTo: event.target.value ? Number(event.target.value) : undefined })}
+          onChange={(event) =>
+            onChange({ yearTo: event.target.value ? Number(event.target.value) : undefined })
+          }
         >
           <option value="">Cualquiera</option>
           {withYear(

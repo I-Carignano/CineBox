@@ -15,7 +15,12 @@ export const formatDate = (iso: string): string =>
 // Numérica y siempre con ceros: "31/03/1999". Es lo que muestra y acepta el DateInput. Acepta "1999-03-31" o un ISO
 // completo.
 export const formatDateShort = (iso: string): string =>
-  new Date(iso).toLocaleDateString(LOCALE, { timeZone: "UTC", day: "2-digit", month: "2-digit", year: "numeric" });
+  new Date(iso).toLocaleDateString(LOCALE, {
+    timeZone: "UTC",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
 
 // "noviembre de 2026": desde cuándo es miembro. Es un momento real (no una fecha de calendario): va en la hora local.
 export const formatMonthYear = (iso: string): string =>

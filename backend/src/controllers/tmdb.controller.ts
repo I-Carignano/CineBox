@@ -40,8 +40,14 @@ export async function getOrImportTmdbTitle(req: Request, res: Response): Promise
 }
 
 // POST /api/tmdb/importar { movies, series } (admin y superadmin): el mismo import del script, acotado.
-export async function importFromTmdb(req: Request<{}, {}, ImportTmdbInput>, res: Response): Promise<void> {
-  const summary = await tmdbService.importPopular({ movies: req.body.movies ?? 0, series: req.body.series ?? 0 });
+export async function importFromTmdb(
+  req: Request<{}, {}, ImportTmdbInput>,
+  res: Response,
+): Promise<void> {
+  const summary = await tmdbService.importPopular({
+    movies: req.body.movies ?? 0,
+    series: req.body.series ?? 0,
+  });
   console.log(`[tmdb] import pedido por ${req.user!.id}: ${JSON.stringify(summary)}`);
   res.status(200).json(summary);
 }

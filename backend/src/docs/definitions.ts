@@ -16,16 +16,24 @@ const str = (description?: string, extra: SwaggerSchema = {}): SwaggerSchema => 
   ...(description ? { description } : {}),
   ...extra,
 });
-const nullableStr = (description?: string): SwaggerSchema => str(description, { "x-nullable": true });
-const int = (description?: string): SwaggerSchema => ({ type: "integer", ...(description ? { description } : {}) });
-const bool = (description?: string): SwaggerSchema => ({ type: "boolean", ...(description ? { description } : {}) });
+const nullableStr = (description?: string): SwaggerSchema =>
+  str(description, { "x-nullable": true });
+const int = (description?: string): SwaggerSchema => ({
+  type: "integer",
+  ...(description ? { description } : {}),
+});
+const bool = (description?: string): SwaggerSchema => ({
+  type: "boolean",
+  ...(description ? { description } : {}),
+});
 const dateTime = (description?: string, nullable = false): SwaggerSchema => ({
   type: "string",
   format: "date-time",
   ...(description ? { description } : {}),
   ...(nullable ? { "x-nullable": true } : {}),
 });
-const objectId = (description = "Id de Mongo"): SwaggerSchema => str(description, { example: "665f1c2ab1d4e8a9f0c12345" });
+const objectId = (description = "Id de Mongo"): SwaggerSchema =>
+  str(description, { example: "665f1c2ab1d4e8a9f0c12345" });
 
 // Lo que el cliente manda (body de Zod) pasado a respuesta: sin "required" ni "additionalProperties", y las fechas
 // AAAA-MM-DD vuelven como fecha ISO completa (Mongo las guarda como Date).
@@ -38,7 +46,10 @@ function fromBody(body: SwaggerSchema, omit: string[] = []): Record<string, Swag
   return properties;
 }
 
-const object = (properties: Record<string, SwaggerSchema>, description?: string): SwaggerSchema => ({
+const object = (
+  properties: Record<string, SwaggerSchema>,
+  description?: string,
+): SwaggerSchema => ({
   type: "object",
   ...(description ? { description } : {}),
   properties,
@@ -60,12 +71,13 @@ export const definitions: Record<string, SwaggerSchema> = {
         message: str("Mensaje en español para mostrar"),
         details: {
           type: "object",
-          description: "Solo en los 400 de Zod: errores por campo (los que no son de un campo van en `_general`)",
+          description:
+            "Solo en los 400 de Zod: errores por campo (los que no son de un campo van en `_general`)",
           additionalProperties: { type: "array", items: { type: "string" } },
         },
       }),
     },
-    "Formato único de error de la API (SPEC §4.3)"
+    "Formato único de error de la API (SPEC §4.3)",
   ),
 
   PaginationMeta: object({
@@ -78,11 +90,13 @@ export const definitions: Record<string, SwaggerSchema> = {
   PublicUser: object(
     {
       id: str("Id del usuario de Better Auth"),
-      name: nullableStr("null si el usuario se eliminó (el front muestra \"Usuario eliminado\", DF36)"),
+      name: nullableStr(
+        'null si el usuario se eliminó (el front muestra "Usuario eliminado", DF36)',
+      ),
       username: nullableStr("null si se eliminó o es una cuenta social sin username"),
       image: nullableStr("URL de la foto, si tiene"),
     },
-    "Datos públicos del autor o dueño. Nunca el email ni el rol"
+    "Datos públicos del autor o dueño. Nunca el email ni el rol",
   ),
 
   Title: object({
@@ -90,17 +104,26 @@ export const definitions: Record<string, SwaggerSchema> = {
     ...fromBody(zodToSwagger(createTitleSchema)),
     tmdbId: { type: "integer", "x-nullable": true, description: "null en las altas manuales" },
     createdBy: nullableStr("Id del admin que lo cargó; null si lo trajo el sistema desde TMDB"),
-    popularity: { type: "number", description: "Popularidad de TMDB (solo lectura; los manuales no la tienen)" },
-    tmdbVotes: { type: "integer", description: "Votos detrás de `tmdbRating` (solo lectura; DF63)", example: 36500 },
+    popularity: {
+      type: "number",
+      description: "Popularidad de TMDB (solo lectura; los manuales no la tienen)",
+    },
+    tmdbVotes: {
+      type: "integer",
+      description: "Votos detrás de `tmdbRating` (solo lectura; DF63)",
+      example: 36500,
+    },
     certification: {
       type: "string",
-      description: 'Clasificación por edad tal como la da TMDB, de Argentina o, si no hay, de Estados Unidos (solo lectura; DF63). Ej.: "+13", "PG-13", "TV-14"',
+      description:
+        'Clasificación por edad tal como la da TMDB, de Argentina o, si no hay, de Estados Unidos (solo lectura; DF63). Ej.: "+13", "PG-13", "TV-14"',
       example: "PG-13",
     },
     minAge: {
       type: "integer",
       "x-nullable": true,
-      description: "Edad mínima normalizada de `certification` (solo lectura; DF63): 0 (ATP, G, TV-Y), 7, 10 (PG), 13, 14, 16, 17 (R, TV-MA) o 18. null = sin clasificación",
+      description:
+        "Edad mínima normalizada de `certification` (solo lectura; DF63): 0 (ATP, G, TV-Y), 7, 10 (PG), 13, 14, 16, 17 (R, TV-MA) o 18. null = sin clasificación",
       example: 13,
     },
     keywords: {
@@ -112,7 +135,8 @@ export const definitions: Record<string, SwaggerSchema> = {
     similarTmdbIds: {
       type: "array",
       items: { type: "integer" },
-      description: "Ids de TMDB de los títulos parecidos (del mismo tipo), hasta 10 (solo lectura; DF63). Los completa `npm run resync:tmdb`",
+      description:
+        "Ids de TMDB de los títulos parecidos (del mismo tipo), hasta 10 (solo lectura; DF63). Los completa `npm run resync:tmdb`",
       example: [157336, 27205],
     },
     ...softDelete,
@@ -123,23 +147,33 @@ export const definitions: Record<string, SwaggerSchema> = {
       {
         movie: {
           type: "array",
-          items: object({ genre: str("Valor para `genre`", { enum: [...TITLE_GENRES] }), count: int("Títulos activos con ese género") }),
+          items: object({
+            genre: str("Valor para `genre`", { enum: [...TITLE_GENRES] }),
+            count: int("Títulos activos con ese género"),
+          }),
           description: "Géneros de las películas, en el orden de nuestra lista",
         },
         series: {
           type: "array",
-          items: object({ genre: str("Valor para `genre`", { enum: [...TITLE_GENRES] }), count: int("Títulos activos con ese género") }),
+          items: object({
+            genre: str("Valor para `genre`", { enum: [...TITLE_GENRES] }),
+            count: int("Títulos activos con ese género"),
+          }),
           description: "Géneros de las series",
         },
       },
-      "Solo los que tienen al menos un título activo"
+      "Solo los que tienen al menos un título activo",
     ),
     years: object(
       {
-        min: { type: "integer", "x-nullable": true, description: "Año del estreno más antiguo (null si no hay fechas)" },
+        min: {
+          type: "integer",
+          "x-nullable": true,
+          description: "Año del estreno más antiguo (null si no hay fechas)",
+        },
         max: { type: "integer", "x-nullable": true, description: "Año del estreno más nuevo" },
       },
-      "Rango para `yearFrom` y `yearTo`"
+      "Rango para `yearFrom` y `yearTo`",
     ),
     providers: {
       type: "array",
@@ -155,9 +189,18 @@ export const definitions: Record<string, SwaggerSchema> = {
   HomeCard: object({
     id: objectId("Id del título (para ir a /titulos/:id)"),
     title: str(),
-    year: { type: "integer", "x-nullable": true, description: "Año de estreno; null si no se sabe" },
+    year: {
+      type: "integer",
+      "x-nullable": true,
+      description: "Año de estreno; null si no se sabe",
+    },
     type: str(undefined, { enum: [...TITLE_TYPES] }),
-    genre: { type: "string", enum: [...TITLE_GENRES], "x-nullable": true, description: "Género principal; null si no tiene" },
+    genre: {
+      type: "string",
+      enum: [...TITLE_GENRES],
+      "x-nullable": true,
+      description: "Género principal; null si no tiene",
+    },
     posterUrl: nullableStr(),
     backdropUrl: nullableStr(),
     overview: nullableStr("Sinopsis recortada a unos 200 caracteres"),
@@ -167,7 +210,10 @@ export const definitions: Record<string, SwaggerSchema> = {
   HomeCarousel: object({
     data: { type: "array", items: ref("HomeCard") },
     meta: object({
-      source: str("tmdb = lista de TMDB (estrenos o tendencias); featured = respaldo con las destacadas", { enum: ["tmdb", "featured"] }),
+      source: str(
+        "tmdb = lista de TMDB (estrenos o tendencias); featured = respaldo con las destacadas",
+        { enum: ["tmdb", "featured"] },
+      ),
     }),
   }),
 
@@ -175,22 +221,42 @@ export const definitions: Record<string, SwaggerSchema> = {
     allOf: [
       ref("HomeCard"),
       object({
-        runtimeMinutes: { type: "integer", "x-nullable": true, description: "Duración; en series, la de un episodio" },
-        seasonsCount: { type: "integer", "x-nullable": true, description: "Temporadas; null en películas" },
+        runtimeMinutes: {
+          type: "integer",
+          "x-nullable": true,
+          description: "Duración; en series, la de un episodio",
+        },
+        seasonsCount: {
+          type: "integer",
+          "x-nullable": true,
+          description: "Temporadas; null en películas",
+        },
       }),
     ],
   },
 
   QuizPick: object({
     data: object({
-      main: { ...ref("QuizCard"), "x-nullable": true, description: "El elegido; null solo si no queda ningún título de ese tipo" },
+      main: {
+        ...ref("QuizCard"),
+        "x-nullable": true,
+        description: "El elegido; null solo si no queda ningún título de ese tipo",
+      },
       alternatives: { type: "array", items: ref("QuizCard"), description: "Hasta 3" },
     }),
     meta: object({
       exact: int("Cuántos de los devueltos cumplen las 3 respuestas (van primeros)"),
-      relaxed: { type: "array", items: str(undefined, { enum: ["time", "mood"] }), description: "Qué se aflojó para completar" },
+      relaxed: {
+        type: "array",
+        items: str(undefined, { enum: ["time", "mood"] }),
+        description: "Qué se aflojó para completar",
+      },
       basedOn: object({
-        genres: { type: "array", items: str(undefined, { enum: [...TITLE_GENRES] }), description: "Géneros del principal que coinciden con tus gustos (con sesión)" },
+        genres: {
+          type: "array",
+          items: str(undefined, { enum: [...TITLE_GENRES] }),
+          description: "Géneros del principal que coinciden con tus gustos (con sesión)",
+        },
       }),
     }),
   }),
@@ -198,7 +264,12 @@ export const definitions: Record<string, SwaggerSchema> = {
   SwipeDeck: object({
     data: { type: "array", items: ref("HomeCard") },
     meta: object({
-      rangeDays: { type: "integer", "x-nullable": true, description: "El rango de estreno más amplio que hizo falta (90, 365 o 1095 días); null = todo el catálogo" },
+      rangeDays: {
+        type: "integer",
+        "x-nullable": true,
+        description:
+          "El rango de estreno más amplio que hizo falta (90, 365 o 1095 días); null = todo el catálogo",
+      },
     }),
   }),
 
@@ -208,10 +279,14 @@ export const definitions: Record<string, SwaggerSchema> = {
     data: { type: "array", items: ref("Title") },
     basedOn: object(
       {
-        titles: { type: "array", items: str(), description: "Hasta 5 títulos que calificaste alto" },
+        titles: {
+          type: "array",
+          items: str(),
+          description: "Hasta 5 títulos que calificaste alto",
+        },
         genres: { type: "array", items: str(), description: "Hasta 3 géneros, por peso" },
       },
-      "Vacío si todavía no calificaste nada con 4 estrellas o más"
+      "Vacío si todavía no calificaste nada con 4 estrellas o más",
     ),
   }),
 
@@ -219,8 +294,14 @@ export const definitions: Record<string, SwaggerSchema> = {
     data: { type: "array", items: ref("Title") },
     meta: object({
       days: { type: "integer", description: "Período considerado" },
-      fromRatings: { type: "integer", description: "Cuántos salen de las calificaciones del período (los primeros)" },
-      filled: { type: "integer", description: "Cuántos son relleno con los mejor puntuados (los últimos)" },
+      fromRatings: {
+        type: "integer",
+        description: "Cuántos salen de las calificaciones del período (los primeros)",
+      },
+      filled: {
+        type: "integer",
+        description: "Cuántos son relleno con los mejor puntuados (los últimos)",
+      },
     }),
   }),
 
@@ -231,7 +312,12 @@ export const definitions: Record<string, SwaggerSchema> = {
     ...fromBody(zodToSwagger(upsertRatingSchema)),
     author: ref("PublicUser"),
     title: {
-      ...object({ _id: objectId(), title: str(), posterUrl: nullableStr(), type: str(undefined, { enum: [...TITLE_TYPES] }) }),
+      ...object({
+        _id: objectId(),
+        title: str(),
+        posterUrl: nullableStr(),
+        type: str(undefined, { enum: [...TITLE_TYPES] }),
+      }),
       "x-nullable": true,
       description: "null si el título se borró",
     },
@@ -242,26 +328,48 @@ export const definitions: Record<string, SwaggerSchema> = {
     {
       titleId: objectId(),
       season: { type: "integer", "x-nullable": true, description: "null = el título completo" },
-      average: { type: "number", "x-nullable": true, description: "Promedio de 0,5 a 5 con 2 decimales; null si nadie puntuó" },
+      average: {
+        type: "number",
+        "x-nullable": true,
+        description: "Promedio de 0,5 a 5 con 2 decimales; null si nadie puntuó",
+      },
       ratingsCount: int("Calificaciones con puntaje"),
-      watchedCount: int("\"La vi\""),
-      likedCount: int("\"Me gusta\""),
+      watchedCount: int('"La vi"'),
+      likedCount: int('"Me gusta"'),
       reviewsCount: int("Con reseña"),
       distribution: {
         type: "object",
-        description: "Cantidad por puntaje: siempre las 10 claves de \"0.5\" a \"5\"",
+        description: 'Cantidad por puntaje: siempre las 10 claves de "0.5" a "5"',
         additionalProperties: { type: "integer" },
-        example: { "0.5": 0, "1": 0, "1.5": 0, "2": 1, "2.5": 0, "3": 2, "3.5": 1, "4": 4, "4.5": 2, "5": 3 },
+        example: {
+          "0.5": 0,
+          "1": 0,
+          "1.5": 0,
+          "2": 1,
+          "2.5": 0,
+          "3": 2,
+          "3.5": 1,
+          "4": 4,
+          "4.5": 2,
+          "5": 3,
+        },
       },
-      mia: { ...ref("Rating"), description: "La calificación propia (con sesión); null si no hay o sin sesión" },
+      mia: {
+        ...ref("Rating"),
+        description: "La calificación propia (con sesión); null si no hay o sin sesión",
+      },
     },
-    "Resumen de la comunidad de un título o una temporada (solo calificaciones activas)"
+    "Resumen de la comunidad de un título o una temporada (solo calificaciones activas)",
   ),
 
   AgentTitle: object({
     id: objectId("Id del título (para ir a /titulos/:id)"),
     title: str(),
-    year: { type: "integer", "x-nullable": true, description: "Año de estreno; null si no se sabe" },
+    year: {
+      type: "integer",
+      "x-nullable": true,
+      description: "Año de estreno; null si no se sabe",
+    },
     type: str(undefined, { enum: [...TITLE_TYPES] }),
     posterUrl: nullableStr(),
   }),
@@ -272,28 +380,35 @@ export const definitions: Record<string, SwaggerSchema> = {
       titles: {
         type: "array",
         items: ref("AgentTitle"),
-        description: "Los títulos que nombra la respuesta, en orden. Solo salen títulos que devolvieron las herramientas",
+        description:
+          "Los títulos que nombra la respuesta, en orden. Solo salen títulos que devolvieron las herramientas",
       },
     },
-    "Respuesta del asistente (F8, DF43)"
+    "Respuesta del asistente (F8, DF43)",
   ),
 
   ProfileSummary: object(
     {
-      memberSince: dateTime("Cuándo se creó la cuenta (\"Miembro desde\")"),
+      memberSince: dateTime('Cuándo se creó la cuenta ("Miembro desde")'),
       counts: object(
         {
-          watched: int("Títulos vistos (distintos: una serie con varias temporadas vistas cuenta una vez)"),
-          watchlist: int("Títulos en \"Para ver\""),
-          liked: int("Títulos con \"Me gusta\""),
-          reviews: int("Reseñas públicas (una por título o temporada con texto, sin las ocultas por moderación)"),
+          watched: int(
+            "Títulos vistos (distintos: una serie con varias temporadas vistas cuenta una vez)",
+          ),
+          watchlist: int('Títulos en "Para ver"'),
+          liked: int('Títulos con "Me gusta"'),
+          reviews: int(
+            "Reseñas públicas (una por título o temporada con texto, sin las ocultas por moderación)",
+          ),
           lists: int("Listas propias, públicas y privadas"),
         },
-        "Solo de títulos activos; coinciden con las pestañas del perfil"
+        "Solo de títulos activos; coinciden con las pestañas del perfil",
       ),
       level: object(
         {
-          key: str("espectador, aficionado, cinefilo, erudito o leyenda", { enum: ["espectador", "aficionado", "cinefilo", "erudito", "leyenda"] }),
+          key: str("espectador, aficionado, cinefilo, erudito o leyenda", {
+            enum: ["espectador", "aficionado", "cinefilo", "erudito", "leyenda"],
+          }),
           name: str("Nombre para mostrar", { example: "Aficionado" }),
           points: int("Títulos vistos (los puntos del nivel)"),
           from: int("Títulos vistos con los que se llegó al nivel actual"),
@@ -302,12 +417,14 @@ export const definitions: Record<string, SwaggerSchema> = {
             "x-nullable": true,
             description: "El próximo nivel; null en el último",
           },
-          percent: int("0 a 100: avance dentro del nivel actual hacia el siguiente (100 en el último)"),
+          percent: int(
+            "0 a 100: avance dentro del nivel actual hacia el siguiente (100 en el último)",
+          ),
         },
-        "Nivel por títulos vistos (DF41): espectador 0, aficionado 10, cinéfilo 30, erudito 100, leyenda 250"
+        "Nivel por títulos vistos (DF41): espectador 0, aficionado 10, cinéfilo 30, erudito 100, leyenda 250",
       ),
     },
-    "Encabezado del perfil: miembro desde, contadores y nivel (F7, DF41)"
+    "Encabezado del perfil: miembro desde, contadores y nivel (F7, DF41)",
   ),
 
   ListSummary: object(
@@ -317,11 +434,15 @@ export const definitions: Record<string, SwaggerSchema> = {
       ...fromBody(zodToSwagger(createListSchema), ["items"]),
       owner: ref("PublicUser"),
       itemsCount: int("Títulos activos de la lista"),
-      posters: { type: "array", items: { type: "string" }, description: "Hasta 4 pósters para la portada" },
+      posters: {
+        type: "array",
+        items: { type: "string" },
+        description: "Hasta 4 pósters para la portada",
+      },
       contains: bool("Solo en /mias?contiene=: si la lista ya tiene ese título"),
       ...softDelete,
     },
-    "Una lista en los listados (sin sus títulos)"
+    "Una lista en los listados (sin sus títulos)",
   ),
 
   PrivateListStub: object(
@@ -333,7 +454,7 @@ export const definitions: Record<string, SwaggerSchema> = {
       itemsCount: int(),
       active: bool(),
     },
-    "Lista PRIVADA de otro usuario en la moderación de un admin (DF35): solo lo mínimo"
+    "Lista PRIVADA de otro usuario en la moderación de un admin (DF35): solo lo mínimo",
   ),
 
   ListItem: object({
@@ -356,10 +477,14 @@ export const definitions: Record<string, SwaggerSchema> = {
       ...fromBody(zodToSwagger(createListSchema), ["items"]),
       owner: ref("PublicUser"),
       itemsCount: int(),
-      items: { type: "array", items: ref("ListItem"), description: "En orden; sin los títulos dados de baja" },
+      items: {
+        type: "array",
+        items: ref("ListItem"),
+        description: "En orden; sin los títulos dados de baja",
+      },
       ...softDelete,
     },
-    "Detalle de una lista (también la respuesta de cada escritura)"
+    "Detalle de una lista (también la respuesta de cada escritura)",
   ),
 
   TmdbSearchResult: object({
@@ -392,12 +517,16 @@ export const definitions: Record<string, SwaggerSchema> = {
       os: nullableStr("Ej.: Windows, Android, iOS, macOS; null si no se reconoce"),
       deviceType: { type: "string", enum: ["desktop", "mobile", "tablet"], "x-nullable": true },
       userAgent: nullableStr("User-Agent crudo"),
-      ipAddress: nullableStr("Puede ser null (detrás de los proxies de Render no siempre se conoce)"),
+      ipAddress: nullableStr(
+        "Puede ser null (detrás de los proxies de Render no siempre se conoce)",
+      ),
       createdAt: dateTime("Inicio de la sesión"),
-      updatedAt: dateTime("Última actividad registrada (Better Auth renueva la sesión como mucho una vez por día)"),
+      updatedAt: dateTime(
+        "Última actividad registrada (Better Auth renueva la sesión como mucho una vez por día)",
+      ),
       expiresAt: dateTime(),
     },
-    "Una sesión activa (no vencida): las propias en /api/sesiones; las de otro usuario en /api/sesiones/usuario/:userId"
+    "Una sesión activa (no vencida): las propias en /api/sesiones; las de otro usuario en /api/sesiones/usuario/:userId",
   ),
 
   // ---- Better Auth ----
@@ -406,7 +535,7 @@ export const definitions: Record<string, SwaggerSchema> = {
       code: str("Código del error, ej.: UNAUTHORIZED"),
       message: str("Mensaje (en inglés, salvo los del hook user-management-guard)"),
     },
-    "Formato de error de Better Auth (/api/auth/*): distinto del de nuestra API"
+    "Formato de error de Better Auth (/api/auth/*): distinto del de nuestra API",
   ),
 
   User: object({
@@ -414,12 +543,18 @@ export const definitions: Record<string, SwaggerSchema> = {
     email: str(undefined, { format: "email" }),
     emailVerified: bool(),
     name: str("Nombre completo"),
-    username: nullableStr("Único, en minúsculas; null en cuentas sociales hasta completar el perfil"),
+    username: nullableStr(
+      "Único, en minúsculas; null en cuentas sociales hasta completar el perfil",
+    ),
     firstName: nullableStr(),
     lastName: nullableStr(),
     image: nullableStr(),
     role: str(undefined, { enum: ["user", "admin", "superadmin"] }),
-    banned: { type: "boolean", "x-nullable": true, description: "true = dado de baja (no puede iniciar sesión)" },
+    banned: {
+      type: "boolean",
+      "x-nullable": true,
+      description: "true = dado de baja (no puede iniciar sesión)",
+    },
     banReason: nullableStr(),
     banExpires: dateTime(undefined, true),
     createdAt: dateTime(),
@@ -438,6 +573,6 @@ export const definitions: Record<string, SwaggerSchema> = {
       createdAt: dateTime(),
       updatedAt: dateTime(),
     },
-    "Sesión tal como la guarda Better Auth"
+    "Sesión tal como la guarda Better Auth",
   ),
 };

@@ -57,7 +57,7 @@ const movieSchema = new Schema<IMovieDocument>(
     deletedAt: { type: Date, default: null },
   },
   // versionKey: false oculta __v de las respuestas.
-  { timestamps: true, versionKey: false }
+  { timestamps: true, versionKey: false },
 );
 
 const Movie: Model<IMovieDocument> = model<IMovieDocument>("Movie", movieSchema);

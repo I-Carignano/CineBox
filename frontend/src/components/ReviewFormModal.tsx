@@ -27,7 +27,11 @@ import {
   toCreateRatingPayload,
   type AdminReviewFormValues,
 } from "../schemas/rating.schema";
-import { useCreateRatingMutation, useGetTitleByIdQuery, useUpdateRatingMutation } from "../store/api";
+import {
+  useCreateRatingMutation,
+  useGetTitleByIdQuery,
+  useUpdateRatingMutation,
+} from "../store/api";
 import type { RatingView } from "../types/rating";
 import type { Title } from "../types/title";
 import { DateInput } from "./DateInput";
@@ -48,7 +52,8 @@ interface ReviewFormModalProps {
   onEditExisting: (titleId: string, season: number | null) => void;
 }
 
-const seasonOptionLabel = (number: number): string => (number === 0 ? "Especiales" : seasonLabel(number));
+const seasonOptionLabel = (number: number): string =>
+  number === 0 ? "Especiales" : seasonLabel(number);
 
 export const ReviewFormModal = ({ review, onClose, onEditExisting }: ReviewFormModalProps) => {
   const { showToast } = useToast();
@@ -61,12 +66,18 @@ export const ReviewFormModal = ({ review, onClose, onEditExisting }: ReviewFormM
   // Al editar, el título actual (con sus temporadas) se pide aparte: la reseña solo trae nombre, póster y tipo.
   const { data: loaded } = useGetTitleByIdQuery(review?.titleId ?? "", { skip: !review });
   // El dueño ya tiene una reseña de ese título y temporada (respuesta 409).
-  const [conflict, setConflict] = useState<{ titleId: string; season: number | null; mine: boolean } | null>(null);
+  const [conflict, setConflict] = useState<{
+    titleId: string;
+    season: number | null;
+    mine: boolean;
+  } | null>(null);
   // "Ya reseñado" en el selector: solo si la reseña va a nombre del admin (nueva, o una propia). Una ajena choca con las
   // del otro usuario, que no conocemos: ahí lo decide el backend con el 409. El título actual no cuenta.
   const mine = !review || review.author.id === session?.user.id;
   const reviewed = useMyReviewedTitleIds(!mine);
-  const reviewedOthers = mine ? new Set([...reviewed].filter((id) => id !== review?.titleId)) : undefined;
+  const reviewedOthers = mine
+    ? new Set([...reviewed].filter((id) => id !== review?.titleId))
+    : undefined;
 
   const {
     control,
@@ -121,7 +132,11 @@ export const ReviewFormModal = ({ review, onClose, onEditExisting }: ReviewFormM
       onClose();
     } catch (err) {
       if (getErrorStatus(err) === 409) {
-        setConflict({ titleId: values.titleId, season: values.season === "" ? null : Number(values.season), mine });
+        setConflict({
+          titleId: values.titleId,
+          season: values.season === "" ? null : Number(values.season),
+          mine,
+        });
         return;
       }
       setError("root.server", { message: getErrorMessage(err) });
@@ -160,7 +175,10 @@ export const ReviewFormModal = ({ review, onClose, onEditExisting }: ReviewFormM
                 <div className="min-w-0 flex-1 text-sm">
                   <p className="font-semibold break-words">{shownName}</p>
                   <p className="text-xs text-muted">
-                    {[shownType && TYPE_LABELS[shownType], shown?.releaseDate && formatYear(shown.releaseDate)]
+                    {[
+                      shownType && TYPE_LABELS[shownType],
+                      shown?.releaseDate && formatYear(shown.releaseDate),
+                    ]
                       .filter(Boolean)
                       .join(" · ")}
                   </p>
@@ -169,7 +187,12 @@ export const ReviewFormModal = ({ review, onClose, onEditExisting }: ReviewFormM
             ) : (
               <p className="min-w-0 flex-1 text-sm text-muted">Todavía no elegiste un título.</p>
             )}
-            <Button variant="secondary" size="sm" className="shrink-0" onClick={() => setPicking(true)}>
+            <Button
+              variant="secondary"
+              size="sm"
+              className="shrink-0"
+              onClick={() => setPicking(true)}
+            >
               {shownName ? "Cambiar título" : "Elegir título"}
             </Button>
           </div>
@@ -196,7 +219,9 @@ export const ReviewFormModal = ({ review, onClose, onEditExisting }: ReviewFormM
             className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-300"
           >
             <span>
-              {conflict.mine ? "Ya tenés una reseña de este título" : "Ese usuario ya tiene una reseña de este título"}
+              {conflict.mine
+                ? "Ya tenés una reseña de este título"
+                : "Ese usuario ya tiene una reseña de este título"}
               {conflict.season !== null && ` (${seasonOptionLabel(conflict.season)})`}.
             </span>
             {conflict.mine && (
@@ -212,9 +237,7 @@ export const ReviewFormModal = ({ review, onClose, onEditExisting }: ReviewFormM
         )}
 
         <div className="flex flex-col gap-1">
-          <span className="text-sm text-text">
-            Puntaje
-          </span>
+          <span className="text-sm text-text">Puntaje</span>
           <div className="flex flex-wrap items-center gap-3">
             <Controller
               control={control}

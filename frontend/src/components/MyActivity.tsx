@@ -41,10 +41,25 @@ const TABS: { value: ActivityTab; label: string; count?: keyof ProfileCounts }[]
 ];
 
 // De cada pestaña de grilla: el filtro de /mias, cómo se llama en los mensajes y el texto cuando está vacía.
-const GRID_TABS: Record<GridTab, { flags: Partial<MyRatingsFilters>; name: string; empty: string }> = {
-  vistas: { flags: { watched: true }, name: "Ya vi", empty: 'Todavía no marcaste nada como "La vi".' },
-  "para-ver": { flags: { watchlist: true }, name: "Para ver", empty: 'Tu lista "Para ver" está vacía.' },
-  "me-gusta": { flags: { liked: true }, name: "Me gusta", empty: "Todavía no le diste Me gusta a ningún título." },
+const GRID_TABS: Record<
+  GridTab,
+  { flags: Partial<MyRatingsFilters>; name: string; empty: string }
+> = {
+  vistas: {
+    flags: { watched: true },
+    name: "Ya vi",
+    empty: 'Todavía no marcaste nada como "La vi".',
+  },
+  "para-ver": {
+    flags: { watchlist: true },
+    name: "Para ver",
+    empty: 'Tu lista "Para ver" está vacía.',
+  },
+  "me-gusta": {
+    flags: { liked: true },
+    name: "Me gusta",
+    empty: "Todavía no le diste Me gusta a ningún título.",
+  },
 };
 
 const isGridTab = (tab: ActivityTab): tab is GridTab => tab in GRID_TABS;
@@ -61,7 +76,8 @@ const tabClass = (active: boolean) =>
 const ActivityCard = ({ rating }: { rating: RatingView }) => {
   if (!rating.title) return null;
   const { title } = rating;
-  const badge = rating.season !== null ? `T${rating.season}` : title.type === "series" ? "SERIE" : undefined;
+  const badge =
+    rating.season !== null ? `T${rating.season}` : title.type === "series" ? "SERIE" : undefined;
   return (
     <Link to={`/titulos/${title._id}`} className="group flex flex-col gap-2 rounded-[10px]">
       <Poster
@@ -71,9 +87,15 @@ const ActivityCard = ({ rating }: { rating: RatingView }) => {
         badge={badge}
         className="w-full ring-gold transition group-hover:ring-2"
       />
-      <span className="line-clamp-2 text-sm font-semibold group-hover:text-gold">{title.title}</span>
+      <span className="line-clamp-2 text-sm font-semibold group-hover:text-gold">
+        {title.title}
+      </span>
       <span className="flex items-center gap-2 text-xs text-muted">
-        {rating.score !== undefined ? <Stars value={rating.score} size="sm" /> : <span>Sin puntaje</span>}
+        {rating.score !== undefined ? (
+          <Stars value={rating.score} size="sm" />
+        ) : (
+          <span>Sin puntaje</span>
+        )}
         {rating.liked && (
           <span className="text-gold" aria-label="Te gusta">
             ♥
@@ -130,7 +152,8 @@ export const MyActivity = ({ userId, counts }: MyActivityProps) => {
     tab === "resenas" ? { userId, page, limit: PAGE_SIZE } : skipToken,
     { refetchOnMountOrArgChange: true },
   );
-  const { data, isLoading, isFetching, error, refetch } = tab === "resenas" ? reviewsQuery : ratingsQuery;
+  const { data, isLoading, isFetching, error, refetch } =
+    tab === "resenas" ? reviewsQuery : ratingsQuery;
 
   // En celular las pestañas scrollean de costado: la activa (ej.: "Listas" al volver de borrar una lista) se trae a
   // la vista moviendo solo la tira, sin scrollear la página.
@@ -200,7 +223,9 @@ export const MyActivity = ({ userId, counts }: MyActivityProps) => {
             <p className="text-sm text-muted">
               Solo las reseñas públicas: las que oculta un moderador no aparecen acá.
             </p>
-            <ul className={`flex flex-col gap-3 transition-opacity ${isFetching ? "opacity-60" : ""}`}>
+            <ul
+              className={`flex flex-col gap-3 transition-opacity ${isFetching ? "opacity-60" : ""}`}
+            >
               {data.data.map((review) => (
                 <li key={review._id}>
                   <ReviewCard review={review} showTitle />
@@ -209,7 +234,9 @@ export const MyActivity = ({ userId, counts }: MyActivityProps) => {
             </ul>
           </>
         ) : (
-          <div className={`${TITLE_GRID_CLASS} transition-opacity ${isFetching ? "opacity-60" : ""}`}>
+          <div
+            className={`${TITLE_GRID_CLASS} transition-opacity ${isFetching ? "opacity-60" : ""}`}
+          >
             {data.data.map((rating) => (
               <ActivityCard key={rating._id} rating={rating} />
             ))}
@@ -226,14 +253,24 @@ export const MyActivity = ({ userId, counts }: MyActivityProps) => {
 
   const renderContent = () => {
     if (tab === "perfil") {
-      return <RecentActivity watched={counts?.watched} onSeeAll={() => update({ actividad: "vistas" })} />;
+      return (
+        <RecentActivity
+          watched={counts?.watched}
+          onSeeAll={() => update({ actividad: "vistas" })}
+        />
+      );
     }
-    if (tab === "listas") return <MyLists page={page} onPageChange={(pagina) => update({ pagina })} />;
+    if (tab === "listas")
+      return <MyLists page={page} onPageChange={(pagina) => update({ pagina })} />;
     return renderGridOrReviews();
   };
 
   return (
-    <section aria-label="Mi actividad" id="mi-actividad" className="flex scroll-mt-20 flex-col gap-4">
+    <section
+      aria-label="Mi actividad"
+      id="mi-actividad"
+      className="flex scroll-mt-20 flex-col gap-4"
+    >
       <div
         ref={tabListRef}
         role="tablist"
@@ -265,8 +302,15 @@ export const MyActivity = ({ userId, counts }: MyActivityProps) => {
         })}
       </div>
 
-      <div id={PANEL_ID} role="tabpanel" aria-labelledby={tabId(tab)} className="flex flex-col gap-4">
-        {isGridTab(tab) && <TypeFilter value={type} onChange={(next) => update({ tipo: next ?? null })} />}
+      <div
+        id={PANEL_ID}
+        role="tabpanel"
+        aria-labelledby={tabId(tab)}
+        className="flex flex-col gap-4"
+      >
+        {isGridTab(tab) && (
+          <TypeFilter value={type} onChange={(next) => update({ tipo: next ?? null })} />
+        )}
         {renderContent()}
       </div>
     </section>

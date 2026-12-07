@@ -3,7 +3,13 @@
 import type { TitleGenre, TitleType } from "../schemas/title.schema.js";
 import { findTrendingTitles } from "./ratings.service.js";
 import { recommendFor, Recommendations } from "./recommendations.service.js";
-import { findActiveTitlesByIds, findPopularTitles, findTopTitles, listTitles, TitleLean } from "./titles.service.js";
+import {
+  findActiveTitlesByIds,
+  findPopularTitles,
+  findTopTitles,
+  listTitles,
+  TitleLean,
+} from "./titles.service.js";
 import { getTmdbReleaseIds } from "./tmdb-releases.service.js";
 import { getTmdbTrendingIds, TrendingWindow } from "./tmdb-trending.service.js";
 
@@ -66,7 +72,9 @@ export function toCard(title: Omit<TitleLean, "_id"> & { _id: unknown }): HomeCa
 
 // Mongo no devuelve en el orden de los ids: se reordena. Los dados de baja no vienen.
 async function activeInOrder(ids: string[]): Promise<TitleLean[]> {
-  const found = new Map((await findActiveTitlesByIds(ids)).map((title) => [String(title._id), title]));
+  const found = new Map(
+    (await findActiveTitlesByIds(ids)).map((title) => [String(title._id), title]),
+  );
   return ids.flatMap((id) => found.get(id) ?? []);
 }
 
@@ -74,15 +82,23 @@ async function activeInOrder(ids: string[]): Promise<TitleLean[]> {
 export function interleave(titles: TitleLean[]): TitleLean[] {
   const movies = titles.filter((title) => title.type === "movie");
   const series = titles.filter((title) => title.type === "series");
-  return Array.from({ length: Math.max(movies.length, series.length) }, (_, i) => [movies[i], series[i]])
+  return Array.from({ length: Math.max(movies.length, series.length) }, (_, i) => [
+    movies[i],
+    series[i],
+  ])
     .flat()
     .filter((title): title is TitleLean => title !== undefined);
 }
 
 // Si TMDB falla o tarda (o no queda ningún título para mostrar), salen las destacadas que marca el admin: el front
 // recibe siempre un 200 con la misma forma y solo cambia meta.source.
-async function carousel(titles: TitleLean[], type: TitleType | "all", limit: number): Promise<HomeCarousel> {
-  if (titles.length > 0) return { data: titles.slice(0, limit).map(toCard), meta: { source: "tmdb" } };
+async function carousel(
+  titles: TitleLean[],
+  type: TitleType | "all",
+  limit: number,
+): Promise<HomeCarousel> {
+  if (titles.length > 0)
+    return { data: titles.slice(0, limit).map(toCard), meta: { source: "tmdb" } };
 
   const featured = await listTitles({
     featured: true,
@@ -92,7 +108,10 @@ async function carousel(titles: TitleLean[], type: TitleType | "all", limit: num
     page: 1,
     limit,
   });
-  return { data: featured.data.map((title) => toCard(title.toObject())), meta: { source: "featured" } };
+  return {
+    data: featured.data.map((title) => toCard(title.toObject())),
+    meta: { source: "featured" },
+  };
 }
 
 // "Estrenos": lo popular de lo estrenado hace poco, intercalando películas y series porque TMDB mide su popularidad
@@ -100,29 +119,50 @@ async function carousel(titles: TitleLean[], type: TitleType | "all", limit: num
 // sin esos datos.
 export async function getReleases(type: TitleType | "all", limit: number): Promise<HomeCarousel> {
   const found = await activeInOrder(await getTmdbReleaseIds(type));
-  return carousel(interleave(found.filter((title) => title.backdropUrl && title.overview)), type, limit);
+  return carousel(
+    interleave(found.filter((title) => title.backdropUrl && title.overview)),
+    type,
+    limit,
+  );
 }
 
-export async function getTmdbTrending(window: TrendingWindow, type: TitleType | "all", limit: number): Promise<HomeCarousel> {
+export async function getTmdbTrending(
+  window: TrendingWindow,
+  type: TitleType | "all",
+  limit: number,
+): Promise<HomeCarousel> {
   return carousel(await activeInOrder(await getTmdbTrendingIds(window, type)), type, limit);
 }
 
 // "Recomendado para vos": la misma regla que usa el asistente (recommendations.service).
-export async function getRecommended(userId: string, type: TitleType | undefined, limit: number): Promise<HomeRecommended> {
+export async function getRecommended(
+  userId: string,
+  type: TitleType | undefined,
+  limit: number,
+): Promise<HomeRecommended> {
   const { titles, basedOn } = await recommendFor(userId, type, limit);
   return { data: titles, basedOn };
 }
 
 // "Tendencias en CineBox": lo más puntuado de los últimos 7 días. Si no alcanza para llenar la sección, se completa
 // detrás con los mejor puntuados de TMDB (sin repetir), así nunca queda vacía.
-export async function getTrending(type: TitleType | undefined, limit: number): Promise<HomeTrending> {
+export async function getTrending(
+  type: TitleType | undefined,
+  limit: number,
+): Promise<HomeTrending> {
   const since = new Date(Date.now() - TRENDING_DAYS * 24 * 60 * 60 * 1000);
   const rated = await findTrendingTitles(since, type, limit);
 
   const missing = limit - rated.length;
   // Con limit 0, Mongo no limita: por eso se pide relleno solo si falta.
   const filler =
-    missing > 0 ? await findTopTitles({ excludeIds: rated.map((title) => String(title._id)), type, limit: missing }) : [];
+    missing > 0
+      ? await findTopTitles({
+          excludeIds: rated.map((title) => String(title._id)),
+          type,
+          limit: missing,
+        })
+      : [];
 
   return {
     data: [...rated, ...filler],
@@ -135,6 +175,9 @@ export async function getTrending(type: TitleType | undefined, limit: number): P
 export async function getPopular(type: TitleType | undefined, limit: number): Promise<HomeSection> {
   if (type) return { data: await findPopularTitles(type, limit) };
 
-  const [movies, series] = await Promise.all([findPopularTitles("movie", limit), findPopularTitles("series", limit)]);
+  const [movies, series] = await Promise.all([
+    findPopularTitles("movie", limit),
+    findPopularTitles("series", limit),
+  ]);
   return { data: interleave([...movies, ...series]).slice(0, limit) };
 }

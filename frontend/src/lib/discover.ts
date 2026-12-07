@@ -72,19 +72,25 @@ export const countActiveFilters = (filters: DiscoverFilters): number =>
   (filters.provider ? 1 : 0);
 
 // "Limpiar filtros" deja el tipo (la pestaña) y el orden como estaban.
-export const hasActiveFilters = (filters: DiscoverFilters): boolean => countActiveFilters(filters) > 0;
+export const hasActiveFilters = (filters: DiscoverFilters): boolean =>
+  countActiveFilters(filters) > 0;
 
 // Las plataformas con "Channel" en el nombre ("Paramount+ Amazon Channel") son variantes de otra que ya está: no se
 // ofrecen para elegir.
-export const visibleProviders = (providers: TitleFilterOptions["providers"]): TitleFilterOptions["providers"] =>
-  providers.filter((item) => !/channel/i.test(item.provider));
+export const visibleProviders = (
+  providers: TitleFilterOptions["providers"],
+): TitleFilterOptions["providers"] => providers.filter((item) => !/channel/i.test(item.provider));
 
 // Géneros para elegir según la pestaña. En "Todo" se suman los de películas y series (el backend ya los cuenta por
 // tipo). Sale en el orden de la lista de géneros de la app.
-export const genresForType = (options: TitleFilterOptions, type: DiscoverFilters["type"]): Genre[] => {
+export const genresForType = (
+  options: TitleFilterOptions,
+  type: DiscoverFilters["type"],
+): Genre[] => {
   const counts = new Map<Genre, number>();
   for (const key of type ? [type] : TITLE_TYPES) {
-    for (const { genre, count } of options.genres[key]) counts.set(genre, (counts.get(genre) ?? 0) + count);
+    for (const { genre, count } of options.genres[key])
+      counts.set(genre, (counts.get(genre) ?? 0) + count);
   }
   return GENRES.filter((genre) => counts.has(genre));
 };

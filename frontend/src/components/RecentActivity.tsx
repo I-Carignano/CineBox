@@ -100,7 +100,7 @@ export const RecentActivity = ({ watched, onSeeAll }: RecentActivityProps) => {
     return (
       <EmptyState
         title="Todavía no tenés actividad"
-        description='Calificá, marcá como vista o guardá para ver cualquier título del catálogo: aparece acá. Cada título que marcás como visto te acerca al próximo nivel.'
+        description="Calificá, marcá como vista o guardá para ver cualquier título del catálogo: aparece acá. Cada título que marcás como visto te acerca al próximo nivel."
         action={
           <Link to="/titulos" className="text-sm text-gold underline">
             Ir al catálogo
@@ -112,7 +112,9 @@ export const RecentActivity = ({ watched, onSeeAll }: RecentActivityProps) => {
 
   return (
     <div className="flex flex-col gap-2">
-      <h2 className="border-l-4 border-gold pl-3 font-display text-xl font-semibold">Actividad reciente</h2>
+      <h2 className="border-l-4 border-gold pl-3 font-display text-xl font-semibold">
+        Actividad reciente
+      </h2>
       <ul className={`transition-opacity ${isFetching ? "opacity-60" : ""}`}>
         {data.data.map((rating) => (
           <ActivityRow key={rating._id} rating={rating} />

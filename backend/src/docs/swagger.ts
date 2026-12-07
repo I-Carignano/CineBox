@@ -6,7 +6,12 @@
 // (localhost:5173 por el proxy de Vite, o localhost:3000) y en Render, sin variables de entorno.
 import { definitions, ref } from "./definitions.js";
 import { SwaggerSchema, zodToQueryParams, zodToSwagger } from "./zod-to-swagger.js";
-import { createTitleSchema, deleteTitleQuerySchema, listTitlesQuerySchema, updateTitleSchema } from "../schemas/title.schema.js";
+import {
+  createTitleSchema,
+  deleteTitleQuerySchema,
+  listTitlesQuerySchema,
+  updateTitleSchema,
+} from "../schemas/title.schema.js";
 import { importTmdbSchema, searchTmdbQuerySchema } from "../schemas/tmdb.schema.js";
 import {
   createRatingSchema,
@@ -28,7 +33,11 @@ import {
 } from "../schemas/list.schema.js";
 import { setPasswordSchema } from "../schemas/profile.schema.js";
 import { chatSchema } from "../schemas/agent.schema.js";
-import { homeSectionQuerySchema, releasesQuerySchema, tmdbTrendingQuerySchema } from "../schemas/home.schema.js";
+import {
+  homeSectionQuerySchema,
+  releasesQuerySchema,
+  tmdbTrendingQuerySchema,
+} from "../schemas/home.schema.js";
 import { SWIPE_EXCLUDE_MAX, swipeQuerySchema } from "../schemas/swipe.schema.js";
 import { quizQuerySchema } from "../schemas/quiz.schema.js";
 
@@ -54,7 +63,16 @@ const AUTH_NOTE: Record<Auth, string> = {
   required: "**Requiere sesión** (cookie de Better Auth): sin ella, 401.",
 };
 
-function op({ tag, summary, description, auth = "none", parameters = [], responses, deprecated, consumes }: Operation): SwaggerSchema {
+function op({
+  tag,
+  summary,
+  description,
+  auth = "none",
+  parameters = [],
+  responses,
+  deprecated,
+  consumes,
+}: Operation): SwaggerSchema {
   return {
     tags: [tag],
     summary,
@@ -63,12 +81,21 @@ function op({ tag, summary, description, auth = "none", parameters = [], respons
     parameters,
     responses,
     // [] = pública; [cookie, {}] = la cookie es opcional.
-    security: auth === "required" ? [{ cookieAuth: [] }] : auth === "optional" ? [{ cookieAuth: [] }, {}] : [],
+    security:
+      auth === "required"
+        ? [{ cookieAuth: [] }]
+        : auth === "optional"
+          ? [{ cookieAuth: [] }, {}]
+          : [],
     ...(deprecated ? { deprecated: true } : {}),
   };
 }
 
-const pathParam = (name: string, description: string, extra: SwaggerSchema = {}): SwaggerSchema => ({
+const pathParam = (
+  name: string,
+  description: string,
+  extra: SwaggerSchema = {},
+): SwaggerSchema => ({
   name,
   in: "path",
   required: true,
@@ -87,14 +114,20 @@ const body = (schema: SwaggerSchema, description?: string): SwaggerSchema => ({
 });
 
 // El body de ejemplo que Swagger UI precarga en "Try it out". Los ids son placeholders: se reemplazan por uno real.
-const withExample = (schema: SwaggerSchema, example: SwaggerSchema): SwaggerSchema => ({ ...schema, example });
+const withExample = (schema: SwaggerSchema, example: SwaggerSchema): SwaggerSchema => ({
+  ...schema,
+  example,
+});
 
 const page = (item: string): SwaggerSchema => ({
   type: "object",
   properties: { data: { type: "array", items: ref(item) }, meta: ref("PaginationMeta") },
 });
 
-const ok = (description: string, schema?: SwaggerSchema): SwaggerSchema => ({ description, ...(schema ? { schema } : {}) });
+const ok = (description: string, schema?: SwaggerSchema): SwaggerSchema => ({
+  description,
+  ...(schema ? { schema } : {}),
+});
 
 // ---- Errores de nuestra API: { success: false, error: { message, details? } } ----
 
@@ -107,15 +140,27 @@ const ERROR_DEFAULTS: Record<number, [string, string]> = {
   403: ["Sin permisos para esta acción (rol)", "No tenés permisos para realizar esta acción"],
   404: ["No existe, o quien pide no lo puede ver", "No encontrado"],
   409: ["El estado del recurso no permite la acción", "Conflicto"],
-  429: ["Demasiados pedidos (header `Retry-After`)", "Mandaste demasiados mensajes. Esperá 30 segundos y probá de nuevo."],
-  502: ["El servicio externo falló o tardó demasiado", "El servicio del asistente no está disponible. Probá de nuevo en un rato."],
-  503: ["R2 no está configurado (faltan sus variables de entorno)", "La subida de imágenes no está disponible en este momento"],
+  429: [
+    "Demasiados pedidos (header `Retry-After`)",
+    "Mandaste demasiados mensajes. Esperá 30 segundos y probá de nuevo.",
+  ],
+  502: [
+    "El servicio externo falló o tardó demasiado",
+    "El servicio del asistente no está disponible. Probá de nuevo en un rato.",
+  ],
+  503: [
+    "R2 no está configurado (faltan sus variables de entorno)",
+    "La subida de imágenes no está disponible en este momento",
+  ],
 };
 
 const errorExample = (message: string): SwaggerSchema => ({
   "application/json": {
     success: false,
-    error: message === VALIDATION ? { message, details: { campo: ["Mensaje del error de ese campo"] } } : { message },
+    error:
+      message === VALIDATION
+        ? { message, details: { campo: ["Mensaje del error de ese campo"] } }
+        : { message },
   },
 });
 
@@ -133,9 +178,13 @@ const errorsFor =
         const exampleMessage = message ?? (status === 404 ? notFoundMessage : defaultMessage);
         return [
           String(status),
-          { description: description ?? defaultDescription, schema: ref("Error"), examples: errorExample(exampleMessage) },
+          {
+            description: description ?? defaultDescription,
+            schema: ref("Error"),
+            examples: errorExample(exampleMessage),
+          },
         ];
-      })
+      }),
     );
 
 const titleErrors = errorsFor("Título no encontrado");
@@ -147,14 +196,22 @@ const otherErrors = errorsFor("No encontrado");
 const BAD_ID: ErrorSpec = [400, "Id mal formado", "El id no es válido"];
 
 const permanenteParam = (schema: Parameters<typeof zodToQueryParams>[0]) =>
-  zodToQueryParams(schema, { permanente: "true = baja física (definitiva); sin el parámetro o false = baja lógica" });
+  zodToQueryParams(schema, {
+    permanente: "true = baja física (definitiva); sin el parámetro o false = baja lógica",
+  });
 
-const ESTADO_HELP = 'Solo admin y superadmin: "activas" (por defecto), "inactivas" o "todas". Con otro rol se ignora.';
+const ESTADO_HELP =
+  'Solo admin y superadmin: "activas" (por defecto), "inactivas" o "todas". Con otro rol se ignora.';
 
 // Póster y backdrop de los títulos cargados a mano (F7, DF39): las dos imágenes son iguales salvo el tamaño.
-const TMDB_CONFLICT = "El título viene de TMDB (`source: \"tmdb\"`): su imagen la maneja TMDB y no se puede cambiar";
+const TMDB_CONFLICT =
+  'El título viene de TMDB (`source: "tmdb"`): su imagen la maneja TMDB y no se puede cambiar';
 
-function titleImagePaths(kind: "poster" | "backdrop", label: string, size: string): Record<string, SwaggerSchema> {
+function titleImagePaths(
+  kind: "poster" | "backdrop",
+  label: string,
+  size: string,
+): Record<string, SwaggerSchema> {
   const field = kind === "poster" ? "posterUrl" : "backdropUrl";
   return {
     [`/api/titulos/{id}/${kind}`]: {
@@ -170,17 +227,31 @@ function titleImagePaths(kind: "poster" | "backdrop", label: string, size: strin
         consumes: ["multipart/form-data"],
         parameters: [
           idParam("el título"),
-          { name: "imagen", in: "formData", type: "file", required: true, description: "La imagen (JPG, PNG o WEBP, máx. 5 MB)" },
+          {
+            name: "imagen",
+            in: "formData",
+            type: "file",
+            required: true,
+            description: "La imagen (JPG, PNG o WEBP, máx. 5 MB)",
+          },
         ],
         responses: {
           200: ok(`Título actualizado, con la URL nueva en \`${field}\``, ref("Title")),
           ...titleErrors(
-            [400, "Id mal formado, falta el archivo, pesa más de 5 MB, no es JPG / PNG / WEBP o está dañado", "La imagen no puede pesar más de 5 MB"],
+            [
+              400,
+              "Id mal formado, falta el archivo, pesa más de 5 MB, no es JPG / PNG / WEBP o está dañado",
+              "La imagen no puede pesar más de 5 MB",
+            ],
             401,
             [403, "Rol `user`"],
             404,
-            [409, TMDB_CONFLICT, "Este título fue importado: su póster y su backdrop se actualizan solos y no se pueden cambiar"],
-            503
+            [
+              409,
+              TMDB_CONFLICT,
+              "Este título fue importado: su póster y su backdrop se actualizan solos y no se pueden cambiar",
+            ],
+            503,
           ),
         },
       }),
@@ -194,13 +265,11 @@ function titleImagePaths(kind: "poster" | "backdrop", label: string, size: strin
         parameters: [idParam("el título")],
         responses: {
           204: ok(`${label[0].toUpperCase()}${label.slice(1)} quitado`),
-          ...titleErrors(
-            BAD_ID,
-            401,
-            [403, "Rol `user`"],
-            404,
-            [409, TMDB_CONFLICT, "Este título fue importado: su póster y su backdrop se actualizan solos y no se pueden cambiar"]
-          ),
+          ...titleErrors(BAD_ID, 401, [403, "Rol `user`"], 404, [
+            409,
+            TMDB_CONFLICT,
+            "Este título fue importado: su póster y su backdrop se actualizan solos y no se pueden cambiar",
+          ]),
         },
       }),
     },
@@ -223,16 +292,20 @@ const titlesPaths = {
       parameters: zodToQueryParams(listTitlesQuerySchema, {
         page: "Página, desde 1. Ej.: `1`",
         limit: "Resultados por página, de 1 a 60 (por defecto 24). Ej.: `24`",
-        search: "Busca en el título y en el título original, sin distinguir mayúsculas ni tildes (DF61). Ej.: `padrino`, `prisoners` o `nino`",
+        search:
+          "Busca en el título y en el título original, sin distinguir mayúsculas ni tildes (DF61). Ej.: `padrino`, `prisoners` o `nino`",
         type: "Solo películas (`movie`) o solo series (`series`)",
-        genre: "Uno o varios géneros separados por coma; alcanza con que el título tenga uno. Ej.: `accion,comedia`",
+        genre:
+          "Uno o varios géneros separados por coma; alcanza con que el título tenga uno. Ej.: `accion,comedia`",
         yearFrom: "Año de estreno mínimo (incluido). Ej.: `2000`",
         yearTo: "Año de estreno máximo (incluido). Ej.: `2020`",
-        provider: "Plataforma en Argentina, con el nombre exacto de `GET /api/titulos/filtros`. Ej.: `Netflix`. Una que no existe da `data` vacío",
+        provider:
+          "Plataforma en Argentina, con el nombre exacto de `GET /api/titulos/filtros`. Ej.: `Netflix`. Una que no existe da `data` vacío",
         featured: "true = solo destacados",
         estado: ESTADO_HELP,
         sort: "Orden de Descubrir: `popular` (por defecto si no se manda ningún orden), `puntaje`, `recientes` (más nuevos primero y sin estrenos futuros: hasta hoy, hora de Argentina) o `titulo`. Ej.: `recientes`",
-        sortBy: "Orden viejo (catálogo, panel y búsqueda): campo por el que ordenar. No se combina con `sort`",
+        sortBy:
+          "Orden viejo (catálogo, panel y búsqueda): campo por el que ordenar. No se combina con `sort`",
         sortOrder: "Sentido del orden viejo (`desc` por defecto). Solo junto con `sortBy`",
       }),
       responses: { 200: ok("Página de títulos", page("Title")), ...titleErrors(400) },
@@ -240,12 +313,20 @@ const titlesPaths = {
     post: op({
       tag: "Títulos",
       summary: "Crear un título (alta manual)",
-      description: "Solo admin y superadmin. `createdBy` = el admin. Un campo de más (ej.: `active`) da 400.",
+      description:
+        "Solo admin y superadmin. `createdBy` = el admin. Un campo de más (ej.: `active`) da 400.",
       auth: "required",
       parameters: [body(zodToSwagger(createTitleSchema))],
       responses: {
         201: ok("Título creado", ref("Title")),
-        ...titleErrors([400, "Zod, o ya hay un título con ese tipo y tmdbId (\"Ya existe un título con ese id externo\")"], 401, [403, "Rol `user`"]),
+        ...titleErrors(
+          [
+            400,
+            'Zod, o ya hay un título con ese tipo y tmdbId ("Ya existe un título con ese id externo")',
+          ],
+          401,
+          [403, "Rol `user`"],
+        ),
       },
     }),
   },
@@ -274,7 +355,11 @@ const titlesPaths = {
               },
               years: { min: 1964, max: 2026 },
               providers: [
-                { provider: "Netflix", logoUrl: "https://image.tmdb.org/t/p/w92/rK1KljqmbvO9HQa1PBFLILWah72.png", count: 31 },
+                {
+                  provider: "Netflix",
+                  logoUrl: "https://image.tmdb.org/t/p/w92/rK1KljqmbvO9HQa1PBFLILWah72.png",
+                  count: 31,
+                },
                 { provider: "HBO Max", logoUrl: null, count: 31 },
               ],
             },
@@ -287,7 +372,8 @@ const titlesPaths = {
     get: op({
       tag: "Títulos",
       summary: "Título por id de TMDB (lo trae y lo guarda si no está)",
-      description: "Pública: guardarlo en caché es una operación del sistema (DF14). No reactiva uno dado de baja.",
+      description:
+        "Pública: guardarlo en caché es una operación del sistema (DF14). No reactiva uno dado de baja.",
       auth: "optional",
       parameters: [
         pathParam("type", "Tipo", { enum: ["movie", "series"] }),
@@ -298,7 +384,11 @@ const titlesPaths = {
         201: ok("Se trajo de TMDB y se guardó ahora", ref("Title")),
         ...titleErrors(
           [400, "`type` distinto de movie/series o `tmdbId` no entero positivo"],
-          [404, "No existe en TMDB; o está dado de baja y quien pide no es admin (\"Título no encontrado\")", "Ese título no existe en el catálogo externo"]
+          [
+            404,
+            'No existe en TMDB; o está dado de baja y quien pide no es admin ("Título no encontrado")',
+            "Ese título no existe en el catálogo externo",
+          ],
         ),
       },
     }),
@@ -309,23 +399,36 @@ const titlesPaths = {
       summary: "Detalle de un título",
       auth: "optional",
       parameters: [idParam("el título")],
-      responses: { 200: ok("Título", ref("Title")), ...titleErrors(BAD_ID, [404, "No existe o está inactivo (salvo para admin)"]) },
+      responses: {
+        200: ok("Título", ref("Title")),
+        ...titleErrors(BAD_ID, [404, "No existe o está inactivo (salvo para admin)"]),
+      },
     }),
     put: op({
       tag: "Títulos",
       summary: "Reemplazar un título (objeto completo)",
-      description: "Solo admin y superadmin. Lo opcional que no venga vuelve a su valor por defecto.",
+      description:
+        "Solo admin y superadmin. Lo opcional que no venga vuelve a su valor por defecto.",
       auth: "required",
       parameters: [idParam("el título"), body(zodToSwagger(createTitleSchema))],
-      responses: { 200: ok("Título reemplazado", ref("Title")), ...titleErrors(400, 401, [403, "Rol `user`"], 404) },
+      responses: {
+        200: ok("Título reemplazado", ref("Title")),
+        ...titleErrors(400, 401, [403, "Rol `user`"], 404),
+      },
     }),
     patch: op({
       tag: "Títulos",
       summary: "Editar parte de un título",
-      description: "Solo admin y superadmin. Ej.: `{ \"featured\": true }` lo destaca.",
+      description: 'Solo admin y superadmin. Ej.: `{ "featured": true }` lo destaca.',
       auth: "required",
-      parameters: [idParam("el título"), body(zodToSwagger(updateTitleSchema), "Al menos un campo")],
-      responses: { 200: ok("Título actualizado", ref("Title")), ...titleErrors(400, 401, [403, "Rol `user`"], 404) },
+      parameters: [
+        idParam("el título"),
+        body(zodToSwagger(updateTitleSchema), "Al menos un campo"),
+      ],
+      responses: {
+        200: ok("Título actualizado", ref("Title")),
+        ...titleErrors(400, 401, [403, "Rol `user`"], 404),
+      },
     }),
     delete: op({
       tag: "Títulos",
@@ -337,7 +440,12 @@ const titlesPaths = {
       responses: {
         200: ok("Baja lógica: el título con active=false", ref("Title")),
         204: ok("Baja física: eliminado, sin body"),
-        ...titleErrors([400, "Id mal formado, o `permanente` distinto de true/false"], 401, [403, "Rol `user`"], 404),
+        ...titleErrors(
+          [400, "Id mal formado, o `permanente` distinto de true/false"],
+          401,
+          [403, "Rol `user`"],
+          404,
+        ),
       },
     }),
   },
@@ -348,7 +456,10 @@ const titlesPaths = {
       description: "Solo admin y superadmin. Idempotente.",
       auth: "required",
       parameters: [idParam("el título")],
-      responses: { 200: ok("Título activo", ref("Title")), ...titleErrors(BAD_ID, 401, [403, "Rol `user`"], 404) },
+      responses: {
+        200: ok("Título activo", ref("Title")),
+        ...titleErrors(BAD_ID, 401, [403, "Rol `user`"], 404),
+      },
     }),
   },
   ...titleImagePaths("poster", "póster", "500 × 750 px (2:3)"),
@@ -361,9 +472,13 @@ const tmdbPaths = {
     get: op({
       tag: "TMDB",
       summary: "Buscar en TMDB",
-      description: '`type=all` usa /search/multi y descarta personas. `meta` es la de TMDB (20 por página).',
+      description:
+        "`type=all` usa /search/multi y descarta personas. `meta` es la de TMDB (20 por página).",
       parameters: zodToQueryParams(searchTmdbQuerySchema, { q: "Texto a buscar" }),
-      responses: { 200: ok("Resultados", page("TmdbSearchResult")), ...otherErrors([400, "Sin `q` o query inválida"]) },
+      responses: {
+        200: ok("Resultados", page("TmdbSearchResult")),
+        ...otherErrors([400, "Sin `q` o query inválida"]),
+      },
     }),
   },
   "/api/tmdb/importar": {
@@ -373,20 +488,28 @@ const tmdbPaths = {
       description: "Solo admin y superadmin. Entre 0 y 200 por tipo, al menos uno mayor que 0.",
       auth: "required",
       parameters: [body(zodToSwagger(importTmdbSchema))],
-      responses: { 200: ok("Resumen del import", ref("ImportSummary")), ...otherErrors(400, 401, [403, "Rol `user`"]) },
+      responses: {
+        200: ok("Resumen del import", ref("ImportSummary")),
+        ...otherErrors(400, 401, [403, "Rol `user`"]),
+      },
     }),
   },
 };
 
 // ---- Calificaciones ----
 const RATING_OF_OTHER = "No tenés permisos para modificar una calificación de otro usuario";
-const BAD_TITLE_ID: ErrorSpec = [400, "Id del título mal formado, o temporada inválida (en una película o inexistente)", "El id del título no es válido"];
+const BAD_TITLE_ID: ErrorSpec = [
+  400,
+  "Id del título mal formado, o temporada inválida (en una película o inexistente)",
+  "El id del título no es válido",
+];
 const ratingsPaths = {
   "/api/calificaciones": {
     get: op({
       tag: "Calificaciones",
       summary: "Reseñas públicas paginadas",
-      description: "Solo las que tienen reseña, activas y de títulos activos, de la más reciente a la más vieja.",
+      description:
+        "Solo las que tienen reseña, activas y de títulos activos, de la más reciente a la más vieja.",
       auth: "optional",
       parameters: zodToQueryParams(listRatingsQuerySchema, {
         userId: "Solo las de ese usuario",
@@ -415,16 +538,23 @@ const ratingsPaths = {
             watchlist: false,
             hasSpoilers: false,
           }),
-          "Reemplazá ID_DE_UN_TITULO por el `_id` de un título (se obtiene con `GET /api/titulos`)"
+          "Reemplazá ID_DE_UN_TITULO por el `_id` de un título (se obtiene con `GET /api/titulos`)",
         ),
       ],
       responses: {
         201: ok("Creada", ref("Rating")),
         ...ratingErrors(
-          [400, "Zod (titleId inválido, puntaje fuera de rango, campo no permitido, ningún dato) o temporada inválida (en una película o inexistente)"],
+          [
+            400,
+            "Zod (titleId inválido, puntaje fuera de rango, campo no permitido, ningún dato) o temporada inválida (en una película o inexistente)",
+          ],
           401,
           [404, "Título inexistente o dado de baja", "Título no encontrado"],
-          [409, "Ya tenés una calificación de ese título y temporada", "Ya tenés una calificación de este título (id 665f1c2ab1d4e8a9f0c12345). Para cambiarla usá PUT /api/calificaciones/titulo/:titleId o PATCH /api/calificaciones/:id"]
+          [
+            409,
+            "Ya tenés una calificación de ese título y temporada",
+            "Ya tenés una calificación de este título (id 665f1c2ab1d4e8a9f0c12345). Para cambiarla usá PUT /api/calificaciones/titulo/:titleId o PATCH /api/calificaciones/:id",
+          ],
         ),
       },
     }),
@@ -447,10 +577,17 @@ const ratingsPaths = {
       summary: "Resumen de la comunidad de un título",
       description: "Promedio, cantidades y distribución. Con sesión suma `mia`.",
       auth: "optional",
-      parameters: [pathParam("titleId", "Id del título"), ...zodToQueryParams(summaryQuerySchema, { season: "Temporada (solo series)" })],
+      parameters: [
+        pathParam("titleId", "Id del título"),
+        ...zodToQueryParams(summaryQuerySchema, { season: "Temporada (solo series)" }),
+      ],
       responses: {
         200: ok("Resumen", ref("RatingSummary")),
-        ...ratingErrors(BAD_TITLE_ID, [404, "Título inexistente o dado de baja", "Título no encontrado"]),
+        ...ratingErrors(BAD_TITLE_ID, [
+          404,
+          "Título inexistente o dado de baja",
+          "Título no encontrado",
+        ]),
       },
     }),
   },
@@ -460,13 +597,20 @@ const ratingsPaths = {
       summary: "Crear o actualizar mi calificación de un título (upsert)",
       description:
         "Una por usuario, título y temporada (`season` null = el título completo). `score` va de 0,5 a 5 en pasos de 0,5; `watchedAt` no puede ser futura. " +
-        "**Modo deslizar:** Me gusta = `{\"season\": null, \"liked\": true}`; Ya la vi = `{\"season\": null, \"watched\": true}` (puede sumar `score`); Quiero verla = `{\"season\": null, \"watchlist\": true}`.",
+        '**Modo deslizar:** Me gusta = `{"season": null, "liked": true}`; Ya la vi = `{"season": null, "watched": true}` (puede sumar `score`); Quiero verla = `{"season": null, "watchlist": true}`.',
       auth: "required",
-      parameters: [pathParam("titleId", "Id del título"), body(zodToSwagger(upsertRatingSchema), "Al menos un dato además de season")],
+      parameters: [
+        pathParam("titleId", "Id del título"),
+        body(zodToSwagger(upsertRatingSchema), "Al menos un dato además de season"),
+      ],
       responses: {
         200: ok("Actualizada", ref("Rating")),
         201: ok("Creada", ref("Rating")),
-        ...ratingErrors([400, "Zod, id del título mal formado o temporada inválida"], 401, [404, "Título inexistente o dado de baja", "Título no encontrado"]),
+        ...ratingErrors([400, "Zod, id del título mal formado o temporada inválida"], 401, [
+          404,
+          "Título inexistente o dado de baja",
+          "Título no encontrado",
+        ]),
       },
     }),
   },
@@ -478,7 +622,10 @@ const ratingsPaths = {
       parameters: [idParam("la calificación")],
       responses: {
         200: ok("Calificación", ref("Rating")),
-        ...ratingErrors(BAD_ID, [404, "No existe, o está oculta / su título dado de baja (salvo dueño o admin)"]),
+        ...ratingErrors(BAD_ID, [
+          404,
+          "No existe, o está oculta / su título dado de baja (salvo dueño o admin)",
+        ]),
       },
     }),
     patch: op({
@@ -504,30 +651,47 @@ const ratingsPaths = {
             watchlist: false,
             hasSpoilers: false,
           }),
-          "Reemplazá ID_DE_OTRO_TITULO por el `_id` de un título (se obtiene con `GET /api/titulos?search=`). Borrá `titleId` y `season` si solo editás los datos"
+          "Reemplazá ID_DE_OTRO_TITULO por el `_id` de un título (se obtiene con `GET /api/titulos?search=`). Borrá `titleId` y `season` si solo editás los datos",
         ),
       ],
       responses: {
         200: ok("Actualizada (con el título nuevo si se movió)", ref("Rating")),
         ...ratingErrors(
-          [400, "Zod (campo no permitido, titleId mal formado, puntaje fuera de rango, ningún campo) o temporada inválida (en una película o inexistente)"],
+          [
+            400,
+            "Zod (campo no permitido, titleId mal formado, puntaje fuera de rango, ningún campo) o temporada inválida (en una película o inexistente)",
+          ],
           401,
           [403, "`user` sobre una ajena", RATING_OF_OTHER],
-          [404, "La calificación no existe (o está oculta y no sos dueño ni admin), o el título de destino no existe o está dado de baja", "Título no encontrado"],
-          [409, "El dueño ya tiene otra calificación de ese título y temporada", "Ya tenés una calificación de ese título (id 665f1c2ab1d4e8a9f0c12345). Editá esa o eliminala antes de mover esta"]
+          [
+            404,
+            "La calificación no existe (o está oculta y no sos dueño ni admin), o el título de destino no existe o está dado de baja",
+            "Título no encontrado",
+          ],
+          [
+            409,
+            "El dueño ya tiene otra calificación de ese título y temporada",
+            "Ya tenés una calificación de ese título (id 665f1c2ab1d4e8a9f0c12345). Editá esa o eliminala antes de mover esta",
+          ],
         ),
       },
     }),
     delete: op({
       tag: "Calificaciones",
       summary: "Borrar u ocultar una calificación",
-      description: "Dueño: baja física (204). Admin sobre una ajena: baja lógica (200, moderación) o, con `permanente=true`, física (204).",
+      description:
+        "Dueño: baja física (204). Admin sobre una ajena: baja lógica (200, moderación) o, con `permanente=true`, física (204).",
       auth: "required",
       parameters: [idParam("la calificación"), ...permanenteParam(deleteRatingQuerySchema)],
       responses: {
         200: ok("Oculta (baja lógica)", ref("Rating")),
         204: ok("Eliminada (baja física)"),
-        ...ratingErrors([400, "Id mal formado, o `permanente` distinto de true/false"], 401, [403, "`user` sobre una ajena", RATING_OF_OTHER], 404),
+        ...ratingErrors(
+          [400, "Id mal formado, o `permanente` distinto de true/false"],
+          401,
+          [403, "`user` sobre una ajena", RATING_OF_OTHER],
+          404,
+        ),
       },
     }),
   },
@@ -538,7 +702,10 @@ const ratingsPaths = {
       description: "Solo admin y superadmin. Idempotente.",
       auth: "required",
       parameters: [idParam("la calificación")],
-      responses: { 200: ok("Activa", ref("Rating")), ...ratingErrors(BAD_ID, 401, [403, "Rol `user`"], 404) },
+      responses: {
+        200: ok("Activa", ref("Rating")),
+        ...ratingErrors(BAD_ID, 401, [403, "Rol `user`"], 404),
+      },
     }),
   },
 };
@@ -560,7 +727,10 @@ const listsPaths = {
         search: "Busca en el nombre",
         estado: ESTADO_HELP,
       }),
-      responses: { 200: ok("Página de listas (`ListSummary` o `PrivateListStub`)", page("ListSummary")), ...listErrors(400) },
+      responses: {
+        200: ok("Página de listas (`ListSummary` o `PrivateListStub`)", page("ListSummary")),
+        ...listErrors(400),
+      },
     }),
     post: op({
       tag: "Listas",
@@ -576,12 +746,16 @@ const listsPaths = {
             isPublic: true,
             items: [{ titleId: "ID_DE_UN_TITULO", note: "La de arranque" }],
           }),
-          "Reemplazá ID_DE_UN_TITULO por el `_id` de un título, o borrá `items` para crear la lista vacía"
+          "Reemplazá ID_DE_UN_TITULO por el `_id` de un título, o borrá `items` para crear la lista vacía",
         ),
       ],
       responses: {
         201: ok("Lista creada", ref("ListDetail")),
-        ...listErrors(400, 401, [404, "Algún título no existe o está dado de baja", "Título no encontrado: 665f1c2ab1d4e8a9f0c12345"]),
+        ...listErrors(400, 401, [
+          404,
+          "Algún título no existe o está dado de baja",
+          "Título no encontrado: 665f1c2ab1d4e8a9f0c12345",
+        ]),
       },
     }),
   },
@@ -589,7 +763,8 @@ const listsPaths = {
     get: op({
       tag: "Listas",
       summary: "Mis listas",
-      description: "Públicas, privadas y ocultas. Con `contiene`, cada una dice si ya tiene ese título.",
+      description:
+        "Públicas, privadas y ocultas. Con `contiene`, cada una dice si ya tiene ese título.",
       auth: "required",
       parameters: zodToQueryParams(myListsQuerySchema, { contiene: "Id de un título" }),
       responses: { 200: ok("Página de listas", page("ListSummary")), ...listErrors(400, 401) },
@@ -599,12 +774,16 @@ const listsPaths = {
     get: op({
       tag: "Listas",
       summary: "Detalle de una lista",
-      description: "Una privada solo la ve su dueño (404 para cualquier otro, admin incluido, DF35).",
+      description:
+        "Una privada solo la ve su dueño (404 para cualquier otro, admin incluido, DF35).",
       auth: "optional",
       parameters: [idParam("la lista")],
       responses: {
         200: ok("Lista con sus títulos", ref("ListDetail")),
-        ...listErrors(BAD_ID, [404, "No existe, es privada y no es tuya, u oculta (salvo dueño o admin)"]),
+        ...listErrors(BAD_ID, [
+          404,
+          "No existe, es privada y no es tuya, u oculta (salvo dueño o admin)",
+        ]),
       },
     }),
     patch: op({
@@ -615,7 +794,16 @@ const listsPaths = {
       parameters: [idParam("la lista"), body(zodToSwagger(updateListSchema), "Al menos un campo")],
       responses: {
         200: ok("Lista actualizada", ref("ListDetail")),
-        ...listErrors(400, 401, [403, "`user` sobre una ajena que ve; admin o superadmin sobre una PRIVADA ajena", LIST_OF_OTHER], 404),
+        ...listErrors(
+          400,
+          401,
+          [
+            403,
+            "`user` sobre una ajena que ve; admin o superadmin sobre una PRIVADA ajena",
+            LIST_OF_OTHER,
+          ],
+          404,
+        ),
       },
     }),
     delete: op({
@@ -631,8 +819,12 @@ const listsPaths = {
         ...listErrors(
           [400, "Id mal formado, o `permanente` distinto de true/false"],
           401,
-          [403, "`user` sobre una ajena que ve; admin o superadmin sobre una privada ajena (\"Las listas privadas son de su dueño: no se pueden moderar\")", "No tenés permisos para borrar una lista de otro usuario"],
-          404
+          [
+            403,
+            '`user` sobre una ajena que ve; admin o superadmin sobre una privada ajena ("Las listas privadas son de su dueño: no se pueden moderar")',
+            "No tenés permisos para borrar una lista de otro usuario",
+          ],
+          404,
         ),
       },
     }),
@@ -646,7 +838,15 @@ const listsPaths = {
       parameters: [idParam("la lista")],
       responses: {
         200: ok("Lista activa", ref("ListDetail")),
-        ...listErrors(BAD_ID, 401, [403, "Rol `user`; o una privada ajena (\"Las listas privadas son de su dueño: no se pueden moderar\")"], 404),
+        ...listErrors(
+          BAD_ID,
+          401,
+          [
+            403,
+            'Rol `user`; o una privada ajena ("Las listas privadas son de su dueño: no se pueden moderar")',
+          ],
+          404,
+        ),
       },
     }),
   },
@@ -662,8 +862,12 @@ const listsPaths = {
         ...listErrors(
           [400, "Zod, lista llena o el título ya está", "El título ya está en la lista"],
           401,
-          [403, "`user` sobre una ajena que ve; admin o superadmin sobre una PRIVADA ajena", LIST_OF_OTHER],
-          [404, "La lista, o el título (\"Título no encontrado\"), no existe"]
+          [
+            403,
+            "`user` sobre una ajena que ve; admin o superadmin sobre una PRIVADA ajena",
+            LIST_OF_OTHER,
+          ],
+          [404, 'La lista, o el título ("Título no encontrado"), no existe'],
         ),
       },
     }),
@@ -677,7 +881,16 @@ const listsPaths = {
       parameters: [idParam("la lista"), body(zodToSwagger(reorderItemsSchema))],
       responses: {
         200: ok("Lista reordenada", ref("ListDetail")),
-        ...listErrors(400, 401, [403, "`user` sobre una ajena que ve; admin o superadmin sobre una PRIVADA ajena", LIST_OF_OTHER], 404),
+        ...listErrors(
+          400,
+          401,
+          [
+            403,
+            "`user` sobre una ajena que ve; admin o superadmin sobre una PRIVADA ajena",
+            LIST_OF_OTHER,
+          ],
+          404,
+        ),
       },
     }),
   },
@@ -693,8 +906,16 @@ const listsPaths = {
         ...listErrors(
           BAD_ID,
           401,
-          [403, "`user` sobre una ajena que ve; admin o superadmin sobre una PRIVADA ajena", LIST_OF_OTHER],
-          [404, "La lista no existe (\"Lista no encontrada\") o el título no estaba", "El título no está en la lista"]
+          [
+            403,
+            "`user` sobre una ajena que ve; admin o superadmin sobre una PRIVADA ajena",
+            LIST_OF_OTHER,
+          ],
+          [
+            404,
+            'La lista no existe ("Lista no encontrada") o el título no estaba',
+            "El título no está en la lista",
+          ],
         ),
       },
     }),
@@ -702,26 +923,35 @@ const listsPaths = {
 };
 
 // ---- Sesiones (propias y, para el admin, de otro usuario). Nunca devuelven tokens (DF37) ----
-const CURRENT_SESSION: ErrorSpec = [400, "Es la sesión actual de quien pide", "Es tu sesión actual: para cerrarla usá Cerrar sesión"];
+const CURRENT_SESSION: ErrorSpec = [
+  400,
+  "Es la sesión actual de quien pide",
+  "Es tu sesión actual: para cerrarla usá Cerrar sesión",
+];
 const OTHER_USER_403: ErrorSpec = [
   403,
-  "Rol `user` (\"No tenés permisos para realizar esta acción\"), o un admin sobre un admin o superadmin",
+  'Rol `user` ("No tenés permisos para realizar esta acción"), o un admin sobre un admin o superadmin',
   "Un administrador solo puede gestionar usuarios con rol usuario",
 ];
 const USER_NOT_FOUND: ErrorSpec = [404, "El usuario no existe", "Usuario no encontrado"];
 const userIdParam = pathParam("userId", "Id del usuario (Better Auth)");
 const sessionsList = (description: string) =>
-  ok(description, { type: "object", properties: { data: { type: "array", items: ref("Session") } } });
+  ok(description, {
+    type: "object",
+    properties: { data: { type: "array", items: ref("Session") } },
+  });
 const revokedCount = (description: string) =>
   ok(description, { type: "object", properties: { revoked: { type: "integer", example: 2 } } });
-const ADMIN_SESSIONS_RULE = "Solo admin y superadmin. Un admin, solo sobre usuarios con rol `user` (o sobre sí mismo); el superadmin, sobre todos (DF17).";
+const ADMIN_SESSIONS_RULE =
+  "Solo admin y superadmin. Un admin, solo sobre usuarios con rol `user` (o sobre sí mismo); el superadmin, sobre todos (DF17).";
 
 const sessionsPaths = {
   "/api/sesiones": {
     get: op({
       tag: "Sesiones",
       summary: "Mis sesiones activas",
-      description: "Cualquier rol. Solo las no vencidas, la actual primero (`current: true`). Sin tokens (DF37).",
+      description:
+        "Cualquier rol. Solo las no vencidas, la actual primero (`current: true`). Sin tokens (DF37).",
       auth: "required",
       responses: { 200: sessionsList("Sesiones"), ...sessionErrors(401) },
     }),
@@ -738,7 +968,8 @@ const sessionsPaths = {
     delete: op({
       tag: "Sesiones",
       summary: "Cerrar una de mis sesiones",
-      description: "La actual no se cierra acá: para eso está \"Cerrar sesión\" (POST /api/auth/sign-out).",
+      description:
+        'La actual no se cierra acá: para eso está "Cerrar sesión" (POST /api/auth/sign-out).',
       auth: "required",
       parameters: [pathParam("id", "Id de la sesión (el de GET /api/sesiones)")],
       responses: {
@@ -754,7 +985,10 @@ const sessionsPaths = {
       description: `${ADMIN_SESSIONS_RULE} Mismo formato que /api/sesiones, sin tokens.`,
       auth: "required",
       parameters: [userIdParam],
-      responses: { 200: sessionsList("Sesiones del usuario"), ...sessionErrors(401, OTHER_USER_403, USER_NOT_FOUND) },
+      responses: {
+        200: sessionsList("Sesiones del usuario"),
+        ...sessionErrors(401, OTHER_USER_403, USER_NOT_FOUND),
+      },
     }),
     delete: op({
       tag: "Sesiones",
@@ -762,7 +996,10 @@ const sessionsPaths = {
       description: `${ADMIN_SESSIONS_RULE} Si es uno mismo, todas menos la actual.`,
       auth: "required",
       parameters: [userIdParam],
-      responses: { 200: revokedCount("Cuántas se cerraron"), ...sessionErrors(401, OTHER_USER_403, USER_NOT_FOUND) },
+      responses: {
+        200: revokedCount("Cuántas se cerraron"),
+        ...sessionErrors(401, OTHER_USER_403, USER_NOT_FOUND),
+      },
     }),
   },
   "/api/sesiones/usuario/{userId}/{sessionId}": {
@@ -771,15 +1008,16 @@ const sessionsPaths = {
       summary: "Cerrar una sesión de un usuario (admin)",
       description: ADMIN_SESSIONS_RULE,
       auth: "required",
-      parameters: [userIdParam, pathParam("sessionId", "Id de la sesión (el de GET /api/sesiones/usuario/{userId})")],
+      parameters: [
+        userIdParam,
+        pathParam("sessionId", "Id de la sesión (el de GET /api/sesiones/usuario/{userId})"),
+      ],
       responses: {
         204: ok("Sesión cerrada"),
-        ...sessionErrors(
-          CURRENT_SESSION,
-          401,
-          OTHER_USER_403,
-          [404, "El usuario no existe (\"Usuario no encontrado\"), o la sesión no existe, venció o no es de ese usuario"]
-        ),
+        ...sessionErrors(CURRENT_SESSION, 401, OTHER_USER_403, [
+          404,
+          'El usuario no existe ("Usuario no encontrado"), o la sesión no existe, venció o no es de ese usuario',
+        ]),
       },
     }),
   },
@@ -802,7 +1040,13 @@ const agentPaths = {
         body({
           ...zodToSwagger(chatSchema),
           example: {
-            messages: [{ role: "user", content: "Me gustaron Interestelar, El origen y Matrix: recomendame una película y explicame por qué" }],
+            messages: [
+              {
+                role: "user",
+                content:
+                  "Me gustaron Interestelar, El origen y Matrix: recomendame una película y explicame por qué",
+              },
+            ],
           },
         }),
       ],
@@ -813,7 +1057,11 @@ const agentPaths = {
           401,
           429,
           [502, "Groq falló o tardó demasiado"],
-          [503, "Falta `GROQ_API_KEY`, o Groq está limitando los pedidos (con `Retry-After`)", "Hay muchas consultas en este momento. Probá de nuevo en unos segundos."]
+          [
+            503,
+            "Falta `GROQ_API_KEY`, o Groq está limitando los pedidos (con `Retry-After`)",
+            "Hay muchas consultas en este momento. Probá de nuevo en unos segundos.",
+          ],
         ),
       },
     }),
@@ -882,7 +1130,10 @@ const swipePaths = {
       }),
       responses: {
         200: {
-          ...ok("Tarjetas; `data` vacío si no queda ninguna fuera de lo marcado y lo excluido", ref("SwipeDeck")),
+          ...ok(
+            "Tarjetas; `data` vacío si no queda ninguna fuera de lo marcado y lo excluido",
+            ref("SwipeDeck"),
+          ),
           examples: { "application/json": { data: [cardExample({})], meta: { rangeDays: 90 } } },
         },
         ...otherErrors(400, 401),
@@ -902,7 +1153,7 @@ const quizPaths = {
         "**Tiempo** (`time`): en películas, `corto` hasta 105 min, `normal` 106 a 135 y `largo` más de 135; en series, `corto` 1 temporada, `normal` 2 o 3 y `largo` 4 o más. " +
         "De lo que cumple se toman los 40 más populares y se ordenan por afinidad con tus gustos (con sesión, sin lo que ya viste) y después por puntaje. " +
         "Si no llegan a 4, se completa aflojando de a un filtro: primero `time` y después `mood` (`meta.relaxed`). " +
-        "**\"Dame otra\":** volvé a pedir con los ids ya mostrados en `exclude`.",
+        '**"Dame otra":** volvé a pedir con los ids ya mostrados en `exclude`.',
       auth: "optional",
       parameters: zodToQueryParams(quizQuerySchema, {
         type: "¿Película o serie?",
@@ -917,7 +1168,9 @@ const quizPaths = {
             "application/json": {
               data: {
                 main: cardExample({ genre: "comedia", runtimeMinutes: 98, seasonsCount: null }),
-                alternatives: [cardExample({ genre: "comedia", runtimeMinutes: 101, seasonsCount: null })],
+                alternatives: [
+                  cardExample({ genre: "comedia", runtimeMinutes: 101, seasonsCount: null }),
+                ],
               },
               meta: { exact: 2, relaxed: [], basedOn: { genres: ["comedia"] } },
             },
@@ -938,7 +1191,7 @@ const homePaths = {
         "F9, DF47. Lo más popular de TMDB entre lo **estrenado en los últimos 90 días** (películas por fecha de estreno, series por primera emisión), en es-MX, **intercalando** película y serie. Sin contenido adulto ni títulos sin imagen de fondo o sin sinopsis. " +
         "Si en 90 días no se llega a 6, el rango se amplía a 180 y a 365. Lo que no está en el catálogo **se importa** (carga bajo demanda); los títulos dados de baja no salen. " +
         "La lista se guarda **en memoria 1 hora** por `type`. " +
-        "**Respaldo:** si TMDB falla o tarda más de 8 s, responde igual 200 con las **destacadas** (`featured`, por puntaje) y `meta.source = \"featured\"` (se reintenta al minuto); si no, `\"tmdb\"`. `data` puede venir vacío si no hay destacadas.",
+        '**Respaldo:** si TMDB falla o tarda más de 8 s, responde igual 200 con las **destacadas** (`featured`, por puntaje) y `meta.source = "featured"` (se reintenta al minuto); si no, `"tmdb"`. `data` puede venir vacío si no hay destacadas.',
       parameters: zodToQueryParams(releasesQuerySchema, {
         type: "all (intercala), solo películas (movie) o solo series (series)",
         limit: "Cuántos títulos traer (1 a 10; por defecto 6)",
@@ -972,9 +1225,9 @@ const homePaths = {
       tag: "Inicio",
       summary: "Tendencias de la semana",
       description:
-        "F9, DF46 y DF48. Fuente de la sección **\"Tendencias de la semana\"** del inicio, que la pide con `window=week`. Lo que es tendencia en TMDB en la semana (`week`) o en el día (`day`, el valor por defecto si no se manda `window`), en es-MX y en el orden de TMDB. Lo que no está en el catálogo **se importa** (carga bajo demanda); los títulos dados de baja no salen. " +
+        'F9, DF46 y DF48. Fuente de la sección **"Tendencias de la semana"** del inicio, que la pide con `window=week`. Lo que es tendencia en TMDB en la semana (`week`) o en el día (`day`, el valor por defecto si no se manda `window`), en es-MX y en el orden de TMDB. Lo que no está en el catálogo **se importa** (carga bajo demanda); los títulos dados de baja no salen. ' +
         "La lista se guarda **en memoria 1 hora** por `window` y `type`. " +
-        "**Respaldo:** si TMDB falla o tarda más de 8 s, responde igual 200 con las **destacadas** (`featured`, por puntaje) y `meta.source = \"featured\"` (se reintenta al minuto); con TMDB, `\"tmdb\"`. `data` puede venir vacío si no hay destacadas.",
+        '**Respaldo:** si TMDB falla o tarda más de 8 s, responde igual 200 con las **destacadas** (`featured`, por puntaje) y `meta.source = "featured"` (se reintenta al minuto); con TMDB, `"tmdb"`. `data` puede venir vacío si no hay destacadas.',
       parameters: zodToQueryParams(tmdbTrendingQuerySchema, {
         window: "day = hoy; week = esta semana",
         type: "all, solo películas (movie) o solo series (series)",
@@ -994,7 +1247,8 @@ const homePaths = {
                   genre: "drama",
                   posterUrl: "https://image.tmdb.org/t/p/w500/ejemplo.jpg",
                   backdropUrl: "https://image.tmdb.org/t/p/w1280/ejemplo.jpg",
-                  overview: "Don Vito Corleone es el patriarca de una de las familias más poderosas de Nueva York…",
+                  overview:
+                    "Don Vito Corleone es el patriarca de una de las familias más poderosas de Nueva York…",
                   tmdbRating: 8.7,
                 },
               ],
@@ -1016,7 +1270,9 @@ const homePaths = {
       auth: "required",
       parameters: HOME_PARAMS,
       responses: {
-        200: homeOk("Títulos recomendados", "HomeRecommended", { basedOn: { titles: ["Breaking Bad"], genres: ["drama", "crimen"] } }),
+        200: homeOk("Títulos recomendados", "HomeRecommended", {
+          basedOn: { titles: ["Breaking Bad"], genres: ["drama", "crimen"] },
+        }),
         ...otherErrors(400, 401),
       },
     }),
@@ -1030,7 +1286,9 @@ const homePaths = {
         "Si no alcanza para `limit`, **completa detrás con los mejor puntuados de TMDB** sin repetir: `meta.fromRatings` dice cuántos salen de la semana y `meta.filled` cuántos son relleno.",
       parameters: HOME_PARAMS,
       responses: {
-        200: homeOk("Títulos en tendencia", "HomeTrending", { meta: { days: 7, fromRatings: 1, filled: 0 } }),
+        200: homeOk("Títulos en tendencia", "HomeTrending", {
+          meta: { days: 7, fromRatings: 1, filled: 0 },
+        }),
         ...otherErrors(400),
       },
     }),
@@ -1054,12 +1312,19 @@ const miscPaths = {
     post: op({
       tag: "Perfil",
       summary: "Agregar email y contraseña a una cuenta social",
-      description: "Para quien entró con GitHub o Google: después puede entrar también con su email.",
+      description:
+        "Para quien entró con GitHub o Google: después puede entrar también con su email.",
       auth: "required",
       parameters: [body(zodToSwagger(setPasswordSchema))],
       responses: {
         204: ok("Contraseña agregada"),
-        ...otherErrors([400, "Zod (8 a 128 caracteres), o la cuenta ya tiene contraseña (\"Tu cuenta ya tiene email y contraseña\")"], 401),
+        ...otherErrors(
+          [
+            400,
+            'Zod (8 a 128 caracteres), o la cuenta ya tiene contraseña ("Tu cuenta ya tiene email y contraseña")',
+          ],
+          401,
+        ),
       },
     }),
   },
@@ -1085,13 +1350,25 @@ const miscPaths = {
         "Si la foto anterior era nuestra, se borra de R2; una de Google o GitHub no se toca.",
       auth: "required",
       consumes: ["multipart/form-data"],
-      parameters: [{ name: "avatar", in: "formData", type: "file", required: true, description: "La imagen (JPG, PNG o WEBP, máx. 2 MB)" }],
+      parameters: [
+        {
+          name: "avatar",
+          in: "formData",
+          type: "file",
+          required: true,
+          description: "La imagen (JPG, PNG o WEBP, máx. 2 MB)",
+        },
+      ],
       responses: {
         200: ok("Foto guardada: el usuario con la URL nueva en `image`", ref("User")),
         ...otherErrors(
-          [400, "Falta el archivo, pesa más de 2 MB, no es JPG / PNG / WEBP o el multipart no es válido", "La imagen no puede pesar más de 2 MB"],
+          [
+            400,
+            "Falta el archivo, pesa más de 2 MB, no es JPG / PNG / WEBP o el multipart no es válido",
+            "La imagen no puede pesar más de 2 MB",
+          ],
           401,
-          503
+          503,
         ),
       },
     }),
@@ -1108,7 +1385,12 @@ const miscPaths = {
     get: op({
       tag: "Sistema",
       summary: "Configuración pública para el front",
-      responses: { 200: ok("Qué login social está habilitado", { type: "object", properties: { googleEnabled: { type: "boolean" } } }) },
+      responses: {
+        200: ok("Qué login social está habilitado", {
+          type: "object",
+          properties: { googleEnabled: { type: "boolean" } },
+        }),
+      },
     }),
   },
   "/health": {
@@ -1134,7 +1416,10 @@ const miscPaths = {
 // app, con los códigos y mensajes reales (probados contra el server). Los endpoints de Better Auth que devuelven o
 // piden tokens de sesión (list-sessions, admin/list-user-sessions, admin/revoke-user-session(s)) están bloqueados
 // por el hook user-management-guard (403 USE_SESSIONS_API) y no se documentan: se usa /api/sesiones.
-const obj = (properties: Record<string, SwaggerSchema>, required: string[] = []): SwaggerSchema => ({
+const obj = (
+  properties: Record<string, SwaggerSchema>,
+  required: string[] = [],
+): SwaggerSchema => ({
   type: "object",
   properties,
   ...(required.length ? { required } : {}),
@@ -1152,9 +1437,13 @@ const authErrors = (...specs: AuthErrorSpec[]): Record<string, SwaggerSchema> =>
     specs.map(([status, description, code, message]) => [
       String(status),
       code
-        ? { description, schema: ref("AuthError"), examples: { "application/json": { code, message } } }
+        ? {
+            description,
+            schema: ref("AuthError"),
+            examples: { "application/json": { code, message } },
+          }
         : { description },
-    ])
+    ]),
   );
 
 const NO_SESSION: AuthErrorSpec = [401, "Sin sesión", "UNAUTHORIZED", "Unauthorized"];
@@ -1170,7 +1459,8 @@ const USER_404: AuthErrorSpec = [404, "El usuario no existe", "USER_NOT_FOUND", 
 const userIdBody = body(obj({ userId: s() }, ["userId"]));
 const userResponse = obj({ user: ref("User") });
 const successResponse = obj({ success: { type: "boolean", example: true } });
-const ADMIN_ONLY_USER = "Un admin solo puede hacerlo sobre usuarios con rol `user` (hook `user-management-guard`, 403); el superadmin, sobre todos.";
+const ADMIN_ONLY_USER =
+  "Un admin solo puede hacerlo sobre usuarios con rol `user` (hook `user-management-guard`, 403); el superadmin, sobre todos.";
 
 const authPaths = {
   "/api/auth/sign-up/email": {
@@ -1189,15 +1479,25 @@ const authPaths = {
               firstName: s("Ana"),
               lastName: s("Pérez"),
             },
-            ["name", "email", "password"]
-          )
+            ["name", "email", "password"],
+          ),
         ),
       ],
       responses: {
         200: ok("Registrado", obj({ token: s(), user: ref("User") })),
         ...authErrors(
-          [400, "Datos inválidos (ej.: contraseña corta) o username repetido (`USERNAME_IS_ALREADY_TAKEN`)", "PASSWORD_TOO_SHORT", "Password too short"],
-          [422, "El email ya existe", "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL", "User already exists. Use another email."]
+          [
+            400,
+            "Datos inválidos (ej.: contraseña corta) o username repetido (`USERNAME_IS_ALREADY_TAKEN`)",
+            "PASSWORD_TOO_SHORT",
+            "Password too short",
+          ],
+          [
+            422,
+            "El email ya existe",
+            "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL",
+            "User already exists. Use another email.",
+          ],
         ),
       },
     }),
@@ -1206,15 +1506,38 @@ const authPaths = {
     post: op({
       tag: "Autenticación",
       summary: "Iniciar sesión con email y contraseña",
-      description: "Setea la cookie de sesión: después, \"Try it out\" en los endpoints con candado ya la manda solo.",
+      description:
+        'Setea la cookie de sesión: después, "Try it out" en los endpoints con candado ya la manda solo.',
       parameters: [
-        body(obj({ email: s("ana@example.com", { format: "email" }), password: s(), rememberMe: { type: "boolean" } }, ["email", "password"])),
+        body(
+          obj(
+            {
+              email: s("ana@example.com", { format: "email" }),
+              password: s(),
+              rememberMe: { type: "boolean" },
+            },
+            ["email", "password"],
+          ),
+        ),
       ],
       responses: {
-        200: ok("Sesión iniciada", obj({ redirect: { type: "boolean" }, token: s(), user: ref("User") })),
+        200: ok(
+          "Sesión iniciada",
+          obj({ redirect: { type: "boolean" }, token: s(), user: ref("User") }),
+        ),
         ...authErrors(
-          [401, "Email o contraseña incorrectos", "INVALID_EMAIL_OR_PASSWORD", "Invalid email or password"],
-          [403, "Usuario dado de baja", "BANNED_USER", "You have been banned from this application. Please contact support if you believe this is an error."]
+          [
+            401,
+            "Email o contraseña incorrectos",
+            "INVALID_EMAIL_OR_PASSWORD",
+            "Invalid email or password",
+          ],
+          [
+            403,
+            "Usuario dado de baja",
+            "BANNED_USER",
+            "You have been banned from this application. Please contact support if you believe this is an error.",
+          ],
         ),
       },
     }),
@@ -1223,9 +1546,19 @@ const authPaths = {
     post: op({
       tag: "Autenticación",
       summary: "Iniciar sesión con GitHub o Google",
-      description: "Devuelve la URL del proveedor; el navegador va ahí y vuelve por /api/auth/callback/{provider}.",
+      description:
+        "Devuelve la URL del proveedor; el navegador va ahí y vuelve por /api/auth/callback/{provider}.",
       parameters: [
-        body(obj({ provider: s(undefined, { enum: ["github", "google"] }), callbackURL: s("/titulos"), errorCallbackURL: s("/login") }, ["provider"])),
+        body(
+          obj(
+            {
+              provider: s(undefined, { enum: ["github", "google"] }),
+              callbackURL: s("/titulos"),
+              errorCallbackURL: s("/login"),
+            },
+            ["provider"],
+          ),
+        ),
       ],
       responses: {
         200: ok("URL del proveedor", obj({ url: s(), redirect: { type: "boolean" } })),
@@ -1237,7 +1570,8 @@ const authPaths = {
     get: op({
       tag: "Autenticación",
       summary: "Vuelta del login social (OAuth)",
-      description: "La llama el proveedor, no el front. Crea o une la cuenta, setea la cookie y redirige al front.",
+      description:
+        "La llama el proveedor, no el front. Crea o une la cuenta, setea la cookie y redirige al front.",
       parameters: [pathParam("provider", "Proveedor", { enum: ["github", "google"] })],
       responses: { 302: ok("Redirige al front (con `?error=` si algo falló)") },
     }),
@@ -1255,23 +1589,35 @@ const authPaths = {
     get: op({
       tag: "Autenticación",
       summary: "Sesión actual",
-      description: "La usa el front (`useSession`). Es la única respuesta que incluye un token: el de la propia sesión actual.",
+      description:
+        "La usa el front (`useSession`). Es la única respuesta que incluye un token: el de la propia sesión actual.",
       auth: "optional",
-      responses: { 200: ok("Sesión y usuario, o null sin sesión", obj({ session: ref("AuthSession"), user: ref("User") })) },
+      responses: {
+        200: ok(
+          "Sesión y usuario, o null sin sesión",
+          obj({ session: ref("AuthSession"), user: ref("User") }),
+        ),
+      },
     }),
   },
   "/api/auth/update-user": {
     post: op({
       tag: "Autenticación",
       summary: "Editar mi perfil",
-      description: "La foto (`image`) no se cambia por acá: 400 `USE_AVATAR_API`, se usa `/api/perfil/avatar` (DF38).",
+      description:
+        "La foto (`image`) no se cambia por acá: 400 `USE_AVATAR_API`, se usa `/api/perfil/avatar` (DF38).",
       auth: "required",
       parameters: [body(obj({ name: s(), username: s(), firstName: s(), lastName: s() }))],
       responses: {
         200: ok("Actualizado", obj({ status: { type: "boolean" } })),
         ...authErrors(
-          [400, "Datos inválidos, username repetido o se mandó `image` (`USE_AVATAR_API`)", "USERNAME_IS_ALREADY_TAKEN", "Username is already taken. Please try another."],
-          NO_SESSION
+          [
+            400,
+            "Datos inválidos, username repetido o se mandó `image` (`USE_AVATAR_API`)",
+            "USERNAME_IS_ALREADY_TAKEN",
+            "Username is already taken. Please try another.",
+          ],
+          NO_SESSION,
         ),
       },
     }),
@@ -1284,7 +1630,12 @@ const authPaths = {
       responses: {
         200: ok("Cuentas", {
           type: "array",
-          items: obj({ id: s(), providerId: s("github"), accountId: s(), createdAt: s(undefined, { format: "date-time" }) }),
+          items: obj({
+            id: s(),
+            providerId: s("github"),
+            accountId: s(),
+            createdAt: s(undefined, { format: "date-time" }),
+          }),
         }),
         ...authErrors(NO_SESSION),
       },
@@ -1295,38 +1646,74 @@ const authPaths = {
       tag: "Autenticación",
       summary: "Vincular GitHub o Google a mi cuenta",
       auth: "required",
-      parameters: [body(obj({ provider: s(undefined, { enum: ["github", "google"] }), callbackURL: s("/perfil") }, ["provider"]))],
-      responses: { 200: ok("URL del proveedor", obj({ url: s(), redirect: { type: "boolean" } })), ...authErrors(NO_SESSION) },
+      parameters: [
+        body(
+          obj(
+            { provider: s(undefined, { enum: ["github", "google"] }), callbackURL: s("/perfil") },
+            ["provider"],
+          ),
+        ),
+      ],
+      responses: {
+        200: ok("URL del proveedor", obj({ url: s(), redirect: { type: "boolean" } })),
+        ...authErrors(NO_SESSION),
+      },
     }),
   },
   "/api/auth/ok": {
     get: op({
       tag: "Autenticación",
       summary: "Healthcheck de Better Auth",
-      responses: { 200: ok("Better Auth responde", obj({ ok: { type: "boolean", example: true } })) },
+      responses: {
+        200: ok("Better Auth responde", obj({ ok: { type: "boolean", example: true } })),
+      },
     }),
   },
   "/api/auth/admin/list-users": {
     get: op({
       tag: "Administración de usuarios",
       summary: "Listar usuarios",
-      description: "Admin y superadmin. El panel del admin filtra los superadmin con `filterField=role&filterOperator=ne&filterValue=superadmin`.",
+      description:
+        "Admin y superadmin. El panel del admin filtra los superadmin con `filterField=role&filterOperator=ne&filterValue=superadmin`.",
       auth: "required",
       parameters: [
         { name: "limit", in: "query", type: "integer" },
         { name: "offset", in: "query", type: "integer" },
         { name: "searchValue", in: "query", type: "string" },
         { name: "searchField", in: "query", type: "string", enum: ["email", "name"] },
-        { name: "searchOperator", in: "query", type: "string", enum: ["contains", "starts_with", "ends_with"] },
+        {
+          name: "searchOperator",
+          in: "query",
+          type: "string",
+          enum: ["contains", "starts_with", "ends_with"],
+        },
         { name: "sortBy", in: "query", type: "string", default: "createdAt" },
         { name: "sortDirection", in: "query", type: "string", enum: ["asc", "desc"] },
         { name: "filterField", in: "query", type: "string" },
         { name: "filterValue", in: "query", type: "string" },
-        { name: "filterOperator", in: "query", type: "string", enum: ["eq", "ne", "lt", "lte", "gt", "gte", "contains"] },
+        {
+          name: "filterOperator",
+          in: "query",
+          type: "string",
+          enum: ["eq", "ne", "lt", "lte", "gt", "gte", "contains"],
+        },
       ],
       responses: {
-        200: ok("Usuarios", obj({ users: { type: "array", items: ref("User") }, total: { type: "integer" }, limit: { type: "integer" }, offset: { type: "integer" } })),
-        ...authErrors(NO_SESSION_ADMIN, [403, "Rol `user`", "YOU_ARE_NOT_ALLOWED_TO_LIST_USERS", "You are not allowed to list users"]),
+        200: ok(
+          "Usuarios",
+          obj({
+            users: { type: "array", items: ref("User") },
+            total: { type: "integer" },
+            limit: { type: "integer" },
+            offset: { type: "integer" },
+          }),
+        ),
+        ...authErrors(NO_SESSION_ADMIN, [
+          403,
+          "Rol `user`",
+          "YOU_ARE_NOT_ALLOWED_TO_LIST_USERS",
+          "You are not allowed to list users",
+        ]),
       },
     }),
   },
@@ -1336,13 +1723,23 @@ const authPaths = {
       summary: "Cambiar el rol de un usuario",
       description: `Nadie se cambia su propio rol (400). Un admin solo puede ascender un \`user\` a \`admin\` (otro rol: 403 \`ADMIN_CAN_ONLY_PROMOTE_TO_ADMIN\`); el superadmin, cualquier cambio. ${ADMIN_ONLY_USER}`,
       auth: "required",
-      parameters: [body(obj({ userId: s(), role: s(undefined, { enum: ["user", "admin", "superadmin"] }) }, ["userId", "role"]))],
+      parameters: [
+        body(
+          obj({ userId: s(), role: s(undefined, { enum: ["user", "admin", "superadmin"] }) }, [
+            "userId",
+            "role",
+          ]),
+        ),
+      ],
       responses: {
         200: ok("Usuario actualizado", userResponse),
         ...authErrors(
           [400, "Su propio rol", "CANNOT_CHANGE_OWN_ROLE", "No podés cambiarte el rol a vos mismo"],
           NO_SESSION_ADMIN,
-          ADMIN_TARGET_403("YOU_ARE_NOT_ALLOWED_TO_CHANGE_USERS_ROLE", "You are not allowed to change users role")
+          ADMIN_TARGET_403(
+            "YOU_ARE_NOT_ALLOWED_TO_CHANGE_USERS_ROLE",
+            "You are not allowed to change users role",
+          ),
         ),
       },
     }),
@@ -1353,14 +1750,25 @@ const authPaths = {
       summary: "Dar de baja a un usuario",
       description: `No puede iniciar sesión y se le cierran las sesiones. ${ADMIN_ONLY_USER}`,
       auth: "required",
-      parameters: [body(obj({ userId: s(), banReason: s(), banExpiresIn: { type: "integer", description: "Segundos; sin esto, indefinido" } }, ["userId"]))],
+      parameters: [
+        body(
+          obj(
+            {
+              userId: s(),
+              banReason: s(),
+              banExpiresIn: { type: "integer", description: "Segundos; sin esto, indefinido" },
+            },
+            ["userId"],
+          ),
+        ),
+      ],
       responses: {
         200: ok("Usuario dado de baja", userResponse),
         ...authErrors(
           [400, "A sí mismo", "YOU_CANNOT_BAN_YOURSELF", "You cannot ban yourself"],
           NO_SESSION_ADMIN,
           ADMIN_TARGET_403("YOU_ARE_NOT_ALLOWED_TO_BAN_USERS", "You are not allowed to ban users"),
-          USER_404
+          USER_404,
         ),
       },
     }),
@@ -1374,7 +1782,10 @@ const authPaths = {
       parameters: [userIdBody],
       responses: {
         200: ok("Usuario reactivado", userResponse),
-        ...authErrors(NO_SESSION_ADMIN, ADMIN_TARGET_403("YOU_ARE_NOT_ALLOWED_TO_BAN_USERS", "You are not allowed to ban users")),
+        ...authErrors(
+          NO_SESSION_ADMIN,
+          ADMIN_TARGET_403("YOU_ARE_NOT_ALLOWED_TO_BAN_USERS", "You are not allowed to ban users"),
+        ),
       },
     }),
   },
@@ -1390,8 +1801,11 @@ const authPaths = {
         ...authErrors(
           [400, "A sí mismo", "YOU_CANNOT_REMOVE_YOURSELF", "You cannot remove yourself"],
           NO_SESSION_ADMIN,
-          ADMIN_TARGET_403("YOU_ARE_NOT_ALLOWED_TO_DELETE_USERS", "You are not allowed to delete users"),
-          USER_404
+          ADMIN_TARGET_403(
+            "YOU_ARE_NOT_ALLOWED_TO_DELETE_USERS",
+            "You are not allowed to delete users",
+          ),
+          USER_404,
         ),
       },
     }),
@@ -1406,7 +1820,7 @@ export const swaggerSpec = {
     description: [
       "API REST de CineBox (TP Final de Metodologías y Desarrollos Web, UAI): títulos, calificaciones y listas.",
       "",
-      "**Sesión:** la maneja Better Auth con una cookie. Abrí esta página desde la URL del **front** (en local `http://localhost:5173/api/docs`, en producción `https://tp2-peliculas.onrender.com/api/docs`) e iniciá sesión en la app o con `POST /api/auth/sign-in/email` acá mismo: el navegador manda la cookie solo en cada \"Try it out\".",
+      '**Sesión:** la maneja Better Auth con una cookie. Abrí esta página desde la URL del **front** (en local `http://localhost:5173/api/docs`, en producción `https://tp2-peliculas.onrender.com/api/docs`) e iniciá sesión en la app o con `POST /api/auth/sign-in/email` acá mismo: el navegador manda la cookie solo en cada "Try it out".',
       "",
       "**Errores:** nuestra API responde `{ success: false, error: { message, details? } }`; Better Auth (`/api/auth/*`), `{ code, message }`.",
       "",
@@ -1429,17 +1843,37 @@ export const swaggerSpec = {
   },
   tags: [
     { name: "Títulos", description: "Modelo 1: películas y series (TMDB y altas manuales)" },
-    { name: "Calificaciones", description: "Modelo 2: puntaje, La vi, Me gusta, Para ver y reseñas" },
+    {
+      name: "Calificaciones",
+      description: "Modelo 2: puntaje, La vi, Me gusta, Para ver y reseñas",
+    },
     { name: "Listas", description: "Modelo 3: listas públicas y privadas de títulos" },
-    { name: "Inicio", description: "Secciones de la home (F9). Las destacadas (featured) son el respaldo de los estrenos y de las tendencias de la semana" },
-    { name: "Deslizar", description: "Modo deslizar (F10): el mazo de tarjetas. Las marcas se guardan como calificaciones" },
+    {
+      name: "Inicio",
+      description:
+        "Secciones de la home (F9). Las destacadas (featured) son el respaldo de los estrenos y de las tendencias de la semana",
+    },
+    {
+      name: "Deslizar",
+      description:
+        "Modo deslizar (F10): el mazo de tarjetas. Las marcas se guardan como calificaciones",
+    },
     { name: "¿Qué veo hoy?", description: "El cuestionario de 3 preguntas (F10). No guarda nada" },
     { name: "TMDB", description: "Búsqueda e import desde The Movie Database" },
-    { name: "Sesiones", description: "Las propias y, para el admin, las de otro usuario (F6). Sin tokens" },
+    {
+      name: "Sesiones",
+      description: "Las propias y, para el admin, las de otro usuario (F6). Sin tokens",
+    },
     { name: "Perfil" },
-    { name: "Agente", description: "Asistente conversacional con Groq y herramientas sobre nuestra base (F8)" },
+    {
+      name: "Agente",
+      description: "Asistente conversacional con Groq y herramientas sobre nuestra base (F8)",
+    },
     { name: "Autenticación", description: "Better Auth (/api/auth/*)" },
-    { name: "Administración de usuarios", description: "Plugin admin de Better Auth: usuarios y roles" },
+    {
+      name: "Administración de usuarios",
+      description: "Plugin admin de Better Auth: usuarios y roles",
+    },
     { name: "Sistema" },
   ],
   paths: {

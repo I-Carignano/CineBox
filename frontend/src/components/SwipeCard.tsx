@@ -75,7 +75,8 @@ export const SwipeCard = ({ card, from, leaving, onSwipe }: SwipeCardProps) => {
   const rotate = offset && !prefersReducedMotion() ? offset.x / 20 : 0;
   let style: CSSProperties = {};
   if (leaving) style = LEAVING[leaving];
-  else if (offset) style = { transform: `translate(${offset.x}px, ${offset.y}px) rotate(${rotate}deg)` };
+  else if (offset)
+    style = { transform: `translate(${offset.x}px, ${offset.y}px) rotate(${rotate}deg)` };
 
   // El cartel aparece de a poco mientras se arrastra y queda pleno cuando soltar ya cuenta.
   const stamp = offset && !leaving ? dragDirection(offset.x, offset.y, TAP_SLOP) : null;

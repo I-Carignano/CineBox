@@ -58,7 +58,11 @@ export const useTitleFilters = (mode: FiltersMode) => {
   // Limpiar no cambia ni el tipo (es una pestaña) ni el estado del panel.
   const clearFilters = () =>
     setSearchParams(
-      toSearchParams({ ...parseFilters(new URLSearchParams(), mode), type: filters.type, estado: filters.estado }),
+      toSearchParams({
+        ...parseFilters(new URLSearchParams(), mode),
+        type: filters.type,
+        estado: filters.estado,
+      }),
     );
 
   const hasActiveFilters = !!filters.search || !!filters.genre;

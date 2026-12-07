@@ -16,7 +16,9 @@ export const LIST_STATUSES = TITLE_STATUSES;
 export type ListStatus = (typeof LIST_STATUSES)[number];
 
 const unknownFieldError = (issue: { code: string; keys?: string[] }) =>
-  issue.code === "unrecognized_keys" ? `Campo no permitido: ${(issue.keys ?? []).join(", ")}` : undefined;
+  issue.code === "unrecognized_keys"
+    ? `Campo no permitido: ${(issue.keys ?? []).join(", ")}`
+    : undefined;
 
 const objectId = (label: string) =>
   z
@@ -24,10 +26,14 @@ const objectId = (label: string) =>
     .trim()
     .regex(/^[0-9a-fA-F]{24}$/, `${label} no es un id válido`);
 
-const hasNoDuplicates = (ids: string[]) => new Set(ids.map((id) => id.toLowerCase())).size === ids.length;
+const hasNoDuplicates = (ids: string[]) =>
+  new Set(ids.map((id) => id.toLowerCase())).size === ids.length;
 
 const nameSchema = z
-  .string({ error: (issue) => (issue.input === undefined ? "El nombre es obligatorio" : "El nombre tiene que ser texto") })
+  .string({
+    error: (issue) =>
+      issue.input === undefined ? "El nombre es obligatorio" : "El nombre tiene que ser texto",
+  })
   .trim()
   .min(1, "El nombre es obligatorio")
   .max(LIST_NAME_MAX, `El nombre admite hasta ${LIST_NAME_MAX} caracteres`);
@@ -50,7 +56,10 @@ const noteSchema = z
   .nullable()
   .optional();
 
-const itemSchema = z.strictObject({ titleId: objectId("titleId"), note: noteSchema }, { error: unknownFieldError });
+const itemSchema = z.strictObject(
+  { titleId: objectId("titleId"), note: noteSchema },
+  { error: unknownFieldError },
+);
 
 // POST /api/listas: name obligatorio; items opcionales, en orden y sin títulos repetidos.
 export const createListSchema = z.strictObject(
@@ -61,17 +70,20 @@ export const createListSchema = z.strictObject(
     items: z
       .array(itemSchema, { error: "items tiene que ser una lista" })
       .max(LIST_ITEMS_MAX, `Una lista admite hasta ${LIST_ITEMS_MAX} títulos`)
-      .refine((items) => hasNoDuplicates(items.map((item) => item.titleId)), "Un título no se puede repetir en la lista")
+      .refine(
+        (items) => hasNoDuplicates(items.map((item) => item.titleId)),
+        "Un título no se puede repetir en la lista",
+      )
       .optional(),
   },
-  { error: unknownFieldError }
+  { error: unknownFieldError },
 );
 
 // PATCH /api/listas/:id: name, description o isPublic (los títulos tienen sus propias rutas).
 export const updateListSchema = z
   .strictObject(
     { name: nameSchema.optional(), description: descriptionSchema, isPublic: isPublicSchema },
-    { error: unknownFieldError }
+    { error: unknownFieldError },
   )
   .refine((obj) => Object.values(obj).some((value) => value !== undefined), {
     error: "Hay que mandar al menos un campo",
@@ -88,7 +100,7 @@ export const reorderItemsSchema = z.strictObject(
       .max(LIST_ITEMS_MAX, `Una lista admite hasta ${LIST_ITEMS_MAX} títulos`)
       .refine(hasNoDuplicates, "Un título no se puede repetir en el orden"),
   },
-  { error: unknownFieldError }
+  { error: unknownFieldError },
 );
 
 const pagination = {
@@ -101,7 +113,9 @@ export const listListsQuerySchema = z.object({
   ...pagination,
   ownerId: z.string().trim().min(1).max(100).optional(),
   search: z.string().trim().max(LIST_NAME_MAX).optional(),
-  estado: z.enum(LIST_STATUSES, { error: 'estado tiene que ser "activas", "inactivas" o "todas"' }).optional(),
+  estado: z
+    .enum(LIST_STATUSES, { error: 'estado tiene que ser "activas", "inactivas" o "todas"' })
+    .optional(),
 });
 
 // GET /api/listas/mias?contiene=<titleId>: para el botón "Agregar a lista" del detalle (hasta 100 por página).

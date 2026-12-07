@@ -55,16 +55,24 @@ const toView = (session: StoredSession, currentId: string | undefined): SessionV
 // El usuario dueño de las sesiones (para las reglas del admin). null si no existe. Sin rol = "user".
 export async function findSessionOwner(userId: string): Promise<SessionOwner | null> {
   const { internalAdapter } = await auth.$context;
-  const user = (await internalAdapter.findUserById(userId)) as { id: string; role?: string | null } | null;
+  const user = (await internalAdapter.findUserById(userId)) as {
+    id: string;
+    role?: string | null;
+  } | null;
   return user ? { id: user.id, role: user.role ?? "user" } : null;
 }
 
 // Las sesiones activas de un usuario. currentId = la sesión de quien pide (solo coincide si mira las suyas).
 // La actual primero; después, de la más reciente a la más vieja.
-export async function listSessions(userId: string, currentId: string | undefined): Promise<SessionView[]> {
+export async function listSessions(
+  userId: string,
+  currentId: string | undefined,
+): Promise<SessionView[]> {
   const sessions = (await activeSessions(userId)).map((session) => toView(session, currentId));
   return sessions.sort(
-    (a, b) => Number(b.current) - Number(a.current) || new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+    (a, b) =>
+      Number(b.current) - Number(a.current) ||
+      new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
   );
 }
 
@@ -72,7 +80,11 @@ export type RevokeResult = "revoked" | "not_found" | "current";
 
 // Cierra UNA sesión de ese usuario (por id). La actual de quien pide no: para eso está "Cerrar sesión" (sign-out
 // borra también la cookie).
-export async function revokeSession(userId: string, sessionId: string, currentId: string | undefined): Promise<RevokeResult> {
+export async function revokeSession(
+  userId: string,
+  sessionId: string,
+  currentId: string | undefined,
+): Promise<RevokeResult> {
   const session = (await activeSessions(userId)).find((item) => item.id === sessionId);
   if (!session) return "not_found";
   if (session.id === currentId) return "current";
@@ -83,7 +95,10 @@ export async function revokeSession(userId: string, sessionId: string, currentId
 }
 
 // Cierra todas las de ese usuario menos la actual de quien pide (si son las propias). Devuelve cuántas cerró.
-export async function revokeOtherSessions(userId: string, currentId: string | undefined): Promise<number> {
+export async function revokeOtherSessions(
+  userId: string,
+  currentId: string | undefined,
+): Promise<number> {
   const others = (await activeSessions(userId)).filter((session) => session.id !== currentId);
   const { internalAdapter } = await auth.$context;
   await Promise.all(others.map((session) => internalAdapter.deleteSession(session.token)));

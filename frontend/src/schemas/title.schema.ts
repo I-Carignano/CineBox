@@ -11,7 +11,10 @@ import type { Title, TitlePayload } from "../types/title";
 // (z.custom y no z.number().refine: Zod 4 rechaza NaN en z.number() con "expected number, received NaN", y un
 // campo vacío tiene que poder guardarse.)
 const optionalNumber = (rule: z.ZodNumber, message: string) =>
-  z.custom<number>((value) => typeof value === "number" && (Number.isNaN(value) || rule.safeParse(value).success), message);
+  z.custom<number>(
+    (value) => typeof value === "number" && (Number.isNaN(value) || rule.safeParse(value).success),
+    message,
+  );
 
 // "Lana Wachowski, Lilly Wachowski" -> ["Lana Wachowski", "Lilly Wachowski"]
 const splitList = (value: string): string[] =>
@@ -30,7 +33,10 @@ export const titleSchema = z.object({
   originalTitle: z.string().trim().max(200, "El título original admite hasta 200 caracteres"),
   releaseDate: z
     .string()
-    .refine((value) => value === "" || z.iso.date().safeParse(value).success, "La fecha no es válida: escribila como dd/mm/aaaa (por ejemplo, 31/03/1999)"),
+    .refine(
+      (value) => value === "" || z.iso.date().safeParse(value).success,
+      "La fecha no es válida: escribila como dd/mm/aaaa (por ejemplo, 31/03/1999)",
+    ),
   runtimeMinutes: optionalNumber(
     z.number().int().min(1).max(1000),
     "La duración va de 1 a 1000 minutos, sin decimales",

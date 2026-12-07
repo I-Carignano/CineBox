@@ -23,12 +23,22 @@ interface UploadErrorOptions {
 }
 
 // Mensaje claro para cada error del back. Los 400, 403, 404 y 409 ya vienen en castellano y dicen qué pasó.
-export const uploadErrorMessage = (err: unknown, { maxMb, fallback, noun = "imágenes" }: UploadErrorOptions): string => {
+export const uploadErrorMessage = (
+  err: unknown,
+  { maxMb, fallback, noun = "imágenes" }: UploadErrorOptions,
+): string => {
   const status = getErrorStatus(err);
   if (status === 413) return `La imagen es demasiado grande: el máximo es ${maxMb} MB`;
-  if (status === 503) return `La subida de ${noun} no está disponible en este momento. Probá más tarde.`;
+  if (status === 503)
+    return `La subida de ${noun} no está disponible en este momento. Probá más tarde.`;
   if (status === 401) return "Tu sesión venció: volvé a iniciar sesión";
-  if (status === undefined || status === 400 || status === 403 || status === 404 || status === 409) {
+  if (
+    status === undefined ||
+    status === 400 ||
+    status === 403 ||
+    status === 404 ||
+    status === 409
+  ) {
     return getErrorMessage(err); // sin conexión o el mensaje del back
   }
   return fallback;

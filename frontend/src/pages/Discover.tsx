@@ -16,7 +16,12 @@ import { ErrorState } from "../components/ui/ErrorState";
 import { FilterIcon } from "../components/ui/icons";
 import { useDiscoverFilters } from "../hooks/useDiscoverFilters";
 import { getErrorMessage } from "../lib/api";
-import { DISCOVER_LIMIT, countActiveFilters, genresForType, toDiscoverQuery } from "../lib/discover";
+import {
+  DISCOVER_LIMIT,
+  countActiveFilters,
+  genresForType,
+  toDiscoverQuery,
+} from "../lib/discover";
 import { useGetDiscoverTitlesQuery, useGetTitleFilterOptionsQuery } from "../store/api";
 
 export const Discover = () => {
@@ -53,7 +58,10 @@ export const Discover = () => {
   const changeType = (type: typeof filters.type) => {
     // Al pasar de pestaña se sacan los géneros que ahí no existen (ej.: Reality en Películas).
     const available = options.data ? genresForType(options.data, type) : null;
-    setFilters({ type, genre: available ? filters.genre.filter((genre) => available.includes(genre)) : filters.genre });
+    setFilters({
+      type,
+      genre: available ? filters.genre.filter((genre) => available.includes(genre)) : filters.genre,
+    });
   };
 
   const titles = data?.data ?? [];
@@ -71,7 +79,9 @@ export const Discover = () => {
     <section className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
         <h1 className="text-3xl font-bold tracking-tight text-text">Descubrir</h1>
-        <p className="text-muted">Encontrá tu próxima película o serie: filtrá por género, año y plataforma.</p>
+        <p className="text-muted">
+          Encontrá tu próxima película o serie: filtrá por género, año y plataforma.
+        </p>
       </div>
 
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -113,7 +123,12 @@ export const Discover = () => {
             <DiscoverFilters {...filtersProps} showSort />
             {/* Pegados abajo de la hoja: se ven aunque haya que scrollear los filtros. */}
             <div className="sticky bottom-0 -mx-2 -mb-2 flex gap-2 border-t border-border bg-surface p-2">
-              <Button variant="secondary" className="flex-1" onClick={clearFilters} disabled={!hasFilters}>
+              <Button
+                variant="secondary"
+                className="flex-1"
+                onClick={clearFilters}
+                disabled={!hasFilters}
+              >
                 Limpiar filtros
               </Button>
               <Button className="flex-1" onClick={() => setSheetOpen(false)}>
@@ -151,7 +166,9 @@ export const Discover = () => {
 
       {!error && data && titles.length === 0 && !pastTheEnd && (
         <EmptyState
-          title={hasFilters ? "No hay títulos con esos filtros" : "Todavía no hay títulos para mostrar"}
+          title={
+            hasFilters ? "No hay títulos con esos filtros" : "Todavía no hay títulos para mostrar"
+          }
           description={
             hasFilters
               ? "Probá con otro género, otros años u otra plataforma."
@@ -169,7 +186,9 @@ export const Discover = () => {
 
       {!error && data && titles.length > 0 && (
         <>
-          <ul className={`${TITLE_GRID_CLASS} transition-opacity ${isFetching ? "opacity-50" : ""}`}>
+          <ul
+            className={`${TITLE_GRID_CLASS} transition-opacity ${isFetching ? "opacity-50" : ""}`}
+          >
             {titles.map((title) => (
               <li key={title._id} className="flex">
                 <TitleCard title={title} from={from} />

@@ -3,7 +3,13 @@
 // Los títulos "manual" nunca se tocan: si uno ya tiene ese (type, tmdbId), se saltea.
 import * as tmdb from "./tmdb.client.js";
 import * as titlesService from "./titles.service.js";
-import { mapMovie, mapSearchResult, mapSeries, TmdbSearchResult, TmdbTitleData } from "./tmdb.mapper.js";
+import {
+  mapMovie,
+  mapSearchResult,
+  mapSeries,
+  TmdbSearchResult,
+  TmdbTitleData,
+} from "./tmdb.mapper.js";
 import { ITitleDocument } from "../models/Title.js";
 import { TitleType } from "../schemas/title.schema.js";
 import { TmdbListItem } from "../types/tmdb.types.js";
@@ -18,12 +24,16 @@ const IMPORT_CONCURRENCY = 8;
 export async function fetchTitleData(type: TitleType, tmdbId: number): Promise<TmdbTitleData> {
   if (type === "movie") {
     const movie = await tmdb.getMovieDetails(tmdbId);
-    const fallback = movie.overview?.trim() ? undefined : (await tmdb.getOverview("movie", tmdbId, tmdb.TMDB_FALLBACK_LANGUAGE)).overview;
+    const fallback = movie.overview?.trim()
+      ? undefined
+      : (await tmdb.getOverview("movie", tmdbId, tmdb.TMDB_FALLBACK_LANGUAGE)).overview;
     return mapMovie(movie, fallback);
   }
 
   const series = await tmdb.getSeriesDetails(tmdbId);
-  const fallback = series.overview?.trim() ? undefined : (await tmdb.getOverview("tv", tmdbId, tmdb.TMDB_FALLBACK_LANGUAGE)).overview;
+  const fallback = series.overview?.trim()
+    ? undefined
+    : (await tmdb.getOverview("tv", tmdbId, tmdb.TMDB_FALLBACK_LANGUAGE)).overview;
   return mapSeries(series, fallback);
 }
 
@@ -33,12 +43,16 @@ export type SyncStatus = "created" | "updated" | "skipped";
 export async function syncTitle(
   type: TitleType,
   tmdbId: number,
-  existing?: ITitleDocument | null
+  existing?: ITitleDocument | null,
 ): Promise<{ title: ITitleDocument; status: SyncStatus }> {
-  const local = existing === undefined ? await titlesService.findTitleByTmdbId(type, tmdbId) : existing;
+  const local =
+    existing === undefined ? await titlesService.findTitleByTmdbId(type, tmdbId) : existing;
   if (local?.source === "manual") return { title: local, status: "skipped" };
 
-  const { title, created } = await titlesService.saveTmdbTitle(local, await fetchTitleData(type, tmdbId));
+  const { title, created } = await titlesService.saveTmdbTitle(
+    local,
+    await fetchTitleData(type, tmdbId),
+  );
   return { title, status: created ? "created" : "updated" };
 }
 
@@ -47,7 +61,7 @@ export async function syncTitle(
 // La usan GET /api/titulos/tmdb/:type/:tmdbId y las listas de TMDB del inicio (estrenos y tendencias).
 export async function getOrImportTitle(
   type: TitleType,
-  tmdbId: number
+  tmdbId: number,
 ): Promise<{ title: ITitleDocument; status: SyncStatus | "existing" }> {
   const existing = await titlesService.findTitleByTmdbId(type, tmdbId);
   if (existing) return { title: existing, status: "existing" };
@@ -83,7 +97,8 @@ function normalizeTitle(value: string | null | undefined): string {
     .trim();
 }
 
-const yearOf = (value: string | null | undefined): number | null => (value ? Number(value.slice(0, 4)) || null : null);
+const yearOf = (value: string | null | undefined): number | null =>
+  value ? Number(value.slice(0, 4)) || null : null;
 
 // Match claro: mismo año ±1 y (título normalizado igual, o el primer resultado con popularidad alta).
 function pickMatch(
@@ -91,9 +106,10 @@ function pickMatch(
   type: TitleType,
   wantedTitles: string[],
   year: number | null,
-  language: string
+  language: string,
 ): TmdbMatch | null {
-  const releaseYear = (item: TmdbListItem) => yearOf(type === "movie" ? item.release_date : item.first_air_date);
+  const releaseYear = (item: TmdbListItem) =>
+    yearOf(type === "movie" ? item.release_date : item.first_air_date);
   const nearYear = (item: TmdbListItem) => {
     const itemYear = releaseYear(item);
     return year === null || (itemYear !== null && Math.abs(itemYear - year) <= 1);
@@ -110,13 +126,18 @@ function pickMatch(
     (item) =>
       nearYear(item) &&
       [item.title, item.original_title, item.name, item.original_name].some((candidate) =>
-        wantedTitles.includes(normalizeTitle(candidate))
-      )
+        wantedTitles.includes(normalizeTitle(candidate)),
+      ),
   );
   if (byTitle) return toMatch(byTitle, "título");
 
   const first = results[0];
-  if (first && year !== null && nearYear(first) && (first.vote_count ?? 0) >= HIGH_POPULARITY_VOTES) {
+  if (
+    first &&
+    year !== null &&
+    nearYear(first) &&
+    (first.vote_count ?? 0) >= HIGH_POPULARITY_VOTES
+  ) {
     return toMatch(first, "popularidad");
   }
   return null;
@@ -158,7 +179,11 @@ export type LinkResult = { status: "linked" } | { status: "conflict"; other: ITi
 // Vincula un título manual con su tmdbId: lo pasa a source "tmdb" y lo completa con el mapper, conservando el
 // _id, featured, active, deletedAt y createdBy. Si otro título ya tiene ese (type, tmdbId), no toca nada.
 // dryRun: solo revisa el conflicto, sin pedir el detalle ni guardar.
-export async function linkManualTitle(title: ITitleDocument, tmdbId: number, dryRun = false): Promise<LinkResult> {
+export async function linkManualTitle(
+  title: ITitleDocument,
+  tmdbId: number,
+  dryRun = false,
+): Promise<LinkResult> {
   const other = await titlesService.findTitleByTmdbId(title.type, tmdbId);
   if (other && !other._id.equals(title._id)) return { status: "conflict", other };
   if (dryRun) return { status: "linked" };
@@ -193,7 +218,10 @@ export async function search({ q, type, page }: SearchInput): Promise<SearchResp
 
   const localIds = await titlesService.findActiveIdsByTmdb(results);
   return {
-    data: results.map((result) => ({ ...result, localId: localIds.get(`${result.type}:${result.tmdbId}`) ?? null })),
+    data: results.map((result) => ({
+      ...result,
+      localId: localIds.get(`${result.type}:${result.tmdbId}`) ?? null,
+    })),
     // total y totalPages son los de TMDB (en "all" incluyen las personas que se descartan).
     meta: {
       total: response.total_results,
@@ -229,15 +257,16 @@ export type ImportProgress = (done: number, total: number, summary: ImportSummar
 async function popularIds(kind: "movie" | "tv", count: number): Promise<number[]> {
   if (count <= 0) return [];
   const ids = new Set<number>();
-  const addPage = (items: { id: number }[]) => items.forEach((item) => ids.size < count && ids.add(item.id));
+  const addPage = (items: { id: number }[]) =>
+    items.forEach((item) => ids.size < count && ids.add(item.id));
   const logFailure = (reason: unknown) =>
     console.error(
-      `[tmdb] no se pudo leer una página de populares (${kind}): ${reason instanceof Error ? reason.message : String(reason)}`
+      `[tmdb] no se pudo leer una página de populares (${kind}): ${reason instanceof Error ? reason.message : String(reason)}`,
     );
 
   const firstPages = Math.min(TMDB_MAX_PAGE, Math.ceil(count / TMDB_PAGE_SIZE));
   const results = await Promise.allSettled(
-    Array.from({ length: firstPages }, (_, index) => tmdb.getPopular(kind, index + 1))
+    Array.from({ length: firstPages }, (_, index) => tmdb.getPopular(kind, index + 1)),
   );
   const failed = results.filter((result) => result.status === "rejected");
   if (failed.length === results.length) throw failed[0].reason;
@@ -260,7 +289,11 @@ async function popularIds(kind: "movie" | "tv", count: number): Promise<number[]
 }
 
 // Corre `worker` sobre todos los items con `limit` a la vez (lo reusa scripts/resincronizar-tmdb.ts).
-export async function runPool<T>(items: T[], limit: number, worker: (item: T) => Promise<void>): Promise<void> {
+export async function runPool<T>(
+  items: T[],
+  limit: number,
+  worker: (item: T) => Promise<void>,
+): Promise<void> {
   let next = 0;
   const runners = Array.from({ length: Math.min(limit, items.length) }, async () => {
     while (next < items.length) await worker(items[next++]);
@@ -269,9 +302,15 @@ export async function runPool<T>(items: T[], limit: number, worker: (item: T) =>
 }
 
 // Importa las películas y series más populares. Un título que falla se cuenta y se loguea, pero no corta el resto.
-export async function importPopular({ movies, series }: ImportInput, onProgress?: ImportProgress): Promise<ImportSummary> {
+export async function importPopular(
+  { movies, series }: ImportInput,
+  onProgress?: ImportProgress,
+): Promise<ImportSummary> {
   const startedAt = Date.now();
-  const [movieIds, seriesIds] = await Promise.all([popularIds("movie", movies), popularIds("tv", series)]);
+  const [movieIds, seriesIds] = await Promise.all([
+    popularIds("movie", movies),
+    popularIds("tv", series),
+  ]);
   const jobs: [TitleType, number][] = [
     ...movieIds.map((id): [TitleType, number] => ["movie", id]),
     ...seriesIds.map((id): [TitleType, number] => ["series", id]),

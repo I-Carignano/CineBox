@@ -189,17 +189,26 @@ export const AdminUsers = () => {
       )}
 
       {notice && (
-        <p role="status" className="rounded border border-success/40 bg-success/10 p-3 text-sm text-green-300">
+        <p
+          role="status"
+          className="rounded border border-success/40 bg-success/10 p-3 text-sm text-green-300"
+        >
           {notice}
         </p>
       )}
       {actionError && (
-        <p role="alert" className="rounded border border-danger/40 bg-danger/10 p-3 text-sm text-red-300">
+        <p
+          role="alert"
+          className="rounded border border-danger/40 bg-danger/10 p-3 text-sm text-red-300"
+        >
           {actionError}
         </p>
       )}
       {loadError && (
-        <p role="alert" className="rounded border border-danger/40 bg-danger/10 p-3 text-sm text-red-300">
+        <p
+          role="alert"
+          className="rounded border border-danger/40 bg-danger/10 p-3 text-sm text-red-300"
+        >
           {loadError}
         </p>
       )}
@@ -209,9 +218,7 @@ export const AdminUsers = () => {
         </p>
       )}
 
-      {users && users.length === 0 && (
-        <p className="text-muted">No hay usuarios registrados.</p>
-      )}
+      {users && users.length === 0 && <p className="text-muted">No hay usuarios registrados.</p>}
 
       {users && users.length > 0 && (
         <>
@@ -256,7 +263,12 @@ export const AdminUsers = () => {
                     <tr key={user.id}>
                       <td className="px-3 py-2">
                         <span className="flex items-center gap-2">
-                          <Avatar name={user.name} email={user.email} image={user.image} size="sm" />
+                          <Avatar
+                            name={user.name}
+                            email={user.email}
+                            image={user.image}
+                            size="sm"
+                          />
                           {user.username ? `@${user.username}` : "—"}
                         </span>
                       </td>
@@ -293,9 +305,7 @@ export const AdminUsers = () => {
                           roleLabel(user.role)
                         )}
                       </td>
-                      <td
-                        className={`px-3 py-2 ${user.banned ? "text-danger" : "text-success"}`}
-                      >
+                      <td className={`px-3 py-2 ${user.banned ? "text-danger" : "text-success"}`}>
                         {user.banned ? "De baja" : "Activo"}
                       </td>
                       <td className="px-3 py-2">
@@ -316,7 +326,9 @@ export const AdminUsers = () => {
                                 <button
                                   type="button"
                                   onClick={() =>
-                                    user.banned ? applyUnban(user) : setPending({ kind: "ban", user })
+                                    user.banned
+                                      ? applyUnban(user)
+                                      : setPending({ kind: "ban", user })
                                   }
                                   disabled={busy}
                                   className="rounded border border-border px-2 py-1 hover:bg-surface-2 disabled:opacity-50"
@@ -358,7 +370,11 @@ export const AdminUsers = () => {
       )}
 
       {sessionsOf && (
-        <Modal title={`Sesiones de ${who(sessionsOf)}`} size="lg" onClose={() => setSessionsOf(null)}>
+        <Modal
+          title={`Sesiones de ${who(sessionsOf)}`}
+          size="lg"
+          onClose={() => setSessionsOf(null)}
+        >
           <SessionManager userId={sessionsOf.id} ownerLabel={who(sessionsOf)} />
           <div className="mt-6 flex justify-end">
             <Button variant="secondary" onClick={() => setSessionsOf(null)}>

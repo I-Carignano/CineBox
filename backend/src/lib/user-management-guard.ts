@@ -35,7 +35,10 @@ export const userManagementGuard = createAuthMiddleware(async (ctx) => {
   }
   const changesImage =
     (ctx.path === "/update-user" && ctx.body && "image" in ctx.body) ||
-    (ctx.path === "/admin/update-user" && ctx.body?.data && typeof ctx.body.data === "object" && "image" in ctx.body.data);
+    (ctx.path === "/admin/update-user" &&
+      ctx.body?.data &&
+      typeof ctx.body.data === "object" &&
+      "image" in ctx.body.data);
   if (changesImage) {
     throw APIError.from("BAD_REQUEST", {
       code: "USE_AVATAR_API",

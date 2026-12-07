@@ -4,7 +4,14 @@ import { AdminLayout } from "../layouts/AdminLayout";
 import { Layout } from "../layouts/Layout";
 import { ADMIN_ROLES } from "../lib/roles";
 import { ProfileGate } from "./ProfileGate";
-import { Discover, Assistant, AdminTitles, AdminUsers, AdminReviews, AdminLists } from "./lazy-pages";
+import {
+  Discover,
+  Assistant,
+  AdminTitles,
+  AdminUsers,
+  AdminReviews,
+  AdminLists,
+} from "./lazy-pages";
 import { LazyPage } from "./LazyPage";
 import { ProtectedRoute } from "./ProtectedRoute";
 import { ComingSoon } from "../pages/ComingSoon";
@@ -60,7 +67,14 @@ export const router = createBrowserRouter([
           { path: "peliculas/:id", loader: ({ params }) => redirect(`/titulos/${params.id}`) },
 
           // Descubrir (F10, DF57): los filtros van en la URL.
-          { path: "descubrir", element: <LazyPage><Discover /></LazyPage> },
+          {
+            path: "descubrir",
+            element: (
+              <LazyPage>
+                <Discover />
+              </LazyPage>
+            ),
+          },
           // ¿Qué veo hoy? (F10, DF55): las respuestas van en la URL.
           { path: "que-veo-hoy", element: <Tonight /> },
           // Lo que todavía no existe: una sola página "Próximamente" (nada de links rotos).
@@ -79,7 +93,14 @@ export const router = createBrowserRouter([
             element: <ProtectedRoute />,
             children: [
               { path: "perfil", element: <Profile /> },
-              { path: "asistente", element: <LazyPage><Assistant /></LazyPage> },
+              {
+                path: "asistente",
+                element: (
+                  <LazyPage>
+                    <Assistant />
+                  </LazyPage>
+                ),
+              },
               { path: "deslizar", element: <SwipeMode /> },
             ],
           },
@@ -92,10 +113,38 @@ export const router = createBrowserRouter([
                 path: "admin",
                 element: <AdminLayout />,
                 children: [
-                  { index: true, element: <LazyPage><AdminTitles /></LazyPage> },
-                  { path: "usuarios", element: <LazyPage><AdminUsers /></LazyPage> },
-                  { path: "resenas", element: <LazyPage><AdminReviews /></LazyPage> },
-                  { path: "listas", element: <LazyPage><AdminLists /></LazyPage> },
+                  {
+                    index: true,
+                    element: (
+                      <LazyPage>
+                        <AdminTitles />
+                      </LazyPage>
+                    ),
+                  },
+                  {
+                    path: "usuarios",
+                    element: (
+                      <LazyPage>
+                        <AdminUsers />
+                      </LazyPage>
+                    ),
+                  },
+                  {
+                    path: "resenas",
+                    element: (
+                      <LazyPage>
+                        <AdminReviews />
+                      </LazyPage>
+                    ),
+                  },
+                  {
+                    path: "listas",
+                    element: (
+                      <LazyPage>
+                        <AdminLists />
+                      </LazyPage>
+                    ),
+                  },
                 ],
               },
             ],

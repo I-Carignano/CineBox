@@ -6,7 +6,12 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { getErrorMessage } from "../lib/api";
 import { GENRES, GENRE_LABELS, TITLE_TYPES, TYPE_LABELS } from "../lib/titles";
-import { emptyTitle, titleSchema, toTitleFormValues, type TitleFormValues } from "../schemas/title.schema";
+import {
+  emptyTitle,
+  titleSchema,
+  toTitleFormValues,
+  type TitleFormValues,
+} from "../schemas/title.schema";
 import type { Title } from "../types/title";
 import { DateInput } from "./DateInput";
 import { FormField } from "./FormField";
@@ -69,7 +74,12 @@ export const TitleForm = ({ title, onSave, onCancel }: TitleFormProps) => {
               </option>
             ))}
           </SelectField>
-          <FormField label="Título" type="text" error={errors.title?.message} {...register("title")} />
+          <FormField
+            label="Título"
+            type="text"
+            error={errors.title?.message}
+            {...register("title")}
+          />
           <FormField
             label="Título original (opcional)"
             type="text"
@@ -90,7 +100,11 @@ export const TitleForm = ({ title, onSave, onCancel }: TitleFormProps) => {
             )}
           />
           <FormField
-            label={isSeries ? "Duración por episodio, en minutos (opcional)" : "Duración en minutos (opcional)"}
+            label={
+              isSeries
+                ? "Duración por episodio, en minutos (opcional)"
+                : "Duración en minutos (opcional)"
+            }
             type="number"
             inputMode="numeric"
             min={1}
@@ -111,7 +125,11 @@ export const TitleForm = ({ title, onSave, onCancel }: TitleFormProps) => {
         </div>
 
         <FormField
-          label={isSeries ? "Creadores, separados por coma (opcional)" : "Dirección, separada por coma (opcional)"}
+          label={
+            isSeries
+              ? "Creadores, separados por coma (opcional)"
+              : "Dirección, separada por coma (opcional)"
+          }
           type="text"
           error={errors.directors?.message}
           {...register("directors")}
@@ -132,7 +150,9 @@ export const TitleForm = ({ title, onSave, onCancel }: TitleFormProps) => {
                       active={selected}
                       onClick={() =>
                         field.onChange(
-                          selected ? field.value.filter((value) => value !== genre) : [...field.value, genre],
+                          selected
+                            ? field.value.filter((value) => value !== genre)
+                            : [...field.value, genre],
                         )
                       }
                     >

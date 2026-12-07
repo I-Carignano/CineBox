@@ -12,7 +12,10 @@ export const reviewFormSchema = z.object({
   hasSpoilers: z.boolean(),
   watchedAt: z
     .string()
-    .refine((value) => value === "" || isoToDate(value) !== null, "La fecha no es válida: escribila como dd/mm/aaaa (por ejemplo, 31/03/2026)")
+    .refine(
+      (value) => value === "" || isoToDate(value) !== null,
+      "La fecha no es válida: escribila como dd/mm/aaaa (por ejemplo, 31/03/2026)",
+    )
     .refine(
       (value) => value === "" || value <= todayISO(),
       "La fecha en que la viste no puede ser futura",
@@ -61,7 +64,10 @@ const dateField = z
     (value) => value === "" || isoToDate(value) !== null,
     "La fecha no es válida: escribila como dd/mm/aaaa (por ejemplo, 31/03/2026)",
   )
-  .refine((value) => value === "" || value <= todayISO(), "La fecha en que la viste no puede ser futura");
+  .refine(
+    (value) => value === "" || value <= todayISO(),
+    "La fecha en que la viste no puede ser futura",
+  );
 
 export const adminReviewFormSchema = z
   .object({
@@ -78,8 +84,15 @@ export const adminReviewFormSchema = z
   })
   .refine(
     (values) =>
-      values.score > 0 || values.review.trim() !== "" || values.watched || values.liked || values.watchlist,
-    { error: "Cargá al menos un dato: puntaje, reseña o alguna marca (la vi, me gusta, para ver)", path: ["review"] },
+      values.score > 0 ||
+      values.review.trim() !== "" ||
+      values.watched ||
+      values.liked ||
+      values.watchlist,
+    {
+      error: "Cargá al menos un dato: puntaje, reseña o alguna marca (la vi, me gusta, para ver)",
+      path: ["review"],
+    },
   );
 
 export type AdminReviewFormValues = z.infer<typeof adminReviewFormSchema>;
@@ -112,7 +125,9 @@ export const toAdminReviewFormValues = (rating: Rating): AdminReviewFormValues =
 // Lo que se manda, igual para el POST y el PATCH (menos titleId y season, que son la clave y solo van al crear).
 // Puntuar implica haberla visto (lo mismo que hace el backend cuando no se manda `watched`). La fecha solo va si está
 // vista (si no, 400); vacía = hoy (lo pone el backend). null = sacar el puntaje, la reseña o la fecha.
-export const toAdminReviewPayload = (values: AdminReviewFormValues): Omit<RatingPayload, "season"> => {
+export const toAdminReviewPayload = (
+  values: AdminReviewFormValues,
+): Omit<RatingPayload, "season"> => {
   const review = values.review.trim();
   const watched = values.watched || values.score > 0;
   return {

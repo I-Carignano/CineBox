@@ -40,7 +40,10 @@ export const QuizQuestion = ({ number, step, onChoose, onBack }: QuizQuestionPro
     {/* Decorativa: el paso ya está en texto. */}
     <div aria-hidden="true" className="flex gap-1.5">
       {Array.from({ length: QUIZ_LENGTH }, (_, index) => (
-        <span key={index} className={`h-1.5 flex-1 rounded-full ${index < number ? "bg-gold" : "bg-surface-2"}`} />
+        <span
+          key={index}
+          className={`h-1.5 flex-1 rounded-full ${index < number ? "bg-gold" : "bg-surface-2"}`}
+        />
       ))}
     </div>
     <h2 id="quiz-question" className="text-center text-xl font-semibold sm:text-2xl">

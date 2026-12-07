@@ -17,7 +17,8 @@ import { SparklesIcon } from "./ui/icons";
 import { Skeleton } from "./ui/Skeleton";
 
 // 3 en una fila: en celular se reparten el ancho; desde 640 px, del tamaño de las cards del resto de la app.
-const ALTERNATIVES_CLASS = "grid grid-cols-3 gap-3 sm:grid-cols-[repeat(3,11rem)] sm:justify-center sm:gap-4";
+const ALTERNATIVES_CLASS =
+  "grid grid-cols-3 gap-3 sm:grid-cols-[repeat(3,11rem)] sm:justify-center sm:gap-4";
 
 // Misma forma que el resultado: la tarjeta grande y las 3 de abajo.
 const QuizSkeleton = () => (
@@ -61,7 +62,8 @@ export const QuizResult = ({ answers, from, onRestart }: QuizResultProps) => {
   );
 
   // replace: "atrás" vuelve a las preguntas, no pasa tanda por tanda.
-  const showFrom = (exclude: string[]) => setSearchParams(searchParams, { replace: true, state: { shown: exclude } });
+  const showFrom = (exclude: string[]) =>
+    setSearchParams(searchParams, { replace: true, state: { shown: exclude } });
 
   const restartButton = (
     <Button variant="secondary" onClick={onRestart}>
@@ -116,13 +118,17 @@ export const QuizResult = ({ answers, from, onRestart }: QuizResultProps) => {
         Te proponemos: {main.title}
       </p>
       {notice && (
-        <p role="status" className="rounded-[10px] border border-gold/40 bg-gold-soft px-3 py-2 text-center text-sm">
+        <p
+          role="status"
+          className="rounded-[10px] border border-gold/40 bg-gold-soft px-3 py-2 text-center text-sm"
+        >
           {notice}
         </p>
       )}
       {session && liked.length > 0 && (
         <p className="text-center text-sm text-muted">
-          Porque te gusta: <span className="text-gold">{liked.map((genre) => GENRE_LABELS[genre]).join(", ")}</span>
+          Porque te gusta:{" "}
+          <span className="text-gold">{liked.map((genre) => GENRE_LABELS[genre]).join(", ")}</span>
         </p>
       )}
       {/* key: cada título arranca sin el error de imagen ni el modal del anterior. */}

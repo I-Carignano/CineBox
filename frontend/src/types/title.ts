@@ -1,5 +1,12 @@
 // Misma forma que ITitle en el backend (backend/src/models/Title.ts). El JSON no trae tipos: los declaramos a mano.
-import type { DiscoverSort, Genre, SortField, SortOrder, TitleStatus, TitleType } from "../lib/titles";
+import type {
+  DiscoverSort,
+  Genre,
+  SortField,
+  SortOrder,
+  TitleStatus,
+  TitleType,
+} from "../lib/titles";
 
 export interface CastMember {
   name: string;

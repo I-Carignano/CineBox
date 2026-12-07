@@ -218,7 +218,11 @@ const ListContent = ({ list, owner }: { list: ListDetailData; owner: boolean }) 
 
   return (
     <div className="flex flex-col gap-5">
-      <button type="button" onClick={goBack} className="self-start text-sm text-muted hover:text-gold">
+      <button
+        type="button"
+        onClick={goBack}
+        className="self-start text-sm text-muted hover:text-gold"
+      >
         ← Volver
       </button>
 
@@ -269,7 +273,9 @@ const ListContent = ({ list, owner }: { list: ListDetailData; owner: boolean }) 
           icon={<ListIcon className="size-6" />}
           title="Esta lista todavía no tiene títulos."
           description={
-            owner ? 'Tocá "+ Agregar títulos" o entrá a cualquier película o serie y tocá "Agregar a lista".' : undefined
+            owner
+              ? 'Tocá "+ Agregar títulos" o entrá a cualquier película o serie y tocá "Agregar a lista".'
+              : undefined
           }
           action={
             owner ? (
@@ -281,31 +287,31 @@ const ListContent = ({ list, owner }: { list: ListDetailData; owner: boolean }) 
         />
       ) : (
         <>
-        {owner && (
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold">Títulos</h2>
-            <Button size="sm" disabled={busy} onClick={() => setPicking(true)}>
-              + Agregar títulos
-            </Button>
-          </div>
-        )}
-        <ol
-          aria-label={`Títulos de ${list.name}`}
-          className={`flex flex-col gap-3 transition-opacity ${busy ? "opacity-60" : ""}`}
-        >
-          {list.items.map((item, index) => (
-            <ItemRow
-              key={item.titleId}
-              item={item}
-              position={index + 1}
-              total={list.items.length}
-              owner={owner}
-              busy={busy}
-              onMove={(direction) => move(index, direction)}
-              onRemove={() => remove(item)}
-            />
-          ))}
-        </ol>
+          {owner && (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-lg font-semibold">Títulos</h2>
+              <Button size="sm" disabled={busy} onClick={() => setPicking(true)}>
+                + Agregar títulos
+              </Button>
+            </div>
+          )}
+          <ol
+            aria-label={`Títulos de ${list.name}`}
+            className={`flex flex-col gap-3 transition-opacity ${busy ? "opacity-60" : ""}`}
+          >
+            {list.items.map((item, index) => (
+              <ItemRow
+                key={item.titleId}
+                item={item}
+                position={index + 1}
+                total={list.items.length}
+                owner={owner}
+                busy={busy}
+                onMove={(direction) => move(index, direction)}
+                onRemove={() => remove(item)}
+              />
+            ))}
+          </ol>
         </>
       )}
 

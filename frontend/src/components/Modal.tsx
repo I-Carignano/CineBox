@@ -70,10 +70,11 @@ export const Modal = ({
         full
           ? "m-0 h-dvh max-h-none w-full max-w-none overflow-hidden rounded-none border-0 open:flex open:flex-col sm:m-auto sm:h-[92dvh] sm:w-[calc(100%-3rem)] sm:max-w-6xl sm:rounded-xl sm:border"
           : `max-h-[90vh] overflow-y-auto ${
-        sheet
-          ? "mt-auto mb-0 w-full max-w-lg rounded-t-2xl border-b-0 sm:m-auto sm:max-w-sm sm:rounded-2xl sm:border-b"
-          : `m-auto w-[calc(100%-2rem)] rounded-xl ${size === "lg" ? "max-w-2xl" : "max-w-md"}`
-      }`}`}
+              sheet
+                ? "mt-auto mb-0 w-full max-w-lg rounded-t-2xl border-b-0 sm:m-auto sm:max-w-sm sm:rounded-2xl sm:border-b"
+                : `m-auto w-[calc(100%-2rem)] rounded-xl ${size === "lg" ? "max-w-2xl" : "max-w-md"}`
+            }`
+      }`}
     >
       <div
         className={
@@ -84,7 +85,12 @@ export const Modal = ({
               : "p-4 sm:p-6"
         }
       >
-        {sheet && <div aria-hidden="true" className="mx-auto mt-1 mb-2 h-1 w-10 rounded-full bg-border sm:hidden" />}
+        {sheet && (
+          <div
+            aria-hidden="true"
+            className="mx-auto mt-1 mb-2 h-1 w-10 rounded-full bg-border sm:hidden"
+          />
+        )}
         <h2 id={titleId} className={sheet || full ? "sr-only" : "mb-4 text-lg font-semibold"}>
           {title}
         </h2>

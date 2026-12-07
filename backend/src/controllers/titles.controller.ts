@@ -27,7 +27,9 @@ import { ITitleDocument } from "../models/Title.js";
 // GET /api/titulos?page=1&search=...: la query ya viene validada en res.locals.query.
 // ?estado=inactivas|todas solo lo respeta el service si quien pide es admin (req.user lo carga optionalAuth).
 export async function listTitles(req: Request, res: Response): Promise<void> {
-  res.status(200).json(await titlesService.listTitles(res.locals.query as ListTitlesInput, isAdmin(req.user)));
+  res
+    .status(200)
+    .json(await titlesService.listTitles(res.locals.query as ListTitlesInput, isAdmin(req.user)));
 }
 
 // GET /api/titulos/filtros: lo que hay para elegir en Descubrir (géneros por tipo, rango de años y plataformas).
@@ -38,7 +40,11 @@ export async function getTitleFilters(_req: Request, res: Response): Promise<voi
 // Busca el título por id y responde 400 (id mal formado) o 404 (no existe) si corresponde.
 // includeInactive: si es false, un título dado de baja también da 404 (lo público no lo ve).
 // Devuelve null cuando ya respondió el error.
-async function findOrReply(id: string, res: Response, includeInactive: boolean): Promise<ITitleDocument | null> {
+async function findOrReply(
+  id: string,
+  res: Response,
+  includeInactive: boolean,
+): Promise<ITitleDocument | null> {
   if (!isValidObjectId(id)) {
     sendError(res, 400, "El id no es válido");
     return null;
@@ -58,11 +64,13 @@ async function replyIfTmdbIdTaken(
   type: TitleType,
   tmdbId: number | null | undefined,
   res: Response,
-  exceptId?: string
+  exceptId?: string,
 ): Promise<boolean> {
   if (tmdbId === null || tmdbId === undefined) return false;
   if (!(await titlesService.tmdbIdTaken(type, tmdbId, exceptId))) return false;
-  sendError(res, 400, "Ya existe un título con ese id externo", { tmdbId: ["Ese id ya está cargado"] });
+  sendError(res, 400, "Ya existe un título con ese id externo", {
+    tmdbId: ["Ese id ya está cargado"],
+  });
   return true;
 }
 
@@ -72,7 +80,10 @@ export async function getTitleById(req: Request<{ id: string }>, res: Response):
   if (title) res.status(200).json(title);
 }
 
-export async function createTitle(req: Request<{}, {}, CreateTitleInput>, res: Response): Promise<void> {
+export async function createTitle(
+  req: Request<{}, {}, CreateTitleInput>,
+  res: Response,
+): Promise<void> {
   if (await replyIfTmdbIdTaken(req.body.type, req.body.tmdbId, res)) return;
   // authMiddleware ya garantiza req.user; createdBy (quién lo cargó) lo pone el server, nunca viene en el body.
   const title = await titlesService.createTitle(req.body, req.user!.id);
@@ -80,7 +91,10 @@ export async function createTitle(req: Request<{}, {}, CreateTitleInput>, res: R
 }
 
 // Las rutas de escritura son solo de admin (requireRole): buscan incluyendo los inactivos (includeInactive = true).
-export async function replaceTitle(req: Request<{ id: string }, {}, CreateTitleInput>, res: Response): Promise<void> {
+export async function replaceTitle(
+  req: Request<{ id: string }, {}, CreateTitleInput>,
+  res: Response,
+): Promise<void> {
   const title = await findOrReply(req.params.id, res, true);
   if (!title) return;
   if (await replyIfTmdbIdTaken(req.body.type, req.body.tmdbId, res, req.params.id)) return;
@@ -90,7 +104,10 @@ export async function replaceTitle(req: Request<{ id: string }, {}, CreateTitleI
 
 // PATCH parcial (incluye destacar / quitar destacado con { featured }). El tipo puede no venir en el body:
 // se combina con el guardado para validar temporadas y el tmdbId único.
-export async function updateTitle(req: Request<{ id: string }, {}, UpdateTitleInput>, res: Response): Promise<void> {
+export async function updateTitle(
+  req: Request<{ id: string }, {}, UpdateTitleInput>,
+  res: Response,
+): Promise<void> {
   const title = await findOrReply(req.params.id, res, true);
   if (!title) return;
 
@@ -103,7 +120,10 @@ export async function updateTitle(req: Request<{ id: string }, {}, UpdateTitleIn
     return;
   }
   const tmdbId = req.body.tmdbId === undefined ? title.tmdbId : req.body.tmdbId;
-  if ((req.body.type !== undefined || req.body.tmdbId !== undefined) && (await replyIfTmdbIdTaken(type, tmdbId, res, req.params.id))) {
+  if (
+    (req.body.type !== undefined || req.body.tmdbId !== undefined) &&
+    (await replyIfTmdbIdTaken(type, tmdbId, res, req.params.id))
+  ) {
     return;
   }
 
@@ -150,7 +170,11 @@ async function deleteImageQuietly(key: string): Promise<void> {
 // título existe, pero su origen no permite la acción. Devuelve true si respondió el error.
 function replyIfFromTmdb(title: ITitleDocument, res: Response): boolean {
   if (title.source !== "tmdb") return false;
-  sendError(res, 409, "Este título fue importado: su póster y su backdrop se actualizan solos y no se pueden cambiar");
+  sendError(
+    res,
+    409,
+    "Este título fue importado: su póster y su backdrop se actualizan solos y no se pueden cambiar",
+  );
   return true;
 }
 
@@ -179,8 +203,15 @@ const putTitleImage =
       webp = await processTitleImage(kind, file.buffer);
     } catch (error) {
       // Cabecera de imagen válida pero el contenido está roto (o es enorme en píxeles): error del archivo, no del server.
-      console.warn("[titulos] imagen que sharp no pudo procesar:", error instanceof Error ? error.message : error);
-      sendError(res, 400, "No se pudo leer la imagen: está dañada o es demasiado grande. Probá con otra");
+      console.warn(
+        "[titulos] imagen que sharp no pudo procesar:",
+        error instanceof Error ? error.message : error,
+      );
+      sendError(
+        res,
+        400,
+        "No se pudo leer la imagen: está dañada o es demasiado grande. Probá con otra",
+      );
       return;
     }
 

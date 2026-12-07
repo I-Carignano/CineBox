@@ -82,7 +82,12 @@ export async function getProfileCounts(userId: string): Promise<ProfileCounts> {
           reviews: {
             $sum: {
               $cond: [
-                { $and: [{ $ne: ["$active", false] }, { $gt: [{ $strLenCP: { $ifNull: ["$review", ""] } }, 0] }] },
+                {
+                  $and: [
+                    { $ne: ["$active", false] },
+                    { $gt: [{ $strLenCP: { $ifNull: ["$review", ""] } }, 0] },
+                  ],
+                },
                 1,
                 0,
               ],

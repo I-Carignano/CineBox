@@ -50,7 +50,14 @@ const yearOf = (date?: Date | null) => (date ? new Date(date).getUTCFullYear() :
 // Anota un título como "devuelto por una herramienta" (solo esos pueden salir como tarjeta).
 function remember(
   context: ToolContext,
-  title: { _id: unknown; title: string; originalTitle?: string; type: string; posterUrl?: string | null; releaseDate?: Date | null }
+  title: {
+    _id: unknown;
+    title: string;
+    originalTitle?: string;
+    type: string;
+    posterUrl?: string | null;
+    releaseDate?: Date | null;
+  },
 ): void {
   const id = String(title._id);
   context.found.set(id, {
@@ -66,12 +73,16 @@ function remember(
 }
 
 // El tipo va en castellano en lo que lee el modelo (si no, escribe "movie"); como argumento acepta las dos formas.
-const typeLabel = (type: string | undefined) => (type === "movie" ? "película" : type === "series" ? "serie" : type);
+const typeLabel = (type: string | undefined) =>
+  type === "movie" ? "película" : type === "series" ? "serie" : type;
 
 // Lo mínimo de un título para el modelo (menos tokens).
 const seriesSize = (title: TitleLean) => {
   const seasons = title.seasons.filter((season) => season.number > 0);
-  return { temporadas: seasons.length, episodios: seasons.reduce((total, season) => total + (season.episodeCount ?? 0), 0) };
+  return {
+    temporadas: seasons.length,
+    episodios: seasons.reduce((total, season) => total + (season.episodeCount ?? 0), 0),
+  };
 };
 
 // Cuánto dura un título para compararlo: películas, minutos; series, episodios en total. null si no hay dato.
@@ -92,7 +103,12 @@ const brief = (title: TitleLean, withLength = false) => ({
   clasificacion: certificationLabel(title.certification),
   // Largo (para "más corto" / "más largo", solo en titulos_parecidos): minutos (series: por episodio) y, en series,
   // temporadas y episodios.
-  ...(withLength ? { duracionMinutos: title.runtimeMinutes || undefined, ...(title.type === "series" ? seriesSize(title) : {}) } : {}),
+  ...(withLength
+    ? {
+        duracionMinutos: title.runtimeMinutes || undefined,
+        ...(title.type === "series" ? seriesSize(title) : {}),
+      }
+    : {}),
 });
 
 const truncate = (text: string | undefined, max: number) =>
@@ -106,16 +122,27 @@ const simplify = (value: unknown) =>
     ? value.trim().toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/\s+/g, "_")
     : value;
 
-const TYPE_ALIASES: Record<string, TitleType> = { pelicula: "movie", peliculas: "movie", serie: "series", movies: "movie" };
+const TYPE_ALIASES: Record<string, TitleType> = {
+  pelicula: "movie",
+  peliculas: "movie",
+  serie: "series",
+  movies: "movie",
+};
 
 const tipo = z
-  .preprocess((value) => {
-    const key = simplify(value);
-    return typeof key === "string" ? (TYPE_ALIASES[key] ?? key) : key;
-  }, z.enum(TITLE_TYPES, { error: 'tipo tiene que ser "movie" o "series"' }))
+  .preprocess(
+    (value) => {
+      const key = simplify(value);
+      return typeof key === "string" ? (TYPE_ALIASES[key] ?? key) : key;
+    },
+    z.enum(TITLE_TYPES, { error: 'tipo tiene que ser "movie" o "series"' }),
+  )
   .optional();
 const genero = z
-  .preprocess(simplify, z.enum(TITLE_GENRES, { error: `genero tiene que ser uno de: ${TITLE_GENRES.join(", ")}` }))
+  .preprocess(
+    simplify,
+    z.enum(TITLE_GENRES, { error: `genero tiene que ser uno de: ${TITLE_GENRES.join(", ")}` }),
+  )
   .optional();
 // Nunca más de 10: si pide más, se recorta (así no se gasta una vuelta en rechazarlo).
 const limite = z.coerce
@@ -127,7 +154,10 @@ const limite = z.coerce
 const year = z.coerce.number().int().min(1880).max(2100).optional();
 // "Más corto / más largo que lo nombrado" (DF63): lo resuelve el código, no el modelo.
 const largo = z
-  .preprocess(simplify, z.enum(["mas_corto", "mas_largo"], { error: 'largo tiene que ser "mas_corto" o "mas_largo"' }))
+  .preprocess(
+    simplify,
+    z.enum(["mas_corto", "mas_largo"], { error: 'largo tiene que ser "mas_corto" o "mas_largo"' }),
+  )
   .optional();
 // Edad máxima (DF63): "para chicos de 10 a 15" = 15. Los títulos sin clasificación no entran cuando se pide.
 const edadMaxima = z.coerce.number().int().min(0).max(21).optional();
@@ -137,27 +167,21 @@ const titulosNombrados = z.preprocess(
   z
     .array(z.string({ error: "Cada título tiene que ser un texto" }).trim().min(1).max(200))
     .min(1, "Pasá al menos un título")
-    .max(MAX_SEEDS, `Hasta ${MAX_SEEDS} títulos`)
+    .max(MAX_SEEDS, `Hasta ${MAX_SEEDS} títulos`),
 );
 
 // ---- JSON Schema que ve el modelo ----
 // Groq valida los argumentos contra este schema en su servidor y corta el pedido si no cumplen: por eso es laxo
 // (los opcionales aceptan null, sin enum ni máximos). La validación estricta la hace Zod acá.
-const optional = (type: "string" | "integer", description: string) => ({ type: [type, "null"], description });
-const tipoParam = optional(
-  "string",
-  '"movie" o "series"'
-);
+const optional = (type: "string" | "integer", description: string) => ({
+  type: [type, "null"],
+  description,
+});
+const tipoParam = optional("string", '"movie" o "series"');
 const limiteParam = { type: ["integer", "null"] }; // hasta 10; el prompt pide 5
-const edadParam = optional(
-  "integer",
-  "Edad máxima (15 = de 10 a 15)"
-);
+const edadParam = optional("integer", "Edad máxima (15 = de 10 a 15)");
 
-const largoParam = optional(
-  "string",
-  '"mas_corto" o "mas_largo"'
-);
+const largoParam = optional("string", '"mas_corto" o "mas_largo"');
 
 const parameters = (properties: Record<string, unknown>, required: string[] = []) => ({
   type: "object",
@@ -178,14 +202,17 @@ function tool<T>(
   description: string,
   params: Record<string, unknown>,
   schema: z.ZodType<T>,
-  run: (args: T, context: ToolContext) => Promise<unknown>
+  run: (args: T, context: ToolContext) => Promise<unknown>,
 ): Tool {
   return {
     description,
     parameters: params,
     run: async (args, context) => {
       const result = schema.safeParse(args);
-      if (!result.success) return { error: `Argumentos inválidos: ${result.error.issues.map((i) => i.message).join("; ")}` };
+      if (!result.success)
+        return {
+          error: `Argumentos inválidos: ${result.error.issues.map((i) => i.message).join("; ")}`,
+        };
       return run(result.data, context);
     },
   };
@@ -216,7 +243,20 @@ const TOOLS: Record<string, Tool> = {
       director: z.string().trim().min(1).max(80).optional(),
       limite,
     }),
-    async ({ query, genero: genre, tipo: type, anioDesde, anioHasta, edadMaxima: maxAge, palabraClave, director, limite: limit }, context) => {
+    async (
+      {
+        query,
+        genero: genre,
+        tipo: type,
+        anioDesde,
+        anioHasta,
+        edadMaxima: maxAge,
+        palabraClave,
+        director,
+        limite: limit,
+      },
+      context,
+    ) => {
       const { data, total } = await searchTitlesForAssistant({
         query,
         genre,
@@ -232,17 +272,24 @@ const TOOLS: Record<string, Tool> = {
       return {
         total,
         ...(maxAge !== undefined
-          ? { nota: 'Cada línea de la respuesta: "- Título (clasificacion): géneros, puntajeDe10/10". Sin descripciones ni opiniones.' }
+          ? {
+              nota: 'Cada línea de la respuesta: "- Título (clasificacion): géneros, puntajeDe10/10". Sin descripciones ni opiniones.',
+            }
           : {}),
         titulos: data.map((title) => brief(title)),
       };
-    }
+    },
   ),
 
   detalle_titulo: tool(
     "Sinopsis, duración, dirección, elenco, plataformas y puntaje de comunidad de un título (id de otra herramienta).",
     parameters({ id: { type: "string" } }, ["id"]),
-    z.object({ id: z.string({ error: "Falta el id" }).trim().refine(isValidObjectId, "El id no es válido: buscalo primero") }),
+    z.object({
+      id: z
+        .string({ error: "Falta el id" })
+        .trim()
+        .refine(isValidObjectId, "El id no es válido: buscalo primero"),
+    }),
     async ({ id }, context) => {
       const title = await findTitleById(id);
       if (!title) return { error: "No hay un título con ese id en el catálogo" };
@@ -259,7 +306,7 @@ const TOOLS: Record<string, Tool> = {
         plataformasAR: title.providersAR.map((provider) => provider.name),
         comunidad: { promedioDe5: community.average, puntajes: community.ratingsCount },
       };
-    }
+    },
   ),
 
   mis_calificaciones: tool(
@@ -284,7 +331,7 @@ const TOOLS: Record<string, Tool> = {
           resena: truncate(rating.review, 200),
         })),
       };
-    }
+    },
   ),
 
   mis_listas: tool(
@@ -306,7 +353,7 @@ const TOOLS: Record<string, Tool> = {
           }),
         })),
       };
-    }
+    },
   ),
 
   titulos_parecidos: tool(
@@ -319,7 +366,7 @@ const TOOLS: Record<string, Tool> = {
         largo: largoParam,
         limite: limiteParam,
       },
-      ["titulos"]
+      ["titulos"],
     ),
     z.object({ titulos: titulosNombrados, tipo, edadMaxima, largo, limite }),
     async ({ titulos, tipo: type, edadMaxima: maxAge, largo: compare, limite: limit }, context) => {
@@ -327,7 +374,12 @@ const TOOLS: Record<string, Tool> = {
       const seeds = resolved.flatMap((title) => (title ? [title] : []));
       const notFound = titulos.filter((_, index) => !resolved[index]);
       if (seeds.length === 0) {
-        return { semillas: [], noEncontrados: notFound, titulos: [], aviso: "Ninguno de esos títulos está en CineBox." };
+        return {
+          semillas: [],
+          noEncontrados: notFound,
+          titulos: [],
+          aviso: "Ninguno de esos títulos está en CineBox.",
+        };
       }
       const { seen } = await getTaste(context.userId);
       // Con "más corto/largo" se compara contra el primer título nombrado y solo con los de su mismo tipo (y con dato).
@@ -345,16 +397,30 @@ const TOOLS: Record<string, Tool> = {
         ? found
             .filter(({ title }) => {
               const length = lengthOf(title);
-              return length !== null && (compare === "mas_corto" ? isClearlyShorter(length, referenceLength) : isClearlyLonger(length, referenceLength));
+              return (
+                length !== null &&
+                (compare === "mas_corto"
+                  ? isClearlyShorter(length, referenceLength)
+                  : isClearlyLonger(length, referenceLength))
+              );
             })
             .slice(0, limit)
         : found;
       similar.forEach(({ title }) => remember(context, title));
       // Se devuelven solo los que de verdad se parecen (hay un puntaje mínimo): pueden ser pocos o ninguno.
       const notes: string[] = [];
-      if (similar.length === 0) notes.push("No hay títulos parecidos en CineBox con esas condiciones: decile que no encontraste parecidos.");
-      else if (similar.length < 3) notes.push(`Solo hay ${similar.length} realmente parecido(s) en CineBox: ofrecé solo esos, decí que no encontraste más parecidos y no rellenes con otros.`);
-      if (notFound.length > 0) notes.push(`Estos títulos NO están en CineBox: ${notFound.join(", ")}. Decíselo al usuario en la respuesta.`);
+      if (similar.length === 0)
+        notes.push(
+          "No hay títulos parecidos en CineBox con esas condiciones: decile que no encontraste parecidos.",
+        );
+      else if (similar.length < 3)
+        notes.push(
+          `Solo hay ${similar.length} realmente parecido(s) en CineBox: ofrecé solo esos, decí que no encontraste más parecidos y no rellenes con otros.`,
+        );
+      if (notFound.length > 0)
+        notes.push(
+          `Estos títulos NO están en CineBox: ${notFound.join(", ")}. Decíselo al usuario en la respuesta.`,
+        );
       return {
         ...(similar.length > 0 ? { notaPalabrasClave: KEYWORDS_NOTE } : {}),
         semillas: seeds.map((title) => ({
@@ -373,7 +439,7 @@ const TOOLS: Record<string, Tool> = {
         titulos: similar.map(({ title, reasons }) => ({ ...brief(title, true), motivos: reasons })),
         ...(notes.length > 0 ? { aviso: notes.join(" ") } : {}),
       };
-    }
+    },
   ),
 
   recomendar: tool(
@@ -389,26 +455,37 @@ const TOOLS: Record<string, Tool> = {
           basedOn.titles.length > 0
             ? { calificoAlto: basedOn.titles, generos: basedOn.genres }
             : "Todavía no calificó nada con 4 estrellas o más: son los mejor puntuados del catálogo que no vio.",
-        titulos: titles.map((title) => ({ ...brief(title), motivos: reasons.get(String(title._id)) })),
+        titulos: titles.map((title) => ({
+          ...brief(title),
+          motivos: reasons.get(String(title._id)),
+        })),
       };
-    }
+    },
   ),
 };
 
-export const toolDefinitions: ToolDefinition[] = Object.entries(TOOLS).map(([name, { description, parameters: params }]) => ({
-  type: "function",
-  function: { name, description, parameters: params },
-}));
+export const toolDefinitions: ToolDefinition[] = Object.entries(TOOLS).map(
+  ([name, { description, parameters: params }]) => ({
+    type: "function",
+    function: { name, description, parameters: params },
+  }),
+);
 
 // El modelo suele mandar null o "" en lo que no usa: es lo mismo que no mandarlo.
 const withoutEmpty = (value: unknown): unknown =>
   value && typeof value === "object"
-    ? Object.fromEntries(Object.entries(value).filter(([, field]) => field !== null && field !== ""))
+    ? Object.fromEntries(
+        Object.entries(value).filter(([, field]) => field !== null && field !== ""),
+      )
     : {};
 
 // Ejecuta la herramienta que pidió el modelo y devuelve su resultado como texto (JSON). Los problemas esperables
 // (herramienta inexistente, argumentos mal) vuelven como texto para que el modelo los corrija.
-export async function runTool(name: string, rawArguments: string, context: ToolContext): Promise<string> {
+export async function runTool(
+  name: string,
+  rawArguments: string,
+  context: ToolContext,
+): Promise<string> {
   const selected = Object.hasOwn(TOOLS, name) ? TOOLS[name] : undefined;
   if (!selected) return JSON.stringify({ error: `No existe la herramienta ${name}` });
 

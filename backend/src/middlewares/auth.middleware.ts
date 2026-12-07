@@ -6,7 +6,11 @@ import { fromNodeHeaders } from "better-auth/node";
 import { auth } from "../lib/auth.js";
 import { UserRole } from "../types/auth.types.js";
 
-export async function authMiddleware(req: Request, res: Response, next: NextFunction): Promise<void> {
+export async function authMiddleware(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
   try {
     const session = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
 
@@ -50,7 +54,12 @@ export function requireRole(...allowedRoles: UserRole[]) {
     }
 
     if (!allowedRoles.includes(req.user.role as UserRole)) {
-      res.status(403).json({ success: false, error: { message: "No tenés permisos para realizar esta acción" } });
+      res
+        .status(403)
+        .json({
+          success: false,
+          error: { message: "No tenés permisos para realizar esta acción" },
+        });
       return;
     }
 

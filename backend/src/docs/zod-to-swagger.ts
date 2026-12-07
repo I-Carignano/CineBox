@@ -25,7 +25,11 @@ function clean(node: unknown): unknown {
     const notNull = options.filter((option) => option.type !== "null");
     if (notNull.length === 1 && notNull.length < options.length) {
       delete schema.anyOf;
-      return { ...(clean(notNull[0]) as SwaggerSchema), ...(clean(schema) as SwaggerSchema), "x-nullable": true };
+      return {
+        ...(clean(notNull[0]) as SwaggerSchema),
+        ...(clean(schema) as SwaggerSchema),
+        "x-nullable": true,
+      };
     }
   }
 
@@ -36,12 +40,17 @@ function clean(node: unknown): unknown {
 // io: "input" = lo que se manda (antes de los transform y coerce). unrepresentable: "any" = lo que JSON Schema
 // no puede expresar queda abierto en vez de tirar error.
 export function zodToSwagger(schema: z.ZodType): SwaggerSchema {
-  return clean(z.toJSONSchema(schema, { target: "draft-4", io: "input", unrepresentable: "any" })) as SwaggerSchema;
+  return clean(
+    z.toJSONSchema(schema, { target: "draft-4", io: "input", unrepresentable: "any" }),
+  ) as SwaggerSchema;
 }
 
 // Los filtros de un listado (z.object de la query string) → un parámetro "in: query" por campo. Swagger 2.0 no
 // acepta objetos ni arrays en query, y nuestros listados solo usan string, número, booleano ("true"/"false") y enum.
-export function zodToQueryParams(schema: z.ZodType, descriptions: Record<string, string> = {}): SwaggerSchema[] {
+export function zodToQueryParams(
+  schema: z.ZodType,
+  descriptions: Record<string, string> = {},
+): SwaggerSchema[] {
   const json = zodToSwagger(schema);
   const properties = (json.properties ?? {}) as Record<string, SwaggerSchema>;
   const required = (json.required ?? []) as string[];

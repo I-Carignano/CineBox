@@ -11,7 +11,10 @@ const CURRENT_SESSION_MESSAGE = "Es tu sesión actual: para cerrarla usá Cerrar
 
 // Usuario cuyas sesiones se quieren gestionar: 404 si no existe; 403 si quien pide es admin y el usuario es admin
 // o superadmin. Devuelve su id, o null si ya respondió.
-async function findManageableOrReply(req: Request<{ userId: string }>, res: Response): Promise<string | null> {
+async function findManageableOrReply(
+  req: Request<{ userId: string }>,
+  res: Response,
+): Promise<string | null> {
   const owner = await sessionsService.findSessionOwner(req.params.userId);
   if (!owner) {
     sendError(res, 404, "Usuario no encontrado");
@@ -49,20 +52,28 @@ export async function revokeMySession(req: Request<{ id: string }>, res: Respons
 
 // DELETE /api/sesiones/otras: cierra todas menos la actual. 200 con cuántas cerró (0 si no había otras).
 export async function revokeMyOtherSessions(req: Request, res: Response): Promise<void> {
-  res.status(200).json({ revoked: await sessionsService.revokeOtherSessions(req.user!.id, req.sessionId) });
+  res
+    .status(200)
+    .json({ revoked: await sessionsService.revokeOtherSessions(req.user!.id, req.sessionId) });
 }
 
 // ---- Las de otro usuario (admin y superadmin) ----
 
 // GET /api/sesiones/usuario/:userId: mismo formato que las propias (current solo es true si mira las suyas).
-export async function listUserSessions(req: Request<{ userId: string }>, res: Response): Promise<void> {
+export async function listUserSessions(
+  req: Request<{ userId: string }>,
+  res: Response,
+): Promise<void> {
   const userId = await findManageableOrReply(req, res);
   if (!userId) return;
   res.status(200).json({ data: await sessionsService.listSessions(userId, req.sessionId) });
 }
 
 // DELETE /api/sesiones/usuario/:userId/:sessionId: cierra una sesión de ese usuario.
-export async function revokeUserSession(req: Request<{ userId: string; sessionId: string }>, res: Response): Promise<void> {
+export async function revokeUserSession(
+  req: Request<{ userId: string; sessionId: string }>,
+  res: Response,
+): Promise<void> {
   const userId = await findManageableOrReply(req, res);
   if (!userId) return;
   const result = await sessionsService.revokeSession(userId, req.params.sessionId, req.sessionId);
@@ -78,8 +89,13 @@ export async function revokeUserSession(req: Request<{ userId: string; sessionId
 }
 
 // DELETE /api/sesiones/usuario/:userId: cierra todas las de ese usuario (si es uno mismo, menos la actual).
-export async function revokeAllUserSessions(req: Request<{ userId: string }>, res: Response): Promise<void> {
+export async function revokeAllUserSessions(
+  req: Request<{ userId: string }>,
+  res: Response,
+): Promise<void> {
   const userId = await findManageableOrReply(req, res);
   if (!userId) return;
-  res.status(200).json({ revoked: await sessionsService.revokeOtherSessions(userId, req.sessionId) });
+  res
+    .status(200)
+    .json({ revoked: await sessionsService.revokeOtherSessions(userId, req.sessionId) });
 }

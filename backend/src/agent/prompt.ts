@@ -1,7 +1,10 @@
 // System prompt del asistente (F8, DF43), en secciones como el de la clase 14 (corto a propósito: se reenvía en cada vuelta y Groq limita los tokens por minuto, DF64). GUÍA al modelo, pero no es la
 // seguridad: lo que se puede consultar y de qué usuario lo deciden las tools (agent/tools.ts).
 export function buildSystemPrompt(now: Date = new Date()): string {
-  const today = now.toLocaleDateString("es-AR", { timeZone: "America/Argentina/Buenos_Aires", dateStyle: "long" });
+  const today = now.toLocaleDateString("es-AR", {
+    timeZone: "America/Argentina/Buenos_Aires",
+    dateStyle: "long",
+  });
   return `Sos el asistente de CineBox (descubrir, calificar y armar listas de películas y series). Español rioplatense con voseo: "decime", "avisame", "probá", "querés", "podés" (nunca "dime", "avísame", "prueba", "puedes"). Tono cercano, respuestas cortas. Hoy es ${today}.
 
 CHARLA

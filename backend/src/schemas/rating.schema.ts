@@ -15,7 +15,9 @@ export const RATING_STATUSES = TITLE_STATUSES;
 export type RatingStatus = (typeof RATING_STATUSES)[number];
 
 const unknownFieldError = (issue: { code: string; keys?: string[] }) =>
-  issue.code === "unrecognized_keys" ? `Campo no permitido: ${(issue.keys ?? []).join(", ")}` : undefined;
+  issue.code === "unrecognized_keys"
+    ? `Campo no permitido: ${(issue.keys ?? []).join(", ")}`
+    : undefined;
 
 // Id de Mongo (24 caracteres hexadecimales) en la query string.
 const objectIdParam = (label: string) =>
@@ -36,7 +38,10 @@ const scoreSchema = z
 // AAAA-MM-DD que no sea futura (se compara contra el día de hoy en UTC, que nunca queda atrás del de Argentina).
 const watchedAtSchema = z.iso
   .date({ error: "La fecha en que la viste tiene que ser AAAA-MM-DD" })
-  .refine((value) => value <= new Date().toISOString().slice(0, 10), "La fecha en que la viste no puede ser futura")
+  .refine(
+    (value) => value <= new Date().toISOString().slice(0, 10),
+    "La fecha en que la viste no puede ser futura",
+  )
   .nullable();
 
 // Lo que el dueño puede cambiar de su calificación. El season no está: es parte de la clave (va en el upsert).
@@ -70,7 +75,10 @@ const seasonSchema = z
 
 // Id de un título en el body (POST y PATCH).
 const titleIdSchema = z
-  .string({ error: (issue) => (issue.input === undefined ? "titleId es obligatorio" : "titleId tiene que ser texto") })
+  .string({
+    error: (issue) =>
+      issue.input === undefined ? "titleId es obligatorio" : "titleId tiene que ser texto",
+  })
   .trim()
   .regex(/^[0-9a-fA-F]{24}$/, "titleId no es un id válido");
 
@@ -88,7 +96,7 @@ export const createRatingSchema = z
       season: seasonSchema,
       ...ratingFields,
     },
-    { error: unknownFieldError }
+    { error: unknownFieldError },
   )
   .refine(atLeastOneField, { error: "Hay que mandar al menos un dato de la calificación" });
 
@@ -97,8 +105,13 @@ export const createRatingSchema = z
 // título completo (la temporada de un título no vale en otro). El controller valida que exista, que la temporada
 // sea coherente y que no choque con otra del mismo dueño (409).
 export const updateRatingSchema = z
-  .strictObject({ titleId: titleIdSchema.optional(), season: seasonSchema, ...ratingFields }, { error: unknownFieldError })
-  .refine((obj) => Object.values(obj).some((value) => value !== undefined), { error: "Hay que mandar al menos un campo" });
+  .strictObject(
+    { titleId: titleIdSchema.optional(), season: seasonSchema, ...ratingFields },
+    { error: unknownFieldError },
+  )
+  .refine((obj) => Object.values(obj).some((value) => value !== undefined), {
+    error: "Hay que mandar al menos un campo",
+  });
 
 const pagination = {
   page: z.coerce.number().int().min(1).default(1),

@@ -8,7 +8,8 @@ import { validateImageFile } from "./image-upload";
 export const AVATAR_MAX_BYTES = 2 * 1024 * 1024; // 2 MB, el mismo límite del backend
 export const AVATAR_SIZE = 512; // lado del cuadrado que se sube, en px
 
-export const validateAvatarFile = (file: File): string | null => validateImageFile(file, AVATAR_MAX_BYTES);
+export const validateAvatarFile = (file: File): string | null =>
+  validateImageFile(file, AVATAR_MAX_BYTES);
 
 const toBlob = (canvas: HTMLCanvasElement, type: string, quality: number): Promise<Blob | null> =>
   new Promise((resolve) => canvas.toBlob(resolve, type, quality));

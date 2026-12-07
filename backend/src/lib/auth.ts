@@ -12,7 +12,10 @@ import { deleteAvatarsOf } from "../services/avatar.service.js";
 
 function requireEnv(name: string): string {
   const value = process.env[name];
-  if (!value) throw new Error(`Falta la variable de entorno ${name}. Revisá tu archivo .env (ver .env.example).`);
+  if (!value)
+    throw new Error(
+      `Falta la variable de entorno ${name}. Revisá tu archivo .env (ver .env.example).`,
+    );
   return value;
 }
 
@@ -95,12 +98,18 @@ export const auth = betterAuth({
           try {
             await deletePrivateListsOf(user.id);
           } catch (error) {
-            console.error("[auth] no se pudieron borrar las listas privadas del usuario eliminado:", error);
+            console.error(
+              "[auth] no se pudieron borrar las listas privadas del usuario eliminado:",
+              error,
+            );
           }
           try {
             await deleteAvatarsOf(user.id);
           } catch (error) {
-            console.error("[auth] no se pudieron borrar de R2 las fotos del usuario eliminado:", error);
+            console.error(
+              "[auth] no se pudieron borrar de R2 las fotos del usuario eliminado:",
+              error,
+            );
           }
         },
       },

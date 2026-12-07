@@ -142,7 +142,10 @@ export const SwipeMode = () => {
       <div className={STAGE_CLASS}>
         {/* La que sigue, detrás: se asoma al arrastrar y su póster ya queda cargado. */}
         {following && (
-          <div aria-hidden="true" className="absolute inset-0 overflow-hidden rounded-2xl opacity-40">
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 overflow-hidden rounded-2xl opacity-40"
+          >
             <Poster
               key={following.id}
               title={following.title}

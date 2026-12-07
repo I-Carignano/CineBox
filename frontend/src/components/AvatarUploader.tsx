@@ -28,7 +28,13 @@ interface AvatarUploaderProps {
 const errorMessage = (err: unknown, fallback: string): string =>
   uploadErrorMessage(err, { maxMb: 2, fallback, noun: "fotos" });
 
-export const AvatarUploader = ({ name, email, image, children, stacked = false }: AvatarUploaderProps) => {
+export const AvatarUploader = ({
+  name,
+  email,
+  image,
+  children,
+  stacked = false,
+}: AvatarUploaderProps) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const { refetch } = useSession();
   const { showToast } = useToast();

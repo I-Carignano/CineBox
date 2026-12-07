@@ -59,7 +59,12 @@ async function toViews(ratings: RatingPlain[]): Promise<RatingView[]> {
       // Si el usuario se eliminó, la calificación queda con autor vacío (el front muestra "Usuario eliminado").
       author: userById.get(rating.userId) ?? emptyUser(rating.userId),
       title: title
-        ? { _id: title._id, title: title.title, posterUrl: title.posterUrl ?? null, type: title.type }
+        ? {
+            _id: title._id,
+            title: title.title,
+            posterUrl: title.posterUrl ?? null,
+            type: title.type,
+          }
         : null,
     };
   });
@@ -87,7 +92,7 @@ async function paginate(
   { page, limit }: { page: number; limit: number },
   sort: Record<string, 1 | -1>,
   onlyActiveTitles: boolean,
-  titleType?: string
+  titleType?: string,
 ): Promise<Paginated<RatingView>> {
   const pipeline: PipelineStage[] = [{ $match: filter }];
   if (onlyActiveTitles) {
@@ -109,7 +114,7 @@ async function paginate(
           ...(titleType ? { "titleState.type": titleType } : {}),
         },
       },
-      { $project: { titleState: 0 } }
+      { $project: { titleState: 0 } },
     );
   }
   pipeline.push(
@@ -120,10 +125,12 @@ async function paginate(
         data: [{ $skip: (page - 1) * limit }, { $limit: limit }],
         total: [{ $count: "count" }],
       },
-    }
+    },
   );
 
-  const [result] = await Rating.aggregate<{ data: RatingPlain[]; total: { count: number }[] }>(pipeline);
+  const [result] = await Rating.aggregate<{ data: RatingPlain[]; total: { count: number }[] }>(
+    pipeline,
+  );
   const total = result?.total[0]?.count ?? 0;
   return {
     data: await toViews(result?.data ?? []),
@@ -133,7 +140,10 @@ async function paginate(
 
 // GET /api/calificaciones: reseñas (solo las que tienen texto), de la más reciente a la más vieja.
 // `estado` solo cuenta para el admin, que además ve las de títulos dados de baja (moderación).
-export function listReviews(input: ListRatingsInput, canSeeInactive = false): Promise<Paginated<RatingView>> {
+export function listReviews(
+  input: ListRatingsInput,
+  canSeeInactive = false,
+): Promise<Paginated<RatingView>> {
   const filter = statusFilter(canSeeInactive ? (input.estado ?? "activas") : "activas");
   filter.review = { $type: "string", $ne: "" };
   if (input.titleId) filter.titleId = new Types.ObjectId(input.titleId);
@@ -144,7 +154,10 @@ export function listReviews(input: ListRatingsInput, canSeeInactive = false): Pr
 
 // GET /api/calificaciones/mias: todas las del usuario (también las que el admin ocultó: siguen siendo suyas),
 // de títulos activos, de la última tocada a la más vieja.
-export function listMyRatings(userId: string, input: MyRatingsInput): Promise<Paginated<RatingView>> {
+export function listMyRatings(
+  userId: string,
+  input: MyRatingsInput,
+): Promise<Paginated<RatingView>> {
   const filter: QueryFilter<IRatingDocument> = { userId };
   if (input.titleId) filter.titleId = new Types.ObjectId(input.titleId);
   if (input.watched !== undefined) filter.watched = input.watched;
@@ -154,7 +167,9 @@ export function listMyRatings(userId: string, input: MyRatingsInput): Promise<Pa
 }
 
 // Lo que las recomendaciones (F8) necesitan de TODAS las calificaciones del usuario, sin paginar.
-export function listRatingSignals(userId: string): Promise<Pick<IRating, "titleId" | "score" | "watched">[]> {
+export function listRatingSignals(
+  userId: string,
+): Promise<Pick<IRating, "titleId" | "score" | "watched">[]> {
   return Rating.find({ userId }, { _id: 0, titleId: 1, score: 1, watched: 1 }).lean();
 }
 
@@ -176,7 +191,11 @@ export async function listSwipedTitleIds(userId: string): Promise<string[]> {
 
 // Los títulos que más personas puntuaron desde `since`, entre calificaciones visibles. Cuenta personas y no
 // calificaciones: puntuar varias temporadas de una serie suma una sola vez. A igualdad, mejor promedio.
-export function findTrendingTitles(since: Date, type: TitleType | undefined, limit: number): Promise<TitleLean[]> {
+export function findTrendingTitles(
+  since: Date,
+  type: TitleType | undefined,
+  limit: number,
+): Promise<TitleLean[]> {
   return Rating.aggregate<TitleLean>([
     // 1. Con puntaje, creadas o cambiadas en el período y no ocultas por moderación.
     { $match: { updatedAt: { $gte: since }, score: { $type: "number" }, ...ACTIVE_ONLY } },
@@ -216,11 +235,20 @@ export interface RatingSummary {
 }
 
 // Todas las estrellas posibles, en orden, para que la distribución siempre traiga las 10 claves.
-const SCORE_STEPS = Array.from({ length: (SCORE_MAX - SCORE_MIN) * 2 + 1 }, (_, index) => SCORE_MIN + index * 0.5);
+const SCORE_STEPS = Array.from(
+  { length: (SCORE_MAX - SCORE_MIN) * 2 + 1 },
+  (_, index) => SCORE_MIN + index * 0.5,
+);
 
 export async function getSummary(titleId: string, season: number | null): Promise<RatingSummary> {
   const [result] = await Rating.aggregate<{
-    totals: { average: number | null; ratingsCount: number; watchedCount: number; likedCount: number; reviewsCount: number }[];
+    totals: {
+      average: number | null;
+      ratingsCount: number;
+      watchedCount: number;
+      likedCount: number;
+      reviewsCount: number;
+    }[];
     byScore: { _id: number; count: number }[];
   }>([
     { $match: { titleId: new Types.ObjectId(titleId), season, ...ACTIVE_ONLY } },
@@ -240,7 +268,10 @@ export async function getSummary(titleId: string, season: number | null): Promis
             },
           },
         ],
-        byScore: [{ $match: { score: { $type: "number" } } }, { $group: { _id: "$score", count: { $sum: 1 } } }],
+        byScore: [
+          { $match: { score: { $type: "number" } } },
+          { $group: { _id: "$score", count: { $sum: 1 } } },
+        ],
       },
     },
   ]);
@@ -255,7 +286,9 @@ export async function getSummary(titleId: string, season: number | null): Promis
     watchedCount: totals?.watchedCount ?? 0,
     likedCount: totals?.likedCount ?? 0,
     reviewsCount: totals?.reviewsCount ?? 0,
-    distribution: Object.fromEntries(SCORE_STEPS.map((step) => [String(step), counts.get(step) ?? 0])),
+    distribution: Object.fromEntries(
+      SCORE_STEPS.map((step) => [String(step), counts.get(step) ?? 0]),
+    ),
   };
 }
 
@@ -265,7 +298,11 @@ export function findRatingById(id: string): Promise<IRatingDocument | null> {
   return Rating.findById(id);
 }
 
-export function findOwnRating(userId: string, titleId: string, season: number | null): Promise<IRatingDocument | null> {
+export function findOwnRating(
+  userId: string,
+  titleId: string,
+  season: number | null,
+): Promise<IRatingDocument | null> {
   return Rating.findOne({ userId, titleId, season });
 }
 
@@ -299,7 +336,7 @@ function isDuplicateKeyError(error: unknown): boolean {
 export async function upsertRating(
   userId: string,
   title: ITitleDocument,
-  input: UpsertRatingInput
+  input: UpsertRatingInput,
 ): Promise<{ rating: IRatingDocument; created: boolean }> {
   const { season: rawSeason, ...changes } = input;
   const season = rawSeason ?? null;
@@ -332,7 +369,7 @@ export async function upsertRating(
 export async function createRating(
   userId: string,
   title: ITitleDocument,
-  input: CreateRatingInput
+  input: CreateRatingInput,
 ): Promise<{ rating: IRatingDocument; created: boolean }> {
   // El título ya se resolvió en el controller: el titleId del body no es un dato de la calificación.
   const { titleId: _titleId, season: rawSeason, ...changes } = input;
@@ -359,24 +396,31 @@ export async function createRating(
 export function findOtherRatingOfOwner(
   rating: IRatingDocument,
   titleId: string,
-  season: number | null
+  season: number | null,
 ): Promise<IRatingDocument | null> {
   return Rating.findOne({ userId: rating.userId, titleId, season, _id: { $ne: rating._id } });
 }
 
 // A dónde queda la calificación después de un PATCH: el título y la temporada que vienen en el body; lo que no
 // viene se queda como estaba. Salvo que cambie el título sin decir la temporada: pasa al título completo (null).
-export function resolveTarget(rating: IRatingDocument, input: UpdateRatingInput): { titleId: string; season: number | null } {
+export function resolveTarget(
+  rating: IRatingDocument,
+  input: UpdateRatingInput,
+): { titleId: string; season: number | null } {
   const titleId = input.titleId !== undefined ? input.titleId : String(rating.titleId);
   const titleChanges = titleId !== String(rating.titleId);
-  const season = input.season !== undefined ? input.season : titleChanges ? null : (rating.season ?? null);
+  const season =
+    input.season !== undefined ? input.season : titleChanges ? null : (rating.season ?? null);
   return { titleId, season };
 }
 
 // PATCH /:id (el dueño o un admin). Con titleId o season la mueve a otro título u otra temporada (DF61): el controller
 // ya validó el destino. Devuelve null si justo en ese momento otro pedido ocupó el lugar (índice único): el
 // controller responde 409.
-export async function updateRating(rating: IRatingDocument, input: UpdateRatingInput): Promise<IRatingDocument | null> {
+export async function updateRating(
+  rating: IRatingDocument,
+  input: UpdateRatingInput,
+): Promise<IRatingDocument | null> {
   const { titleId, season } = resolveTarget(rating, input);
   const { titleId: _titleId, season: _season, ...changes } = input;
   if (titleId !== String(rating.titleId)) rating.set("titleId", new Types.ObjectId(titleId));

@@ -8,7 +8,12 @@ function hasType(error: unknown, type: string): boolean {
 }
 
 // El cuarto parámetro (next) es lo que hace que Express lo reconozca como manejador de errores.
-export function errorHandler(error: unknown, _req: Request, res: Response, _next: NextFunction): void {
+export function errorHandler(
+  error: unknown,
+  _req: Request,
+  res: Response,
+  _next: NextFunction,
+): void {
   // express.json() rechaza un body que no es JSON válido.
   if (hasType(error, "entity.parse.failed")) {
     sendError(res, 400, "El JSON enviado no es válido");

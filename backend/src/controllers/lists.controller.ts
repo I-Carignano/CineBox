@@ -27,7 +27,8 @@ import {
   UpdateListInput,
 } from "../schemas/list.schema.js";
 
-const isOwner = (req: Request, list: IListDocument): boolean => !!req.user && list.ownerId === req.user.id;
+const isOwner = (req: Request, list: IListDocument): boolean =>
+  !!req.user && list.ownerId === req.user.id;
 
 const PRIVATE_LIST_MESSAGE = "Las listas privadas son de su dueño: no se pueden moderar";
 
@@ -38,7 +39,10 @@ const canSee = (req: Request, list: IListDocument): boolean =>
 // ---- Ayudas: cada una responde el error y devuelve null si algo no va ----
 
 // Lista por id, sin mirar quién pide: 400 id inválido; 404 si no existe.
-async function findByIdOrReply(req: Request<{ id: string }>, res: Response): Promise<IListDocument | null> {
+async function findByIdOrReply(
+  req: Request<{ id: string }>,
+  res: Response,
+): Promise<IListDocument | null> {
   if (!isValidObjectId(req.params.id)) {
     sendError(res, 400, "El id no es válido");
     return null;
@@ -52,7 +56,10 @@ async function findByIdOrReply(req: Request<{ id: string }>, res: Response): Pro
 }
 
 // Lista que quien pide puede VER: 404 también si existe pero no la puede ver (privada ajena, u oculta).
-async function findVisibleOrReply(req: Request<{ id: string }>, res: Response): Promise<IListDocument | null> {
+async function findVisibleOrReply(
+  req: Request<{ id: string }>,
+  res: Response,
+): Promise<IListDocument | null> {
   const list = await findByIdOrReply(req, res);
   if (!list) return null;
   if (!canSee(req, list)) {
@@ -69,14 +76,15 @@ async function findVisibleOrReply(req: Request<{ id: string }>, res: Response): 
 async function findWritableOrReply(
   req: Request<{ id: string }>,
   res: Response,
-  action: "modificar" | "borrar"
+  action: "modificar" | "borrar",
 ): Promise<IListDocument | null> {
   const list = await findByIdOrReply(req, res);
   if (!list) return null;
   if (isOwner(req, list)) return list;
 
   if (!isAdmin(req.user)) {
-    if (canSee(req, list)) sendError(res, 403, `No tenés permisos para ${action} una lista de otro usuario`);
+    if (canSee(req, list))
+      sendError(res, 403, `No tenés permisos para ${action} una lista de otro usuario`);
     else sendError(res, 404, "Lista no encontrada");
     return null;
   }
@@ -94,12 +102,20 @@ async function findWritableOrReply(
 export async function listLists(req: Request, res: Response): Promise<void> {
   res
     .status(200)
-    .json(await listsService.listLists(res.locals.query as ListListsInput, isAdmin(req.user), req.user?.id));
+    .json(
+      await listsService.listLists(
+        res.locals.query as ListListsInput,
+        isAdmin(req.user),
+        req.user?.id,
+      ),
+    );
 }
 
 // GET /api/listas/mias (authMiddleware garantiza req.user).
 export async function listMyLists(req: Request, res: Response): Promise<void> {
-  res.status(200).json(await listsService.listMyLists(req.user!.id, res.locals.query as MyListsInput));
+  res
+    .status(200)
+    .json(await listsService.listMyLists(req.user!.id, res.locals.query as MyListsInput));
 }
 
 // GET /api/listas/:id
@@ -110,8 +126,13 @@ export async function getListById(req: Request<{ id: string }>, res: Response): 
 
 // POST /api/listas: la lista es de quien la crea (ownerId = req.user.id, nunca del body). Los títulos que trae
 // tienen que estar en el catálogo (404 si alguno no existe o está dado de baja).
-export async function createList(req: Request<{}, {}, CreateListInput>, res: Response): Promise<void> {
-  const missing = await listsService.findMissingTitles((req.body.items ?? []).map((item) => item.titleId));
+export async function createList(
+  req: Request<{}, {}, CreateListInput>,
+  res: Response,
+): Promise<void> {
+  const missing = await listsService.findMissingTitles(
+    (req.body.items ?? []).map((item) => item.titleId),
+  );
   if (missing.length > 0) {
     sendError(res, 404, `Título no encontrado: ${missing.join(", ")}`);
     return;
@@ -121,14 +142,20 @@ export async function createList(req: Request<{}, {}, CreateListInput>, res: Res
 }
 
 // PATCH /api/listas/:id: nombre, descripción o visibilidad (el dueño, o un admin sobre una pública ajena).
-export async function updateList(req: Request<{ id: string }, {}, UpdateListInput>, res: Response): Promise<void> {
+export async function updateList(
+  req: Request<{ id: string }, {}, UpdateListInput>,
+  res: Response,
+): Promise<void> {
   const list = await findWritableOrReply(req, res, "modificar");
   if (!list) return;
   res.status(200).json(await listsService.toDetail(await listsService.updateList(list, req.body)));
 }
 
 // POST /api/listas/:id/items: agrega un título al final (201 con la lista).
-export async function addItem(req: Request<{ id: string }, {}, AddItemInput>, res: Response): Promise<void> {
+export async function addItem(
+  req: Request<{ id: string }, {}, AddItemInput>,
+  res: Response,
+): Promise<void> {
   const list = await findWritableOrReply(req, res, "modificar");
   if (!list) return;
   // Solo se agrega lo que está en el catálogo: un título dado de baja da 404 también para el admin.
@@ -150,7 +177,10 @@ export async function addItem(req: Request<{ id: string }, {}, AddItemInput>, re
 }
 
 // DELETE /api/listas/:id/items/:titleId: saca un título (200 con la lista).
-export async function removeItem(req: Request<{ id: string; titleId: string }>, res: Response): Promise<void> {
+export async function removeItem(
+  req: Request<{ id: string; titleId: string }>,
+  res: Response,
+): Promise<void> {
   const list = await findWritableOrReply(req, res, "modificar");
   if (!list) return;
   if (!isValidObjectId(req.params.titleId)) {
@@ -166,7 +196,10 @@ export async function removeItem(req: Request<{ id: string; titleId: string }>, 
 }
 
 // PUT /api/listas/:id/items/orden: { titleIds } con los mismos títulos que se ven en la lista, en el orden nuevo.
-export async function reorderItems(req: Request<{ id: string }, {}, ReorderItemsInput>, res: Response): Promise<void> {
+export async function reorderItems(
+  req: Request<{ id: string }, {}, ReorderItemsInput>,
+  res: Response,
+): Promise<void> {
   const list = await findWritableOrReply(req, res, "modificar");
   if (!list) return;
   const updated = await listsService.reorderItems(list, req.body.titleIds);

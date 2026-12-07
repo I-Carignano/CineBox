@@ -1,6 +1,11 @@
 // Rutas del perfil del usuario logueado: /api/perfil. Sin lógica de negocio acá.
 import { Router } from "express";
-import { deleteMyAvatar, getMySummary, setPassword, uploadMyAvatar } from "../controllers/profile.controller.js";
+import {
+  deleteMyAvatar,
+  getMySummary,
+  setPassword,
+  uploadMyAvatar,
+} from "../controllers/profile.controller.js";
 import { authMiddleware } from "../middlewares/auth.middleware.js";
 import { requireR2, uploadAvatarFile } from "../middlewares/upload.js";
 import { validateBody } from "../middlewares/validate.js";

@@ -62,19 +62,25 @@ const typeError =
 
 // Mensaje para un campo que el schema no conoce (ej.: createdBy, active). undefined = mensaje por defecto.
 const unknownFieldError = (issue: { code: string; keys?: string[] }) =>
-  issue.code === "unrecognized_keys" ? `Campo no permitido: ${(issue.keys ?? []).join(", ")}` : undefined;
+  issue.code === "unrecognized_keys"
+    ? `Campo no permitido: ${(issue.keys ?? []).join(", ")}`
+    : undefined;
 
 const isoDate = (label: string) =>
   z.iso.date({ error: typeError(label, "una fecha AAAA-MM-DD", "obligatoria") });
 
 const castMemberSchema = z.strictObject(
   {
-    name: z.string({ error: typeError("El nombre del actor", "texto") }).trim().min(1).max(100),
+    name: z
+      .string({ error: typeError("El nombre del actor", "texto") })
+      .trim()
+      .min(1)
+      .max(100),
     character: z.string().trim().max(150).optional(),
     // Foto de TMDB; null = sin foto.
     profileUrl: z.url("La URL de la foto del actor no es válida").nullable().optional(),
   },
-  { error: unknownFieldError }
+  { error: unknownFieldError },
 );
 
 const seasonSchema = z.strictObject(
@@ -87,28 +93,38 @@ const seasonSchema = z.strictObject(
     episodeCount: z.number().int("La cantidad de episodios tiene que ser entera").min(0).optional(),
     airDate: isoDate("La fecha de la temporada").optional(),
   },
-  { error: unknownFieldError }
+  { error: unknownFieldError },
 );
 
 const providerSchema = z.strictObject(
   {
-    name: z.string({ error: typeError("El nombre de la plataforma", "texto") }).trim().min(1).max(100),
+    name: z
+      .string({ error: typeError("El nombre de la plataforma", "texto") })
+      .trim()
+      .min(1)
+      .max(100),
     logoUrl: z.url("La URL del logo no es válida").optional(),
   },
-  { error: unknownFieldError }
+  { error: unknownFieldError },
 );
 
 // Campos del body. active, deletedAt y createdBy NO están: los maneja el servidor (strictObject → 400).
 // Tampoco existe `available` (el "disponible" del Movie viejo): todos los títulos son del catálogo para calificar.
 const titleFields = z.strictObject(
   {
-    type: z.enum(TITLE_TYPES, { error: 'El tipo es obligatorio y tiene que ser "movie" o "series"' }),
+    type: z.enum(TITLE_TYPES, {
+      error: 'El tipo es obligatorio y tiene que ser "movie" o "series"',
+    }),
     title: z
       .string({ error: typeError("El título", "texto") })
       .trim()
       .min(1, "El título es obligatorio")
       .max(200, "El título admite hasta 200 caracteres"),
-    originalTitle: z.string().trim().max(200, "El título original admite hasta 200 caracteres").optional(),
+    originalTitle: z
+      .string()
+      .trim()
+      .max(200, "El título original admite hasta 200 caracteres")
+      .optional(),
     overview: z.string().trim().max(5000, "La sinopsis admite hasta 5000 caracteres").optional(),
     releaseDate: isoDate("La fecha de estreno").optional(),
     runtimeMinutes: z
@@ -124,7 +140,9 @@ const titleFields = z.strictObject(
       .max(10, "Se admiten hasta 10 géneros")
       .optional(),
     directors: z
-      .array(z.string().trim().min(1).max(100), { error: "Los directores tienen que ser una lista de textos" })
+      .array(z.string().trim().min(1).max(100), {
+        error: "Los directores tienen que ser una lista de textos",
+      })
       .max(20, "Se admiten hasta 20 directores")
       .optional(),
     cast: z
@@ -161,23 +179,29 @@ const titleFields = z.strictObject(
       .regex(/^[a-z]{2,3}$/, 'El idioma original tiene que ser un código ISO, ej.: "en"')
       .optional(),
     originCountries: z
-      .array(z.string().trim().min(1).max(100), { error: "Los países de origen tienen que ser una lista de textos" })
+      .array(z.string().trim().min(1).max(100), {
+        error: "Los países de origen tienen que ser una lista de textos",
+      })
       .max(20, "Se admiten hasta 20 países de origen")
       .optional(),
     networks: z
-      .array(z.string().trim().min(1).max(100), { error: "Las cadenas tienen que ser una lista de textos" })
+      .array(z.string().trim().min(1).max(100), {
+        error: "Las cadenas tienen que ser una lista de textos",
+      })
       .max(20, "Se admiten hasta 20 cadenas")
       .optional(),
-    source: z.enum(TITLE_SOURCES, { error: 'El origen tiene que ser "tmdb" o "manual"' }).optional(),
+    source: z
+      .enum(TITLE_SOURCES, { error: 'El origen tiene que ser "tmdb" o "manual"' })
+      .optional(),
     featured: z.boolean({ error: "Destacado tiene que ser true o false" }).optional(),
   },
-  { error: unknownFieldError }
+  { error: unknownFieldError },
 );
 
 // POST y PUT: el título completo. Las temporadas son solo de series.
 export const createTitleSchema = titleFields.refine(
   (title) => title.type === "series" || !title.seasons?.length,
-  { error: "Las temporadas son solo para series", path: ["seasons"] }
+  { error: "Las temporadas son solo para series", path: ["seasons"] },
 );
 
 // PATCH: cualquier subconjunto (ej.: { featured: true } para destacar). Que las temporadas sean de una serie
@@ -195,14 +219,18 @@ export const booleanParam = (label: string) =>
 
 // "accion,comedia": uno o varios géneros separados por coma. Alcanza con que el título tenga uno (OR).
 const genreList = z
-  .string({ error: "genre tiene que ser texto; para varios géneros, separalos con coma (ej.: accion,comedia)" })
+  .string({
+    error:
+      "genre tiene que ser texto; para varios géneros, separalos con coma (ej.: accion,comedia)",
+  })
   .transform((value) => [...new Set(value.split(",").map((genre) => genre.trim()))])
   .pipe(
     z.array(
       z.enum(TITLE_GENRES, {
-        error: (issue) => `El género "${String(issue.input)}" no está en la lista: ${TITLE_GENRES.join(", ")}`,
-      })
-    )
+        error: (issue) =>
+          `El género "${String(issue.input)}" no está en la lista: ${TITLE_GENRES.join(", ")}`,
+      }),
+    ),
   );
 
 const yearParam = (name: string) =>
@@ -217,7 +245,11 @@ const yearParam = (name: string) =>
 // desconocido se ignora (200 sin filtrar), igual que en películas.
 export const listTitlesQuerySchema = z
   .object({
-    page: z.coerce.number({ error: "page tiene que ser un número" }).int("page tiene que ser entero").min(1, "page empieza en 1").default(1),
+    page: z.coerce
+      .number({ error: "page tiene que ser un número" })
+      .int("page tiene que ser entero")
+      .min(1, "page empieza en 1")
+      .default(1),
     limit: z.coerce
       .number({ error: "limit tiene que ser un número" })
       .int("limit tiene que ser entero")
@@ -239,18 +271,34 @@ export const listTitlesQuerySchema = z
       .optional(),
     // Dos formas de ordenar, sin default en el schema (el service pone "popular" si no viene ninguna):
     // `sort` (Descubrir) o el par viejo `sortBy` + `sortOrder` (catálogo, panel y búsqueda). No se mezclan.
-    sort: z.enum(TITLE_SORTS, { error: `sort tiene que ser uno de: ${TITLE_SORTS.join(", ")}` }).optional(),
-    sortBy: z.enum(TITLE_SORT_FIELDS, { error: `sortBy tiene que ser uno de: ${TITLE_SORT_FIELDS.join(", ")}` }).optional(),
-    sortOrder: z.enum(["asc", "desc"], { error: 'sortOrder tiene que ser "asc" o "desc"' }).optional(),
+    sort: z
+      .enum(TITLE_SORTS, { error: `sort tiene que ser uno de: ${TITLE_SORTS.join(", ")}` })
+      .optional(),
+    sortBy: z
+      .enum(TITLE_SORT_FIELDS, {
+        error: `sortBy tiene que ser uno de: ${TITLE_SORT_FIELDS.join(", ")}`,
+      })
+      .optional(),
+    sortOrder: z
+      .enum(["asc", "desc"], { error: 'sortOrder tiene que ser "asc" o "desc"' })
+      .optional(),
   })
-  .refine((query) => query.yearFrom === undefined || query.yearTo === undefined || query.yearFrom <= query.yearTo, {
-    error: "yearFrom no puede ser mayor que yearTo",
-    path: ["yearFrom"],
-  })
-  .refine((query) => query.sort === undefined || (query.sortBy === undefined && query.sortOrder === undefined), {
-    error: "Usá sort o el par sortBy + sortOrder, no los dos",
-    path: ["sort"],
-  })
+  .refine(
+    (query) =>
+      query.yearFrom === undefined || query.yearTo === undefined || query.yearFrom <= query.yearTo,
+    {
+      error: "yearFrom no puede ser mayor que yearTo",
+      path: ["yearFrom"],
+    },
+  )
+  .refine(
+    (query) =>
+      query.sort === undefined || (query.sortBy === undefined && query.sortOrder === undefined),
+    {
+      error: "Usá sort o el par sortBy + sortOrder, no los dos",
+      path: ["sort"],
+    },
+  )
   .refine((query) => query.sortOrder === undefined || query.sortBy !== undefined, {
     error: "sortOrder va junto con sortBy",
     path: ["sortOrder"],

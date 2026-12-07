@@ -14,7 +14,7 @@ export function sendError(
   res: Response,
   status: number,
   message: string,
-  details?: Record<string, string[]>
+  details?: Record<string, string[]>,
 ): void {
   res.status(status).json({
     success: false,

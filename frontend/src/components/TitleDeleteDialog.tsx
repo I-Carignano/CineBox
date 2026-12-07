@@ -17,7 +17,13 @@ interface TitleDeleteDialogProps {
   onCancel: () => void;
 }
 
-export const TitleDeleteDialog = ({ mode, title, busy, onConfirm, onCancel }: TitleDeleteDialogProps) => {
+export const TitleDeleteDialog = ({
+  mode,
+  title,
+  busy,
+  onConfirm,
+  onCancel,
+}: TitleDeleteDialogProps) => {
   const summary = [
     { label: "Título", value: title.title },
     { label: "Tipo", value: TYPE_LABELS[title.type] },
