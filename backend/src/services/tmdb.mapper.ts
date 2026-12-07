@@ -135,6 +135,17 @@ export function minAgeOf(certification: string | null | undefined): number | nul
   return numeric ? Number(numeric[1]) : null;
 }
 
+// Cómo se le muestra la clasificación al asistente: la de Argentina viene a veces como número suelto ("13", "16") o
+// como "SAM 16"; se muestra siempre con su formato, "+13" y "+16" (un 0 es "ATP"). El resto va tal cual ("ATP", "+13",
+// "PG-13", "TV-MA"). No se toca lo guardado: es solo para mostrar.
+export function certificationLabel(certification: string | null | undefined): string | undefined {
+  const value = certification?.trim();
+  if (!value) return undefined;
+  const numeric = /^(?:SAM\s*)?(\d{1,2})$/i.exec(value);
+  if (!numeric) return value;
+  return Number(numeric[1]) === 0 ? "ATP" : `+${Number(numeric[1])}`;
+}
+
 // De todas las clasificaciones que trae TMDB, la de Argentina y, si no hay (o no se entiende), la de Estados Unidos.
 // Un candidato por país, en orden de preferencia: el primero que se traduce a una edad gana; si ninguno, queda el texto
 // (sin edad).

@@ -10,6 +10,7 @@ import { TITLE_GENRES, TITLE_TYPES, TitleType } from "../schemas/title.schema.js
 import { listMyListDetails } from "../services/lists.service.js";
 import { listMyRatings, getSummary } from "../services/ratings.service.js";
 import { getTaste, recommendFor } from "../services/recommendations.service.js";
+import { certificationLabel } from "../services/tmdb.mapper.js";
 import { findSimilar, isClearlyLonger, isClearlyShorter } from "../services/similar.service.js";
 import {
   findActiveTitlesByIds,
@@ -87,8 +88,8 @@ const brief = (title: TitleLean, withLength = false) => ({
   tipo: typeLabel(title.type),
   generos: title.genres,
   puntajeDe10: title.tmdbRating ?? null,
-  // Clasificación por edad (DF63), tal cual ("+13", "PG-13"); si no tiene, el campo no viaja.
-  clasificacion: title.certification || undefined,
+  // Clasificación por edad (DF63) con su formato ("+13", "PG-13", nunca "13"); si no tiene, el campo no viaja.
+  clasificacion: certificationLabel(title.certification),
   // Largo (para "más corto" / "más largo", solo en titulos_parecidos): minutos (series: por episodio) y, en series,
   // temporadas y episodios.
   ...(withLength ? { duracionMinutos: title.runtimeMinutes || undefined, ...(title.type === "series" ? seriesSize(title) : {}) } : {}),
