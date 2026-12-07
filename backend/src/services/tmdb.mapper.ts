@@ -4,6 +4,8 @@ import { ITitle } from "../models/Title.js";
 import { TitleGenre, TitleType } from "../schemas/title.schema.js";
 import {
   TmdbAggregateCastMember,
+  TmdbKeywords,
+  TmdbRecommendations,
   TmdbCredits,
   TmdbGenre,
   TmdbListItem,
@@ -99,6 +101,82 @@ export function imageUrl(
 function rating(average: number | undefined, count: number | undefined): number | undefined {
   if (!count || average === undefined) return undefined;
   return Math.min(10, Math.max(0, Math.round(average * 10) / 10));
+}
+
+// Cantidad de votos (DF63): sin votos no hay puntaje que valga.
+const votes = (count: number | undefined): number | undefined => (count && count > 0 ? Math.round(count) : undefined);
+
+// ---- Clasificación por edad, palabras clave y recomendadas (DF63) ----
+
+// Edad mínima a partir del texto de la clasificación (Argentina o Estados Unidos): ATP, G, TV-Y y TV-G = 0; TV-Y7 = 7;
+// PG y TV-PG = 10; PG-13 = 13; TV-14 = 14; R y TV-MA = 17; NC-17 = 18. Los "+13", "+16", "+18" de Argentina valen su
+// número. Lo que no se entiende ("NR", "Not Rated", vacío) es null: sin clasificación.
+const MIN_AGE_BY_CERTIFICATION: Record<string, number> = {
+  ATP: 0,
+  G: 0,
+  "TV-Y": 0,
+  "TV-G": 0,
+  "TV-Y7": 7,
+  "TV-Y7-FV": 7,
+  PG: 10,
+  "TV-PG": 10,
+  "PG-13": 13,
+  "TV-14": 14,
+  R: 17,
+  "TV-MA": 17,
+  "NC-17": 18,
+};
+
+export function minAgeOf(certification: string | null | undefined): number | null {
+  const value = certification?.trim().toUpperCase();
+  if (!value) return null;
+  if (Object.hasOwn(MIN_AGE_BY_CERTIFICATION, value)) return MIN_AGE_BY_CERTIFICATION[value];
+  const numeric = /^(?:\+|SAM\s*)?(\d{1,2})$/.exec(value);
+  return numeric ? Number(numeric[1]) : null;
+}
+
+// De todas las clasificaciones que trae TMDB, la de Argentina y, si no hay (o no se entiende), la de Estados Unidos.
+// Un candidato por país, en orden de preferencia: el primero que se traduce a una edad gana; si ninguno, queda el texto
+// (sin edad).
+function pickCertification(candidates: (string | undefined)[]): Pick<ITitle, "certification" | "minAge"> {
+  const texts = candidates.flatMap((candidate) => text(candidate, 30) ?? []);
+  for (const certification of texts) {
+    const minAge = minAgeOf(certification);
+    if (minAge !== null) return { certification, minAge };
+  }
+  return { certification: texts[0], minAge: null };
+}
+
+const CERTIFICATION_COUNTRIES = ["AR", "US"];
+
+// Películas: release_dates por país; dentro de un país, primero el estreno en cines (type 3) y después cualquier otro.
+function movieCertification(movie: TmdbMovieDetails): Pick<ITitle, "certification" | "minAge"> {
+  return pickCertification(
+    CERTIFICATION_COUNTRIES.map((country) => {
+      const entry = movie.release_dates?.results?.find((item) => item.iso_3166_1 === country);
+      const releases = [...(entry?.release_dates ?? [])].sort((a, b) => Number(b.type === 3) - Number(a.type === 3));
+      return releases.map((release) => release.certification?.trim()).find(Boolean) || undefined;
+    })
+  );
+}
+
+// Series: content_ratings, uno por país.
+function seriesCertification(series: TmdbSeriesDetails): Pick<ITitle, "certification" | "minAge"> {
+  return pickCertification(
+    CERTIFICATION_COUNTRIES.map(
+      (country) => series.content_ratings?.results?.find((item) => item.iso_3166_1 === country)?.rating?.trim() || undefined
+    )
+  );
+}
+
+// Palabras clave: en películas vienen en `keywords.keywords` y en series en `keywords.results`. Hasta 15.
+function keywords(data: TmdbKeywords | undefined): string[] {
+  return unique((data?.keywords ?? data?.results ?? []).flatMap((item) => text(item.name, 60) ?? [])).slice(0, 15);
+}
+
+// Ids de TMDB de las recomendadas (siempre del mismo tipo que el título). Hasta 10.
+function similarIds(data: TmdbRecommendations | undefined): number[] {
+  return unique((data?.results ?? []).flatMap((item) => (Number.isInteger(item.id) ? [item.id] : []))).slice(0, 10);
 }
 
 function minutes(value: number | null | undefined): number | undefined {
@@ -212,7 +290,11 @@ export function mapMovie(movie: TmdbMovieDetails, overviewFallback?: string | nu
     posterUrl: imageUrl(movie.poster_path, "w500"),
     backdropUrl: imageUrl(movie.backdrop_path, "w1280"),
     tmdbRating: rating(movie.vote_average, movie.vote_count),
+    tmdbVotes: votes(movie.vote_count),
     popularity: movie.popularity,
+    ...movieCertification(movie),
+    keywords: keywords(movie.keywords),
+    similarTmdbIds: similarIds(movie.recommendations),
     seasons: [],
     providersAR: providersAR(movie["watch/providers"]),
     originalLanguage: language(movie.original_language),
@@ -249,7 +331,11 @@ export function mapSeries(series: TmdbSeriesDetails, overviewFallback?: string |
     posterUrl: imageUrl(series.poster_path, "w500"),
     backdropUrl: imageUrl(series.backdrop_path, "w1280"),
     tmdbRating: rating(series.vote_average, series.vote_count),
+    tmdbVotes: votes(series.vote_count),
     popularity: series.popularity,
+    ...seriesCertification(series),
+    keywords: keywords(series.keywords),
+    similarTmdbIds: similarIds(series.recommendations),
     // Sin la temporada 0 ("Especiales").
     seasons: (series.seasons ?? [])
       .filter((season) => season.season_number > 0)
