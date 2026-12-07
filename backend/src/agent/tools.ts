@@ -21,6 +21,8 @@ import {
 } from "../services/titles.service.js";
 
 const MAX_RESULTS = 10;
+// Cuántos títulos de más se piden cuando después se descartan los nombrados por el usuario (DF68).
+const EXTRA = 10;
 // Cuántos títulos puede nombrar el usuario como punto de partida en titulos_parecidos.
 const MAX_SEEDS = 8;
 
@@ -38,11 +40,24 @@ export interface TitleCard {
 export interface FoundTitle {
   card: TitleCard;
   names: string[]; // cómo se lo puede nombrar en la respuesta (título y título original)
+  blocked: boolean; // ya mostrado o nombrado por el usuario (DF68): si el pedido recomienda, no puede salir como tarjeta
+}
+
+// Lo que hace falta de un título para saber si el usuario lo nombró.
+export interface NameSource {
+  title: string;
+  originalTitle?: string;
+  alternativeTitles?: string[];
 }
 
 export interface ToolContext {
   userId: string; // de la sesión
   found: Map<string, FoundTitle>; // títulos que devolvieron las tools en este pedido
+  alreadyRecommended: string[]; // ids de lo que el asistente ya mostró en esta charla (DF68): no se repite
+  // Regla dura de DF68: en una charla no se recomienda dos veces el mismo título ni uno que el usuario nombró.
+  named: (title: NameSource) => boolean; // ¿lo nombró el usuario en algún mensaje de la charla? (DF68): no se recomienda
+  recommending: boolean; // este pedido usó una herramienta que RECOMIENDA (titulos_parecidos, recomendar, buscar sin query)
+  lookedUp: boolean; // este pedido consultó un título puntual o datos propios (detalle_titulo, buscar con query, mis_*)
 }
 
 const yearOf = (date?: Date | null) => (date ? new Date(date).getUTCFullYear() : null);
@@ -54,6 +69,7 @@ function remember(
     _id: unknown;
     title: string;
     originalTitle?: string;
+    alternativeTitles?: string[];
     type: string;
     posterUrl?: string | null;
     releaseDate?: Date | null;
@@ -69,6 +85,7 @@ function remember(
       posterUrl: title.posterUrl ?? null,
     },
     names: [title.title, ...(title.originalTitle ? [title.originalTitle] : [])],
+    blocked: context.alreadyRecommended.includes(id) || context.named(title),
   });
 }
 
@@ -220,7 +237,7 @@ function tool<T>(
 
 const TOOLS: Record<string, Tool> = {
   buscar_titulos: tool(
-    "Busca en el catálogo por puntaje (0 a 10). Sin texto trae las mejores (con mínimo de votos).",
+    "Busca en el catálogo por puntaje (0 a 10). Con query, un título puntual; sin texto, las mejores.",
     parameters({
       query: optional("string", "Parte del título (o el original); sin géneros"),
       genero: optional("string", TITLE_GENRES.join(", ")),
@@ -257,7 +274,10 @@ const TOOLS: Record<string, Tool> = {
       },
       context,
     ) => {
-      const { data, total } = await searchTitlesForAssistant({
+      // Sin `query` es un listado para RECOMENDAR (DF68): solo lo estrenado, sin lo ya mostrado ni lo que el usuario
+      // nombró, y se filtra ANTES de dárselo al modelo. Con `query` es buscar un título puntual y se devuelve tal cual.
+      const recommending = query === undefined;
+      const found = await searchTitlesForAssistant({
         query,
         genre,
         type,
@@ -266,8 +286,16 @@ const TOOLS: Record<string, Tool> = {
         maxAge,
         keyword: palabraClave,
         director,
-        limit,
+        ...(recommending
+          ? { excludeIds: context.alreadyRecommended, releasedOnly: true, limit: limit + EXTRA }
+          : { limit }),
       });
+      const total = found.total;
+      const data = recommending
+        ? found.data.filter((title) => !context.named(title)).slice(0, limit)
+        : found.data;
+      if (recommending) context.recommending = true;
+      else context.lookedUp = true;
       data.forEach((title) => remember(context, title));
       return {
         total,
@@ -291,6 +319,7 @@ const TOOLS: Record<string, Tool> = {
         .refine(isValidObjectId, "El id no es válido: buscalo primero"),
     }),
     async ({ id }, context) => {
+      context.lookedUp = true; // el usuario pregunta por un título concreto: no se filtra (DF68)
       const title = await findTitleById(id);
       if (!title) return { error: "No hay un título con ese id en el catálogo" };
       const community = await getSummary(id, null);
@@ -314,6 +343,7 @@ const TOOLS: Record<string, Tool> = {
     parameters({ tipo: tipoParam, limite: limiteParam }),
     z.object({ tipo, limite }),
     async ({ tipo: type, limite: limit }, context) => {
+      context.lookedUp = true;
       const { data, meta } = await listMyRatings(context.userId, { page: 1, limit, type });
       const titles = await findActiveTitlesByIds(data.map((rating) => String(rating.titleId)));
       titles.forEach((title) => remember(context, title));
@@ -339,6 +369,7 @@ const TOOLS: Record<string, Tool> = {
     parameters({}),
     z.object({}),
     async (_args, context) => {
+      context.lookedUp = true;
       const lists = await listMyListDetails(context.userId, MAX_RESULTS);
       return {
         listas: lists.map((list) => ({
@@ -357,7 +388,7 @@ const TOOLS: Record<string, Tool> = {
   ),
 
   titulos_parecidos: tool(
-    `Parecidos a títulos que NOMBRÓ el usuario ("me gustaron X, Y", "algo tipo X"). Devuelve semillas, noEncontrados y los parecidos con motivos reales.`,
+    "Parecidos a los títulos que NOMBRÓ el usuario, con motivos reales y los noEncontrados.",
     parameters(
       {
         titulos: { type: "array", items: { type: "string" }, description: `Hasta ${MAX_SEEDS}` },
@@ -370,8 +401,14 @@ const TOOLS: Record<string, Tool> = {
     ),
     z.object({ titulos: titulosNombrados, tipo, edadMaxima, largo, limite }),
     async ({ titulos, tipo: type, edadMaxima: maxAge, largo: compare, limite: limit }, context) => {
+      context.recommending = true;
       const resolved = await findTitlesByNames(titulos);
-      const seeds = resolved.flatMap((title) => (title ? [title] : []));
+      // Sin repetidos: "Nightcrawler" y "Primicia mortal" son el mismo título y no deben pesar doble.
+      const seeds = resolved.filter(
+        (title, index): title is TitleLean =>
+          title !== null &&
+          resolved.findIndex((other) => String(other?._id) === String(title._id)) === index,
+      );
       const notFound = titulos.filter((_, index) => !resolved[index]);
       if (seeds.length === 0) {
         return {
@@ -390,7 +427,8 @@ const TOOLS: Record<string, Tool> = {
         seeds: seeds.map((title) => ({ title })),
         type: comparing ? reference.type : type,
         maxAge,
-        excludeIds: seen,
+        excludeIds: [...seen, ...context.alreadyRecommended],
+        skip: context.named,
         limit: comparing ? 100 : limit,
       });
       const similar = comparing
@@ -447,7 +485,15 @@ const TOOLS: Record<string, Tool> = {
     parameters({ tipo: tipoParam, edadMaxima: edadParam, limite: limiteParam }),
     z.object({ tipo, edadMaxima, limite }),
     async ({ tipo: type, edadMaxima: maxAge, limite: limit }, context) => {
-      const { basedOn, titles, reasons } = await recommendFor(context.userId, type, limit, maxAge);
+      context.recommending = true;
+      const { basedOn, titles, reasons } = await recommendFor(
+        context.userId,
+        type,
+        limit,
+        maxAge,
+        context.alreadyRecommended,
+        context.named,
+      );
       titles.forEach((title) => remember(context, title));
       return {
         notaPalabrasClave: KEYWORDS_NOTE,
