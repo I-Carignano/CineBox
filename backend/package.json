@@ -16,7 +16,8 @@
     "import:tmdb": "tsx scripts/importar-tmdb.ts",
     "link:tmdb": "tsx scripts/vincular-tmdb.ts",
     "resync:tmdb": "tsx scripts/resincronizar-tmdb.ts",
-    "limpiar:dismissed": "tsx scripts/limpiar-dismissed.ts"
+    "limpiar:dismissed": "tsx scripts/limpiar-dismissed.ts",
+    "seed:demo": "tsx scripts/seed-demo.ts"
   },
   "license": "ISC",
   "dependencies": {

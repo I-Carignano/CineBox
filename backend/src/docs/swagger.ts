@@ -1393,6 +1393,14 @@ const miscPaths = {
       },
     }),
   },
+  "/api/docs/swagger.json": {
+    get: op({
+      tag: "Sistema",
+      summary: "Esta especificación (Swagger 2.0 en JSON)",
+      description: "La interfaz está en `/api/docs`; esta es la misma documentación en JSON.",
+      responses: { 200: ok("Especificación Swagger 2.0", { type: "object" }) },
+    }),
+  },
   "/health": {
     get: op({
       tag: "Sistema",
@@ -1467,14 +1475,15 @@ const authPaths = {
     post: op({
       tag: "Autenticación",
       summary: "Registro con email y contraseña",
-      description: "Crea el usuario con rol `user` y deja la sesión iniciada (setea la cookie).",
+      description:
+        "Crea el usuario con rol `user` y **deja la sesión iniciada: setea la cookie** de sesión. `username`, `firstName` y `lastName` son opcionales para Better Auth; el formulario del front los manda siempre.",
       parameters: [
         body(
           obj(
             {
               name: s("Ana Pérez"),
               email: s("ana@example.com", { format: "email" }),
-              password: s(undefined, { minLength: 8, maxLength: 128 }),
+              password: s("Clave12345", { minLength: 8, maxLength: 128 }),
               username: s("ana", { minLength: 3, maxLength: 30, pattern: "^[a-zA-Z0-9_.]+$" }),
               firstName: s("Ana"),
               lastName: s("Pérez"),
@@ -1507,13 +1516,13 @@ const authPaths = {
       tag: "Autenticación",
       summary: "Iniciar sesión con email y contraseña",
       description:
-        'Setea la cookie de sesión: después, "Try it out" en los endpoints con candado ya la manda solo.',
+        'Setea la cookie de sesión (`Set-Cookie`): después, "Try it out" en los endpoints con candado ya la manda solo.',
       parameters: [
         body(
           obj(
             {
               email: s("ana@example.com", { format: "email" }),
-              password: s(),
+              password: s("Clave12345"),
               rememberMe: { type: "boolean" },
             },
             ["email", "password"],
@@ -1545,14 +1554,14 @@ const authPaths = {
   "/api/auth/sign-in/social": {
     post: op({
       tag: "Autenticación",
-      summary: "Iniciar sesión con GitHub o Google",
+      summary: "Iniciar sesión con GitHub o Google (inicio del flujo OAuth)",
       description:
-        "Devuelve la URL del proveedor; el navegador va ahí y vuelve por /api/auth/callback/{provider}.",
+        "Primer paso del login social: devuelve la URL de autorización del proveedor (Google o GitHub); el front manda al navegador ahí y el proveedor vuelve por `GET /api/auth/callback/{provider}`. **No usa cookie** (todavía no hay sesión); la cookie se setea en el callback. Google es opcional: si no está configurado en el servidor, 404 `PROVIDER_NOT_FOUND` (`GET /api/config` dice cuál está habilitado).",
       parameters: [
         body(
           obj(
             {
-              provider: s(undefined, { enum: ["github", "google"] }),
+              provider: s("google", { enum: ["github", "google"] }),
               callbackURL: s("/titulos"),
               errorCallbackURL: s("/login"),
             },
@@ -1569,10 +1578,30 @@ const authPaths = {
   "/api/auth/callback/{provider}": {
     get: op({
       tag: "Autenticación",
-      summary: "Vuelta del login social (OAuth)",
+      summary: "Vuelta del login social (callback de OAuth)",
       description:
-        "La llama el proveedor, no el front. Crea o une la cuenta, setea la cookie y redirige al front.",
-      parameters: [pathParam("provider", "Proveedor", { enum: ["github", "google"] })],
+        'Segundo paso del login social. La llama el proveedor al redirigir al navegador, no el front: no se prueba con "Try it out" (`code` y `state` los genera el proveedor). Crea o une la cuenta, **setea la cookie** de sesión y redirige (302) al `callbackURL` que se mandó en el inicio del flujo; si algo falla redirige a `errorCallbackURL` con `?error=<código>`.',
+      parameters: [
+        pathParam("provider", "Proveedor", { enum: ["github", "google"] }),
+        {
+          name: "code",
+          in: "query",
+          type: "string",
+          description: "Código de autorización que manda el proveedor",
+        },
+        {
+          name: "state",
+          in: "query",
+          type: "string",
+          description: "Valor anti-CSRF que armó Better Auth en el inicio del flujo",
+        },
+        {
+          name: "error",
+          in: "query",
+          type: "string",
+          description: "Código de error del proveedor si el usuario canceló",
+        },
+      ],
       responses: { 302: ok("Redirige al front (con `?error=` si algo falló)") },
     }),
   },
@@ -1617,6 +1646,34 @@ const authPaths = {
             "USERNAME_IS_ALREADY_TAKEN",
             "Username is already taken. Please try another.",
           ],
+          NO_SESSION,
+        ),
+      },
+    }),
+  },
+  "/api/auth/change-password": {
+    post: op({
+      tag: "Autenticación",
+      summary: "Cambiar mi contraseña",
+      description:
+        "Para cuentas con contraseña (las de GitHub o Google que nunca la crearon la definen en `/api/perfil/contrasena`). Con `revokeOtherSessions: true` cierra las sesiones de los otros dispositivos y deja una sesión nueva en este (**setea la cookie**).",
+      auth: "required",
+      parameters: [
+        body(
+          obj(
+            {
+              currentPassword: s("Clave12345"),
+              newPassword: s("NuevaClave123", { minLength: 8, maxLength: 128 }),
+              revokeOtherSessions: { type: "boolean", example: true },
+            },
+            ["currentPassword", "newPassword"],
+          ),
+        ),
+      ],
+      responses: {
+        200: ok("Contraseña cambiada", obj({ token: s(), user: ref("User") })),
+        ...authErrors(
+          [400, "La contraseña actual no es correcta", "INVALID_PASSWORD", "Invalid password"],
           NO_SESSION,
         ),
       },
@@ -1869,7 +1926,11 @@ export const swaggerSpec = {
       name: "Agente",
       description: "Asistente conversacional con Groq y herramientas sobre nuestra base (F8)",
     },
-    { name: "Autenticación", description: "Better Auth (/api/auth/*)" },
+    {
+      name: "Autenticación",
+      description:
+        "Registro, login (email y Google/GitHub), logout, sesión y cambio de contraseña. Estos endpoints (`/api/auth/*`) los maneja **Better Auth**, no un controlador propio: sus errores son `{ code, message }`.",
+    },
     {
       name: "Administración de usuarios",
       description: "Plugin admin de Better Auth: usuarios y roles",
