@@ -40,6 +40,11 @@ import {
 } from "../schemas/home.schema.js";
 import { SWIPE_EXCLUDE_MAX, swipeQuerySchema } from "../schemas/swipe.schema.js";
 import { quizQuerySchema } from "../schemas/quiz.schema.js";
+import {
+  communityCriticsQuerySchema,
+  communityListsQuerySchema,
+  communityReviewsQuerySchema,
+} from "../schemas/community.schema.js";
 
 // ---- Piezas reutilizables ----
 
@@ -192,6 +197,7 @@ const ratingErrors = errorsFor("Calificación no encontrada");
 const listErrors = errorsFor("Lista no encontrada");
 const sessionErrors = errorsFor("Sesión no encontrada");
 const otherErrors = errorsFor("No encontrado");
+const communityErrors = errorsFor("Usuario no encontrado");
 
 const BAD_ID: ErrorSpec = [400, "Id mal formado", "El id no es válido"];
 
@@ -1157,7 +1163,7 @@ const quizPaths = {
         "F10, DF54 y DF70. Un título **principal** y hasta 3 **alternativas** del catálogo (activos, con póster, ya estrenados y con votos suficientes). No guarda nada. **Tiene azar:** entre los mejores candidatos se elige con peso, así que dos pedidos iguales pueden dar otro principal (no más de 2 del mismo decenio). " +
         "**Ánimo** (`mood`, alcanza con uno de los géneros): `reir` = comedia; `emocionarme` = drama o romance; `accion` = acción, aventura, bélico o western; `intriga` = suspenso, misterio, crimen o terror; `otro_mundo` = ciencia ficción o fantasía. " +
         "**Tiempo** (`time`): en películas, `corto` hasta 105 min, `normal` 106 a 135 y `largo` más de 135; en series, `corto` 1 temporada, `normal` 2 o 3 y `largo` 4 o más. " +
-        "De lo que cumple se toman los 150 de mejor puntaje y se puntúan contra tus gustos (con sesión: lo parecido a lo que te gustó suma y lo parecido a lo que calificaste mal resta; sin lo que ya viste o calificaste); sin sesión o sin historial pesa solo la calidad. `meta.because` dice por qué se eligió el principal (por ejemplo \"Porque te gustó Prisoners\"). " +
+        'De lo que cumple se toman los 150 de mejor puntaje y se puntúan contra tus gustos (con sesión: lo parecido a lo que te gustó suma y lo parecido a lo que calificaste mal resta; sin lo que ya viste o calificaste); sin sesión o sin historial pesa solo la calidad. `meta.because` dice por qué se eligió el principal (por ejemplo "Porque te gustó Prisoners"). ' +
         "Si no llegan a 4, se completa aflojando de a un filtro: primero `time` y después `mood` (`meta.relaxed`). " +
         '**"Dame otra":** volvé a pedir con los ids ya mostrados en `exclude`.',
       auth: "optional",
@@ -1318,6 +1324,188 @@ const homePaths = {
         "TMDB mide películas y series con escalas distintas, así que **sin `type` se intercalan** (película, serie, película…).",
       parameters: HOME_PARAMS,
       responses: { 200: homeOk("Títulos populares", "HomeSection"), ...otherErrors(400) },
+    }),
+  },
+};
+
+// ---- Comunidad (DF72): todo público y de solo lectura ----
+const PRIVACY_NOTE =
+  "**Privacidad:** el usuario sale solo con `id`, `name`, `username` (sin @), `image` y `level`. Nunca el email, el rol ni las sesiones; no entran listas privadas ni usuarios eliminados o dados de baja.";
+
+const communityUserExample = {
+  id: "665f1c2ab1d4e8a9f0c11111",
+  name: "Ana Pérez",
+  username: "anaperez",
+  image: "https://pub-ejemplo.r2.dev/avatars/665f1c2ab1d4e8a9f0c11111/foto.webp",
+  level: { key: "cinefilo", name: "Cinéfilo" },
+};
+const communityTitleExample = {
+  id: "665f1c2ab1d4e8a9f0c12345",
+  title: "El Padrino",
+  posterUrl: "https://image.tmdb.org/t/p/w500/ejemplo.jpg",
+  year: 1972,
+  type: "movie",
+};
+const communityReviewExample = {
+  id: "665f1c2ab1d4e8a9f0c22222",
+  score: 4.5,
+  text: "Una obra maestra: cada escena está cuidada y el final todavía me da escalofríos.",
+  truncated: false,
+  hasSpoilers: false,
+  season: null,
+  createdAt: "2026-12-05T18:30:00.000Z",
+  title: communityTitleExample,
+};
+const communityListExample = {
+  id: "665f1c2ab1d4e8a9f0c33333",
+  name: "Clásicos de mafia",
+  description: "Para ver con tiempo y a oscuras",
+  updatedAt: "2026-12-04T10:00:00.000Z",
+  itemsCount: 8,
+  posters: ["https://image.tmdb.org/t/p/w500/ejemplo.jpg"],
+  owner: {
+    id: communityUserExample.id,
+    name: communityUserExample.name,
+    username: communityUserExample.username,
+    image: communityUserExample.image,
+  },
+};
+const communityCriticExample = {
+  ...communityUserExample,
+  counts: { watched: 42, reviews: 11, lists: 2 },
+};
+
+const meta = (total: number) => ({ total, page: 1, limit: 12, totalPages: Math.ceil(total / 12) });
+
+const communityPaths = {
+  "/api/comunidad/resenas": {
+    get: op({
+      tag: "Comunidad",
+      summary: "Reseñas recientes de la comunidad",
+      description:
+        "F11, DF72. Calificaciones **con texto**, de la más nueva a la más vieja, de usuarios activos y de títulos activos. El texto se recorta a 280 caracteres (`truncated: true`; el entero está en el detalle del título) y `hasSpoilers` avisa si hay que taparlo. Filtro opcional `type`. Paginado con `page` y `limit` (hasta 50, 12 por defecto), como el resto de los listados. " +
+        PRIVACY_NOTE,
+      parameters: zodToQueryParams(communityReviewsQuerySchema, {
+        page: "Página (desde 1)",
+        limit: "Reseñas por página (1 a 50)",
+        type: "Solo reseñas de películas (movie) o de series (series)",
+      }),
+      responses: {
+        200: {
+          ...ok("Una página de reseñas", ref("CommunityReviewsPage")),
+          examples: {
+            "application/json": {
+              data: [{ ...communityReviewExample, author: communityUserExample }],
+              meta: meta(1),
+            },
+          },
+        },
+        ...otherErrors(400),
+      },
+    }),
+  },
+  "/api/comunidad/listas": {
+    get: op({
+      tag: "Comunidad",
+      summary: "Listas públicas destacadas",
+      description:
+        "F11, DF72. Solo listas **públicas y activas** con al menos un título visible, ordenadas por **cantidad de títulos** (los dados de baja no cuentan) y, a igualdad, por la **última vez que se tocaron**. Cada una trae su dueño, `itemsCount` y hasta 4 pósters (lo mismo que `GET /api/listas`). Las privadas nunca. " +
+        PRIVACY_NOTE,
+      parameters: zodToQueryParams(communityListsQuerySchema, {
+        page: "Página (desde 1)",
+        limit: "Listas por página (1 a 50)",
+      }),
+      responses: {
+        200: {
+          ...ok("Una página de listas", ref("CommunityListsPage")),
+          examples: { "application/json": { data: [communityListExample], meta: meta(1) } },
+        },
+        ...otherErrors(400),
+      },
+    }),
+  },
+  "/api/comunidad/criticos": {
+    get: op({
+      tag: "Comunidad",
+      summary: "Ranking de críticos",
+      description:
+        "F11, DF72. Usuarios con **al menos una reseña pública**, ordenados por **nivel** (DF41: Leyenda, Erudito, Cinéfilo, Aficionado, Espectador), después por **cantidad de reseñas**, luego por títulos vistos. Top 10 por defecto, hasta 20 con `limit`. Cada uno trae sus contadores (`watched`, `reviews`, `lists` públicas). " +
+        PRIVACY_NOTE,
+      parameters: zodToQueryParams(communityCriticsQuerySchema, {
+        limit: "Cuántos críticos traer (1 a 20)",
+      }),
+      responses: {
+        200: {
+          ...ok("El ranking", ref("CommunityCritics")),
+          examples: { "application/json": { data: [communityCriticExample] } },
+        },
+        ...otherErrors(400),
+      },
+    }),
+  },
+  "/api/comunidad/usuarios/{id}": {
+    get: op({
+      tag: "Comunidad",
+      summary: "Perfil público de un usuario",
+      description:
+        "F11, DF72. Nombre, @usuario, foto, nivel, fecha de alta, contadores (`watched`, `reviews`, `lists` públicas), sus **últimas 10 reseñas** y sus **listas públicas** (hasta 12). **404** si no existe, se eliminó o está dado de baja (el mismo mensaje en los tres casos). " +
+        PRIVACY_NOTE,
+      parameters: [
+        pathParam(
+          "id",
+          "Id del usuario (el `id` que traen `author`, `owner` o los críticos). Probá con uno real de `GET /api/comunidad/criticos`",
+          { example: communityUserExample.id },
+        ),
+      ],
+      responses: {
+        200: {
+          ...ok("El perfil público", ref("CommunityProfileResponse")),
+          examples: {
+            "application/json": {
+              data: {
+                ...communityUserExample,
+                memberSince: "2026-11-20T00:08:11.247Z",
+                counts: communityCriticExample.counts,
+                reviews: [communityReviewExample],
+                lists: [
+                  {
+                    id: communityListExample.id,
+                    name: communityListExample.name,
+                    description: communityListExample.description,
+                    updatedAt: communityListExample.updatedAt,
+                    itemsCount: communityListExample.itemsCount,
+                    posters: communityListExample.posters,
+                  },
+                ],
+              },
+            },
+          },
+        },
+        ...communityErrors([400, "Id con caracteres no válidos", "El id no es válido"], 404),
+      },
+    }),
+  },
+  "/api/inicio/comunidad": {
+    get: op({
+      tag: "Comunidad",
+      summary: "Resumen de la comunidad para el inicio",
+      description:
+        "F11, DF72. En **un solo pedido**: las 6 reseñas más recientes, las 4 listas destacadas y los 5 primeros críticos (las mismas reglas que los tres listados de `/api/comunidad`). Sin parámetros. " +
+        PRIVACY_NOTE,
+      responses: {
+        200: {
+          ...ok("El resumen", ref("CommunityHome")),
+          examples: {
+            "application/json": {
+              data: {
+                reviews: [{ ...communityReviewExample, author: communityUserExample }],
+                lists: [communityListExample],
+                critics: [communityCriticExample],
+              },
+            },
+          },
+        },
+      },
     }),
   },
 };
@@ -1932,6 +2120,11 @@ export const swaggerSpec = {
         "Modo deslizar (F10): el mazo de tarjetas. Las marcas se guardan como calificaciones",
     },
     { name: "¿Qué veo hoy?", description: "El cuestionario de 3 preguntas (F10). No guarda nada" },
+    {
+      name: "Comunidad",
+      description:
+        "Reseñas recientes, listas destacadas, ranking de críticos y perfiles públicos (DF72). Todo público y de solo lectura; nunca devuelve email, rol ni listas privadas",
+    },
     { name: "TMDB", description: "Búsqueda e import desde The Movie Database" },
     {
       name: "Sesiones",
@@ -1960,6 +2153,7 @@ export const swaggerSpec = {
     ...quizPaths,
     ...ratingsPaths,
     ...listsPaths,
+    ...communityPaths,
     ...tmdbPaths,
     ...sessionsPaths,
     ...agentPaths,

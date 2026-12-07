@@ -10,11 +10,11 @@ _Actualizado: 07/12/2026 (estado de entrega)_
 |---|---|
 | Obligatorios de la consigna (§4.1 a §4.5) | ✅ Cumplidos en código, uno por uno en [`CHECKLIST_FINAL.md`](CHECKLIST_FINAL.md) |
 | Opcionales | ✅ Los 6: Google, paginación, panel de sesiones y permisos, agente LLM, Swagger 2.0 e imágenes en R2 |
-| PRs | ✅ 61 mergeados (#1 a #61), todos con descripción y verificación; `main` protegida |
+| PRs | ✅ 62 mergeados (#1 a #62), todos con descripción y verificación; `main` protegida |
 | README | ✅ Rehecho para la entrega (#58): recorrido con capturas, modelos, ejecución local, usuarios de prueba, endpoints, opcionales y decisiones |
 | Producción | ✅ Frontend y API arriba; 2.540 títulos, 7 listas públicas y 13 reseñas (datos de demostración con `seed:demo`) |
 | Secretos | ✅ Historial sin secretos (`git log --all -- "*.env"` vacío) |
-| Fases opcionales sin hacer | F11 (perfil social) y F12 (comunidad): "Comunidad" muestra "Próximamente" |
+| Fases opcionales sin hacer | F11 (perfil social) y F12 (comunidad completa: seguir, feed): el backend de solo lectura de Comunidad está en DF72 y falta su front; "Comunidad" sigue mostrando "Próximamente" |
 
 **Pendiente antes de enviar el correo** (acciones personales, no de código):
 
@@ -51,7 +51,8 @@ _Actualizado: 07/12/2026 (estado de entrega)_
 | El asistente conversa y no repite (DF68) | ✅ Mergeado (#59): reintento si contesta vacío o con la lista primero, prompt con frase de entrada y cierre, `titulos_parecidos` con todo lo nombrado, nombres alternativos de TMDB (`alternativeTitles`, en el asistente y en la búsqueda pública), ninguna herramienta que recomienda (incluida `buscar_titulos`) devuelve lo ya mostrado, lo nombrado, lo no estrenado ni lo de menos de 300 votos, con red de seguridad en el código, y el texto sale sin asteriscos. Probado con Groq mockeado (`npm run probar:asistente`). **Falta correr `npm run resync:tmdb` en producción (~5 min)** |
 | Navegación final (DF69) | ✅ Mergeado (#60), solo front: celular con Buscar · Asistente · Comunidad · Administración (solo admin) · Mis listas arriba y Inicio · Catálogo · Qué veo hoy · Listas · Descubrir · Perfil abajo; escritorio con barra ancha y con aire, íconos, insignia de nivel, "Salir" y menú del avatar (Mi perfil, Mis listas, Administración solo admin, Cambiar cuenta, Cerrar sesión); menú ☰ del perfil reducido; footer sin Términos ni Contacto |
 | Recomendaciones personales (DF70) | ✅ PR #61 mergeado (solo backend): perfil de gustos (calificados, Me gusta, Quiero ver, listas y lo calificado mal que resta) para Deslizar, ¿Qué veo hoy? (con `meta.because`) y Recomendados; mezcla épocas (≤ 30 % de una década), azar entre los mejores, sin estrenos de TMDB en Deslizar. `npm run probar:recomendaciones` |
-| Recomendaciones personales, frontend (DF71) | ⏳ Rama `feat/recomendaciones-personales-frontend` (solo front) a la espera de commit y merge: "Porque te gustó X" con link en ¿Qué veo hoy?, "Elegido según tus gustos" / "Títulos destacados de todas las épocas" en Deslizar y subtítulo "Según lo que calificaste, te gustó y querés ver" en el inicio |
+| Recomendaciones personales, frontend (DF71) | ✅ PR #62 mergeado (solo front): "Porque te gustó X" con link en ¿Qué veo hoy?, "Elegido según tus gustos" / "Títulos destacados de todas las épocas" en Deslizar y subtítulo nuevo en Recomendados |
+| Comunidad, backend (DF72) | ⏳ Rama `feat/comunidad-backend` (solo backend) a la espera de commit y merge: `GET /api/comunidad/resenas`, `/listas`, `/criticos`, `/usuarios/:id` y `GET /api/inicio/comunidad`, públicos y de solo lectura, sin modelos nuevos; nunca devuelven email ni rol y excluyen usuarios eliminados o dados de baja. `npm run probar:comunidad`. **Front pendiente (otro PR):** página Comunidad y sección del inicio |
 | F11–F12 | ⏳ Opcionales sin hacer (perfil social y comunidad) |
 | F13 · Cierre y defensa | ⏳ Entrega 08/12; defensa (mesa) 15/12 |
 
@@ -127,7 +128,7 @@ Agente de la clase (clase 14, la 15 todavía no salió): `langchain ^1.6.3`, `@l
 
 ## Próximo paso
 
-1. **08/12 · entrega:** mergear el PR de `feat/recomendaciones-personales-frontend` (DF71), correr `resync:tmdb` en producción, probar el asistente con 2 mensajes, repasar los pendientes de "Estado de entrega" (arriba) y enviar el correo con el link al repo, la URL del frontend, los usuarios de prueba y los opcionales.
+1. **08/12 · entrega:** mergear el PR de `feat/comunidad-backend` (DF72) y, si hay tiempo, hacer su frontend; correr `resync:tmdb` en producción, probar el asistente con 2 mensajes, repasar los pendientes de "Estado de entrega" (arriba) y enviar el correo con el link al repo, la URL del frontend, los usuarios de prueba y los opcionales.
 2. **Antes de la defensa (15/12):** preparar el recorrido del flujo de datos de cada modelo (formulario → estado → ruta → middleware → controlador → base) con el apoyo del README (sección 4), `SPEC.md` y `DECISIONES.md`.
 3. **Después de la corrección:** cambiar las contraseñas de los usuarios de prueba en producción.
 4. **Si hay tiempo (opcional):** F11 y F12, y revisar si `ipAddress` de las sesiones llega o queda vacía detrás de Render.

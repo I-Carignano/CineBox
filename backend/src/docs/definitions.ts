@@ -143,7 +143,7 @@ export const definitions: Record<string, SwaggerSchema> = {
       type: "array",
       items: { type: "string" },
       description:
-        "Otros nombres del título (títulos alternativos de TMDB para US, GB, AR, MX y ES, sin repetir el título ni el original), hasta 10; solo lectura (DF68). Sirven para encontrarlo por nombre (`seven` → \"Se7en\"). Los completa `npm run resync:tmdb`",
+        'Otros nombres del título (títulos alternativos de TMDB para US, GB, AR, MX y ES, sin repetir el título ni el original), hasta 10; solo lectura (DF68). Sirven para encontrarlo por nombre (`seven` → "Se7en"). Los completa `npm run resync:tmdb`',
       example: ["Seven"],
     },
     ...softDelete,
@@ -309,7 +309,8 @@ export const definitions: Record<string, SwaggerSchema> = {
         titles: {
           type: "array",
           items: str(),
-          description: "Hasta 5 títulos de tus gustos (calificados alto, Me gusta, Quiero ver o en tus listas)",
+          description:
+            "Hasta 5 títulos de tus gustos (calificados alto, Me gusta, Quiero ver o en tus listas)",
         },
         genres: { type: "array", items: str(), description: "Hasta 3 géneros, por peso" },
       },
@@ -602,4 +603,143 @@ export const definitions: Record<string, SwaggerSchema> = {
     },
     "Sesión tal como la guarda Better Auth",
   ),
+
+  // ---- Comunidad (DF72) ----
+
+  CommunityLevel: object({
+    key: str("Clave del nivel", {
+      enum: ["espectador", "aficionado", "cinefilo", "erudito", "leyenda"],
+    }),
+    name: str("Nombre para mostrar (Espectador, Aficionado, Cinéfilo, Erudito o Leyenda)"),
+  }),
+
+  CommunityTitle: object({
+    id: objectId("Id del título"),
+    title: str(),
+    posterUrl: nullableStr(),
+    year: { type: "integer", "x-nullable": true },
+    type: str(undefined, { enum: [...TITLE_TYPES] }),
+  }),
+
+  CommunityUser: object(
+    {
+      id: str("Id del usuario"),
+      name: nullableStr(),
+      username: nullableStr("Sin @; null si es una cuenta social sin username"),
+      image: nullableStr("URL de la foto, si tiene"),
+      level: ref("CommunityLevel"),
+    },
+    "Usuario público con su nivel (DF41, por títulos vistos). Nunca el email, el rol ni las sesiones",
+  ),
+
+  CommunityReview: object(
+    {
+      id: objectId("Id de la calificación"),
+      score: { type: "number", "x-nullable": true, description: "0,5 a 5; null si no puntuó" },
+      text: str("La reseña; si es larga, se recorta a 280 caracteres y termina en …"),
+      truncated: bool("true = el texto se recortó"),
+      hasSpoilers: bool("El autor marcó que tiene spoilers (el front lo tapa)"),
+      season: {
+        type: "integer",
+        "x-nullable": true,
+        description: "null = el título completo; un número = esa temporada",
+      },
+      createdAt: dateTime(),
+      title: ref("CommunityTitle"),
+      author: ref("CommunityUser"),
+    },
+    "Una reseña con su título y su autor",
+  ),
+
+  CommunityReviewsPage: object({
+    data: { type: "array", items: ref("CommunityReview") },
+    meta: ref("PaginationMeta"),
+  }),
+
+  CommunityList: object(
+    {
+      id: objectId("Id de la lista"),
+      name: str(),
+      description: nullableStr(),
+      updatedAt: dateTime(),
+      itemsCount: int("Títulos visibles (los dados de baja no cuentan)"),
+      posters: { type: "array", items: { type: "string" }, description: "Hasta 4 pósters" },
+      owner: ref("PublicUser"),
+    },
+    "Una lista pública destacada",
+  ),
+
+  CommunityListsPage: object({
+    data: { type: "array", items: ref("CommunityList") },
+    meta: ref("PaginationMeta"),
+  }),
+
+  CommunityCounts: object({
+    watched: int("Títulos vistos"),
+    reviews: int("Reseñas públicas"),
+    lists: int("Listas públicas"),
+  }),
+
+  CommunityCritic: object(
+    {
+      id: str(),
+      name: nullableStr(),
+      username: nullableStr(),
+      image: nullableStr(),
+      level: ref("CommunityLevel"),
+      counts: ref("CommunityCounts"),
+    },
+    "Un usuario del ranking de críticos",
+  ),
+
+  CommunityCritics: object({ data: { type: "array", items: ref("CommunityCritic") } }),
+
+  CommunityProfile: object(
+    {
+      id: str(),
+      name: nullableStr(),
+      username: nullableStr(),
+      image: nullableStr(),
+      level: ref("CommunityLevel"),
+      memberSince: dateTime("Fecha de alta", true),
+      counts: ref("CommunityCounts"),
+      reviews: {
+        type: "array",
+        description: "Sus últimas 10 reseñas (sin `author`: es este mismo usuario)",
+        items: object({
+          id: objectId(),
+          score: { type: "number", "x-nullable": true },
+          text: str(),
+          truncated: bool(),
+          hasSpoilers: bool(),
+          season: { type: "integer", "x-nullable": true },
+          createdAt: dateTime(),
+          title: ref("CommunityTitle"),
+        }),
+      },
+      lists: {
+        type: "array",
+        description: "Sus listas públicas, hasta 12 (sin `owner`: es este mismo usuario)",
+        items: object({
+          id: objectId(),
+          name: str(),
+          description: nullableStr(),
+          updatedAt: dateTime(),
+          itemsCount: int(),
+          posters: { type: "array", items: { type: "string" } },
+        }),
+      },
+    },
+    "Perfil público: nunca el email, el rol, las sesiones ni las listas privadas",
+  ),
+
+  CommunityProfileResponse: object({ data: ref("CommunityProfile") }),
+
+  CommunityHome: object({
+    data: object({
+      reviews: { type: "array", items: ref("CommunityReview"), description: "Las 6 más recientes" },
+      lists: { type: "array", items: ref("CommunityList"), description: "Las 4 destacadas" },
+      critics: { type: "array", items: ref("CommunityCritic"), description: "Los 5 primeros" },
+    }),
+  }),
 };
