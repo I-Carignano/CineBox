@@ -9,10 +9,19 @@ import { ToolDefinition } from "../lib/groq.js";
 import { TITLE_GENRES, TITLE_TYPES, TitleType } from "../schemas/title.schema.js";
 import { listMyListDetails } from "../services/lists.service.js";
 import { listMyRatings, getSummary } from "../services/ratings.service.js";
-import { recommendFor } from "../services/recommendations.service.js";
-import { findActiveTitlesByIds, findTitleById, listTitles, TitleLean } from "../services/titles.service.js";
+import { getTaste, recommendFor } from "../services/recommendations.service.js";
+import { findSimilar, isClearlyLonger, isClearlyShorter } from "../services/similar.service.js";
+import {
+  findActiveTitlesByIds,
+  findTitleById,
+  findTitlesByNames,
+  searchTitlesForAssistant,
+  TitleLean,
+} from "../services/titles.service.js";
 
 const MAX_RESULTS = 10;
+// Cuántos títulos puede nombrar el usuario como punto de partida en titulos_parecidos.
+const MAX_SEEDS = 8;
 
 // ---- Contexto de un pedido ----
 
@@ -59,13 +68,30 @@ function remember(
 const typeLabel = (type: string | undefined) => (type === "movie" ? "película" : type === "series" ? "serie" : type);
 
 // Lo mínimo de un título para el modelo (menos tokens).
-const brief = (title: TitleLean) => ({
+const seriesSize = (title: TitleLean) => {
+  const seasons = title.seasons.filter((season) => season.number > 0);
+  return { temporadas: seasons.length, episodios: seasons.reduce((total, season) => total + (season.episodeCount ?? 0), 0) };
+};
+
+// Cuánto dura un título para compararlo: películas, minutos; series, episodios en total. null si no hay dato.
+const lengthOf = (title: TitleLean): number | null =>
+  title.type === "series" ? seriesSize(title).episodios || null : (title.runtimeMinutes ?? null);
+
+// Las palabras clave están en inglés: este aviso viaja junto a los resultados para que el modelo las traduzca al explicar.
+const KEYWORDS_NOTE = "Palabras clave en inglés: traducilas al castellano.";
+
+const brief = (title: TitleLean, withLength = false) => ({
   id: String(title._id),
   titulo: title.title,
   anio: yearOf(title.releaseDate),
   tipo: typeLabel(title.type),
   generos: title.genres,
   puntajeDe10: title.tmdbRating ?? null,
+  // Clasificación por edad (DF63), tal cual ("+13", "PG-13"); si no tiene, el campo no viaja.
+  clasificacion: title.certification || undefined,
+  // Largo (para "más corto" / "más largo", solo en titulos_parecidos): minutos (series: por episodio) y, en series,
+  // temporadas y episodios.
+  ...(withLength ? { duracionMinutos: title.runtimeMinutes || undefined, ...(title.type === "series" ? seriesSize(title) : {}) } : {}),
 });
 
 const truncate = (text: string | undefined, max: number) =>
@@ -98,6 +124,20 @@ const limite = z.coerce
   .transform((value) => Math.min(value, MAX_RESULTS))
   .default(MAX_RESULTS);
 const year = z.coerce.number().int().min(1880).max(2100).optional();
+// "Más corto / más largo que lo nombrado" (DF63): lo resuelve el código, no el modelo.
+const largo = z
+  .preprocess(simplify, z.enum(["mas_corto", "mas_largo"], { error: 'largo tiene que ser "mas_corto" o "mas_largo"' }))
+  .optional();
+// Edad máxima (DF63): "para chicos de 10 a 15" = 15. Los títulos sin clasificación no entran cuando se pide.
+const edadMaxima = z.coerce.number().int().min(0).max(21).optional();
+// El modelo a veces manda los títulos como un solo texto separado por comas.
+const titulosNombrados = z.preprocess(
+  (value) => (typeof value === "string" ? value.split(/[,;\n]/) : value),
+  z
+    .array(z.string({ error: "Cada título tiene que ser un texto" }).trim().min(1).max(200))
+    .min(1, "Pasá al menos un título")
+    .max(MAX_SEEDS, `Hasta ${MAX_SEEDS} títulos`)
+);
 
 // ---- JSON Schema que ve el modelo ----
 // Groq valida los argumentos contra este schema en su servidor y corta el pedido si no cumplen: por eso es laxo
@@ -105,14 +145,23 @@ const year = z.coerce.number().int().min(1880).max(2100).optional();
 const optional = (type: "string" | "integer", description: string) => ({ type: [type, "null"], description });
 const tipoParam = optional(
   "string",
-  '"movie" (película) o "series" (serie). Solo si el usuario pidió uno de los dos; si no, null para traer ambos'
+  '"movie" o "series"'
 );
-const limiteParam = optional("integer", `Cuántos resultados, hasta ${MAX_RESULTS}`);
+const limiteParam = { type: ["integer", "null"] }; // hasta 10; el prompt pide 5
+const edadParam = optional(
+  "integer",
+  "Edad máxima (15 = de 10 a 15)"
+);
+
+const largoParam = optional(
+  "string",
+  '"mas_corto" o "mas_largo"'
+);
 
 const parameters = (properties: Record<string, unknown>, required: string[] = []) => ({
   type: "object",
   properties,
-  required,
+  ...(required.length > 0 ? { required } : {}),
 });
 
 // ---- Las herramientas ----
@@ -143,36 +192,55 @@ function tool<T>(
 
 const TOOLS: Record<string, Tool> = {
   buscar_titulos: tool(
-    "Busca películas y series en el catálogo de CineBox, ordenadas por puntaje (de 0 a 10). Sin filtros devuelve las mejor puntuadas.",
+    "Busca en el catálogo por puntaje (0 a 10). Sin texto trae las mejores (con mínimo de votos).",
     parameters({
-      query: optional("string", "Texto del título (o parte). No poner géneros acá"),
-      genero: optional("string", `Uno de: ${TITLE_GENRES.join(", ")}`),
+      query: optional("string", "Parte del título (o el original); sin géneros"),
+      genero: optional("string", TITLE_GENRES.join(", ")),
       tipo: tipoParam,
-      anioDesde: optional("integer", "Año de estreno mínimo"),
-      anioHasta: optional("integer", "Año de estreno máximo"),
+      anioDesde: { type: ["integer", "null"], description: "Desde" },
+      anioHasta: { type: ["integer", "null"], description: "Hasta" },
+      edadMaxima: edadParam,
+      palabraClave: optional("string", 'Palabra clave EN INGLÉS ("time travel")'),
+      director: optional("string", "Director"),
       limite: limiteParam,
     }),
-    z.object({ query: z.string().trim().min(1).max(100).optional(), genero, tipo, anioDesde: year, anioHasta: year, limite }),
-    async ({ query, genero: genre, tipo: type, anioDesde, anioHasta, limite: limit }, context) => {
-      const { data, meta } = await listTitles({
-        page: 1,
-        limit,
-        search: query,
-        genre: genre && [genre],
+    z.object({
+      query: z.string().trim().min(1).max(100).optional(),
+      genero,
+      tipo,
+      anioDesde: year,
+      anioHasta: year,
+      edadMaxima,
+      palabraClave: z.string().trim().min(1).max(60).optional(),
+      director: z.string().trim().min(1).max(80).optional(),
+      limite,
+    }),
+    async ({ query, genero: genre, tipo: type, anioDesde, anioHasta, edadMaxima: maxAge, palabraClave, director, limite: limit }, context) => {
+      const { data, total } = await searchTitlesForAssistant({
+        query,
+        genre,
         type,
         yearFrom: anioDesde,
         yearTo: anioHasta,
-        sortBy: "tmdbRating",
-        sortOrder: "desc",
+        maxAge,
+        keyword: palabraClave,
+        director,
+        limit,
       });
       data.forEach((title) => remember(context, title));
-      return { total: meta.total, titulos: data.map(brief) };
+      return {
+        total,
+        ...(maxAge !== undefined
+          ? { nota: 'Cada línea de la respuesta: "- Título (clasificacion): géneros, puntajeDe10/10". Sin descripciones ni opiniones.' }
+          : {}),
+        titulos: data.map((title) => brief(title)),
+      };
     }
   ),
 
   detalle_titulo: tool(
-    "Datos completos de un título (sinopsis, duración, dirección, elenco, temporadas, plataformas en Argentina y puntaje de la comunidad). El id sale de otra herramienta.",
-    parameters({ id: { type: "string", description: "Id del título" } }, ["id"]),
+    "Sinopsis, duración, dirección, elenco, plataformas y puntaje de comunidad de un título (id de otra herramienta).",
+    parameters({ id: { type: "string" } }, ["id"]),
     z.object({ id: z.string({ error: "Falta el id" }).trim().refine(isValidObjectId, "El id no es válido: buscalo primero") }),
     async ({ id }, context) => {
       const title = await findTitleById(id);
@@ -180,13 +248,13 @@ const TOOLS: Record<string, Tool> = {
       const community = await getSummary(id, null);
       remember(context, title);
       return {
-        ...brief(title),
+        ...brief(title, true),
         tituloOriginal: title.originalTitle,
         sinopsis: truncate(title.overview, 600),
-        duracionMinutos: title.runtimeMinutes,
+        palabrasClave: title.keywords?.slice(0, 15),
+        notaPalabrasClave: KEYWORDS_NOTE,
         direccion: title.directors.slice(0, 3),
         elenco: title.cast.slice(0, 6).map((person) => person.name),
-        temporadas: title.type === "series" ? title.seasons.filter((season) => season.number > 0).length : undefined,
         plataformasAR: title.providersAR.map((provider) => provider.name),
         comunidad: { promedioDe5: community.average, puntajes: community.ratingsCount },
       };
@@ -194,7 +262,7 @@ const TOOLS: Record<string, Tool> = {
   ),
 
   mis_calificaciones: tool(
-    "Las calificaciones del usuario que está hablando (de la más reciente a la más vieja): puntaje de 0,5 a 5, si la vio, si le gustó, si la tiene para ver y su reseña.",
+    "Calificaciones del usuario, las más recientes primero.",
     parameters({ tipo: tipoParam, limite: limiteParam }),
     z.object({ tipo, limite }),
     async ({ tipo: type, limite: limit }, context) => {
@@ -219,7 +287,7 @@ const TOOLS: Record<string, Tool> = {
   ),
 
   mis_listas: tool(
-    "Las listas del usuario que está hablando (públicas y privadas), con los títulos de cada una.",
+    "Listas del usuario con sus títulos.",
     parameters({}),
     z.object({}),
     async (_args, context) => {
@@ -240,19 +308,87 @@ const TOOLS: Record<string, Tool> = {
     }
   ),
 
+  titulos_parecidos: tool(
+    `Parecidos a títulos que NOMBRÓ el usuario ("me gustaron X, Y", "algo tipo X"). Devuelve semillas, noEncontrados y los parecidos con motivos reales.`,
+    parameters(
+      {
+        titulos: { type: "array", items: { type: "string" }, description: `Hasta ${MAX_SEEDS}` },
+        tipo: tipoParam,
+        edadMaxima: edadParam,
+        largo: largoParam,
+        limite: limiteParam,
+      },
+      ["titulos"]
+    ),
+    z.object({ titulos: titulosNombrados, tipo, edadMaxima, largo, limite }),
+    async ({ titulos, tipo: type, edadMaxima: maxAge, largo: compare, limite: limit }, context) => {
+      const resolved = await findTitlesByNames(titulos);
+      const seeds = resolved.flatMap((title) => (title ? [title] : []));
+      const notFound = titulos.filter((_, index) => !resolved[index]);
+      if (seeds.length === 0) {
+        return { semillas: [], noEncontrados: notFound, titulos: [], aviso: "Ninguno de esos títulos está en CineBox." };
+      }
+      const { seen } = await getTaste(context.userId);
+      // Con "más corto/largo" se compara contra el primer título nombrado y solo con los de su mismo tipo (y con dato).
+      const reference = seeds[0];
+      const referenceLength = lengthOf(reference);
+      const comparing = compare !== undefined && referenceLength !== null;
+      const found = await findSimilar({
+        seeds: seeds.map((title) => ({ title })),
+        type: comparing ? reference.type : type,
+        maxAge,
+        excludeIds: seen,
+        limit: comparing ? 100 : limit,
+      });
+      const similar = comparing
+        ? found
+            .filter(({ title }) => {
+              const length = lengthOf(title);
+              return length !== null && (compare === "mas_corto" ? isClearlyShorter(length, referenceLength) : isClearlyLonger(length, referenceLength));
+            })
+            .slice(0, limit)
+        : found;
+      similar.forEach(({ title }) => remember(context, title));
+      // Se devuelven solo los que de verdad se parecen (hay un puntaje mínimo): pueden ser pocos o ninguno.
+      const notes: string[] = [];
+      if (similar.length === 0) notes.push("No hay títulos parecidos en CineBox con esas condiciones: decile que no encontraste parecidos.");
+      else if (similar.length < 3) notes.push(`Solo hay ${similar.length} realmente parecido(s) en CineBox: ofrecé solo esos, decí que no encontraste más parecidos y no rellenes con otros.`);
+      if (notFound.length > 0) notes.push(`Estos títulos NO están en CineBox: ${notFound.join(", ")}. Decíselo al usuario en la respuesta.`);
+      return {
+        ...(similar.length > 0 ? { notaPalabrasClave: KEYWORDS_NOTE } : {}),
+        semillas: seeds.map((title) => ({
+          titulo: title.title,
+          duracionMinutos: title.runtimeMinutes || undefined,
+          ...(title.type === "series" ? seriesSize(title) : {}),
+        })),
+        ...(compare !== undefined
+          ? {
+              comparacion: comparing
+                ? `${compare === "mas_corto" ? "Como mucho el 70 % de" : "Al menos el 130 % de"} ${reference.title} (${reference.type === "series" ? `${referenceLength} episodios` : `${referenceLength} min`}); ya filtrados.`
+                : `No hay dato de duración de ${reference.title}: no se pudo comparar.`,
+            }
+          : {}),
+        noEncontrados: notFound,
+        titulos: similar.map(({ title, reasons }) => ({ ...brief(title, true), motivos: reasons })),
+        ...(notes.length > 0 ? { aviso: notes.join(" ") } : {}),
+      };
+    }
+  ),
+
   recomendar: tool(
-    "Recomienda títulos del catálogo que el usuario todavía no vio, según los géneros de lo que calificó alto (4 estrellas o más). Usala cuando pida una recomendación. Al contestar, empezá diciendo en una frase en qué se basa (campo basadoEn).",
-    parameters({ tipo: tipoParam, limite: limiteParam }),
-    z.object({ tipo, limite }),
-    async ({ tipo: type, limite: limit }, context) => {
-      const { basedOn, titles } = await recommendFor(context.userId, type, limit);
+    "Recomienda no vistos parecidos a lo que el usuario calificó con 4 o más, con motivos. Si no nombra títulos. Decí en qué se basa (basadoEn).",
+    parameters({ tipo: tipoParam, edadMaxima: edadParam, limite: limiteParam }),
+    z.object({ tipo, edadMaxima, limite }),
+    async ({ tipo: type, edadMaxima: maxAge, limite: limit }, context) => {
+      const { basedOn, titles, reasons } = await recommendFor(context.userId, type, limit, maxAge);
       titles.forEach((title) => remember(context, title));
       return {
+        notaPalabrasClave: KEYWORDS_NOTE,
         basadoEn:
           basedOn.titles.length > 0
             ? { calificoAlto: basedOn.titles, generos: basedOn.genres }
             : "Todavía no calificó nada con 4 estrellas o más: son los mejor puntuados del catálogo que no vio.",
-        titulos: titles.map(brief),
+        titulos: titles.map((title) => ({ ...brief(title), motivos: reasons.get(String(title._id)) })),
       };
     }
   ),
