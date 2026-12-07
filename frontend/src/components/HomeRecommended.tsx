@@ -1,5 +1,5 @@
-// "Recomendados para vos" (F9, DF45): con sesión, títulos de los géneros que el usuario calificó alto. Sin nada
-// calificado alto, invita a calificar; sin sesión, a registrarse.
+// "Recomendados para vos" (F9, DF45, DF70, DF71): con sesión, títulos parecidos a lo que el usuario calificó alto,
+// marcó con Me gusta, quiere ver o juntó en listas. Sin nada de eso, invita a calificar; sin sesión, a registrarse.
 import { Link } from "react-router";
 import { useSession } from "../lib/auth-client";
 import { useGetHomeRecommendedQuery } from "../store/api";
@@ -45,15 +45,13 @@ const Recommendations = ({ from }: { from: string }) => {
   return (
     <HomeSection
       title={TITLE}
-      subtitle={
-        liked.length > 0 ? `Porque calificaste alto ${liked.slice(0, 2).join(" y ")}` : undefined
-      }
+      subtitle={liked.length > 0 ? "Según lo que calificaste, te gustó y querés ver" : undefined}
     >
       {nothingRated ? (
         <EmptyState
           icon={<StarIcon className="size-6" />}
           title="Todavía no tenemos con qué recomendarte"
-          description="Calificá con 4 estrellas o más lo que te gustó y acá van a aparecer títulos parecidos."
+          description="Calificá con 4 estrellas o más, marcá Me gusta o sumá títulos a Quiero ver, y acá van a aparecer títulos parecidos."
           action={
             <Link to="/titulos" className={buttonClasses("primary", "sm")}>
               Calificar títulos

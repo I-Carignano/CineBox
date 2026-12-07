@@ -28,10 +28,11 @@ export interface HomeTitles {
 
 export type HomeRecommended = HomeTitles & { basedOn: { titles: string[]; genres: Genre[] } };
 
-// GET /api/deslizar (DF51). rangeDays: el rango más amplio que hizo falta (null = todo el catálogo).
+// GET /api/deslizar (DF51, DF70). personalized: el mazo se armó con el historial del usuario. rangeDays ya no se usa
+// (viene siempre null desde DF70): se tipa solo para no romper si el backend lo manda.
 export interface SwipeDeck {
   data: HomeCard[];
-  meta: { rangeDays: number | null };
+  meta: { rangeDays: number | null; personalized: boolean };
 }
 
 // GET /api/que-veo-hoy (DF54): la tarjeta suma cuánto dura (en series, por episodio) y las temporadas.
@@ -40,9 +41,23 @@ export type QuizCard = HomeCard & {
   seasonsCount: number | null; // null en películas
 };
 
+// "Porque te gustó X" (DF70): el título del historial al que más se parece la propuesta. text ya viene armado.
+export interface Because {
+  titleId: string;
+  title: string;
+  source: "rated" | "liked" | "watchlist" | "list" | "watched" | "reviewed";
+  text: string;
+}
+
+// because: null sin sesión o sin historial.
 export interface QuizPick {
   data: { main: QuizCard | null; alternatives: QuizCard[] };
-  meta: { exact: number; relaxed: RelaxedFilter[]; basedOn: { genres: Genre[] } };
+  meta: {
+    exact: number;
+    relaxed: RelaxedFilter[];
+    basedOn: { genres: Genre[] };
+    because: Because | null;
+  };
 }
 
 export type HomeTrending = HomeTitles & {

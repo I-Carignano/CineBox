@@ -12,7 +12,9 @@ import type { HomeCard } from "../types/home";
 
 export const useSwipeDeck = (type: DeckType) => {
   const dispatch = useAppDispatch();
-  const { queues, history, saving, asked, exclude } = useAppSelector((state) => state.swipe);
+  const { queues, history, saving, asked, exclude, personalized } = useAppSelector(
+    (state) => state.swipe,
+  );
   const queue = queues[type];
   const passed = new Set(history.map((entry) => entry.card.id));
   const pending = queue.filter((card) => !passed.has(card.id));
@@ -25,7 +27,15 @@ export const useSwipeDeck = (type: DeckType) => {
   );
 
   useEffect(() => {
-    if (currentData) dispatch(batchReceived({ type, cards: currentData.data }));
+    if (currentData) {
+      dispatch(
+        batchReceived({
+          type,
+          cards: currentData.data,
+          personalized: currentData.meta.personalized === true,
+        }),
+      );
+    }
   }, [currentData, fulfilledTimeStamp, type, dispatch]);
 
   // true en el instante entre que llega un lote y se suma al mazo.
@@ -64,6 +74,8 @@ export const useSwipeDeck = (type: DeckType) => {
 
   return {
     status,
+    // true: el mazo salió del historial; false: son los destacados; null: todavía no llegó nada.
+    personalized: personalized[type],
     current: pending[0],
     following: pending[1],
     errorMessage: error ? getErrorMessage(error) : "",
