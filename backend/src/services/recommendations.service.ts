@@ -1,25 +1,29 @@
-// Recomendaciones por contenido (F8, DF43): a partir de lo que el usuario calificó alto, títulos de los mismos
-// géneros que todavía no vio. Sin HTTP ni LLM: la usan la tool `recomendar` del asistente y el inicio; "¿Qué veo hoy?"
-// (DF54) usa los mismos gustos (getTaste y affinity).
-// Regla: cada título con 4 estrellas o más suma peso a sus géneros (4 → 1, 4,5 → 1,5, 5 → 2). Los candidatos se
-// ordenan por la suma de pesos de sus géneros y, a igualdad, por el puntaje de TMDB. Sin nada calificado alto,
-// devuelve los mejor puntuados que no vio.
+// Recomendaciones por contenido (F8, DF43, DF63): a partir de lo que el usuario calificó alto, los títulos que más se
+// parecen y que todavía no vio. Sin HTTP ni LLM: la usan la tool `recomendar` del asistente y el inicio; "¿Qué veo
+// hoy?" (DF54) usa los mismos gustos (getTaste y affinity).
+// Regla (DF63): cada título con 4 estrellas o más es una SEMILLA con peso (4 → 1, 4,5 → 1,5, 5 → 2) y los candidatos
+// se puntúan con la misma función que `titulos_parecidos` (services/similar.service.ts: recomendadas de TMDB, director,
+// palabras clave y géneros en común), cada uno con sus motivos. Sin nada calificado alto, o si ningún candidato se
+// parece a nada, devuelve los mejor puntuados que no vio.
 import { TitleGenre, TitleType } from "../schemas/title.schema.js";
 import { listRatingSignals } from "./ratings.service.js";
+import { findSimilar } from "./similar.service.js";
 import { findActiveTitlesByIds, findTopTitles, TitleLean } from "./titles.service.js";
 
 const HIGH_SCORE = 4;
-const CANDIDATES = 100;
 
 export interface Recommendations {
   basedOn: { titles: string[]; genres: TitleGenre[] }; // vacío = todavía no calificó nada alto
   titles: TitleLean[];
+  // Por qué se recomienda cada uno (id → motivos con datos reales). Vacío si no hubo semillas.
+  reasons: Map<string, string[]>;
 }
 
 export interface Taste {
   seen: string[]; // ids de títulos que ya vio
   liked: TitleLean[]; // los que calificó con 4 estrellas o más
   weights: Map<TitleGenre, number>; // cuánto le gusta cada género
+  likedWeights: Map<string, number>; // id del título que le gustó → su peso como semilla (4 → 1, 4,5 → 1,5, 5 → 2)
 }
 
 export async function getTaste(userId: string): Promise<Taste> {
@@ -36,31 +40,46 @@ export async function getTaste(userId: string): Promise<Taste> {
 
   const liked = await findActiveTitlesByIds([...best.keys()]);
   const weights = new Map<TitleGenre, number>();
+  const likedWeights = new Map<string, number>();
   for (const title of liked) {
     const weight = best.get(String(title._id))! - (HIGH_SCORE - 1);
+    likedWeights.set(String(title._id), weight);
     for (const genre of title.genres) weights.set(genre, (weights.get(genre) ?? 0) + weight);
   }
-  return { seen: [...seen], liked, weights };
+  return { seen: [...seen], liked, weights, likedWeights };
 }
 
 // Cuánto coincide un título con esos gustos: la suma de los pesos de sus géneros.
 export const affinity = (title: TitleLean, weights: Taste["weights"]): number =>
   title.genres.reduce((total, genre) => total + (weights.get(genre) ?? 0), 0);
 
-export async function recommendFor(userId: string, type: TitleType | undefined, limit: number): Promise<Recommendations> {
-  const { seen, liked, weights } = await getTaste(userId);
+export async function recommendFor(
+  userId: string,
+  type: TitleType | undefined,
+  limit: number,
+  maxAge?: number
+): Promise<Recommendations> {
+  const { seen, liked, weights, likedWeights } = await getTaste(userId);
   const genres = [...weights.entries()].sort((a, b) => b[1] - a[1]).map(([genre]) => genre);
+  const basedOn = { titles: liked.slice(0, 5).map((title) => title.title), genres: genres.slice(0, 3) };
 
-  const candidates = await findTopTitles({
-    genres: genres.length > 0 ? genres : undefined,
-    excludeIds: seen,
+  // Con semillas: los que más se parecen a lo que le gustó (sin lo ya visto).
+  const similar = await findSimilar({
+    seeds: liked.map((title) => ({ title, weight: likedWeights.get(String(title._id)) })),
     type,
-    limit: CANDIDATES,
+    maxAge,
+    excludeIds: seen,
+    limit,
   });
+  if (similar.length > 0) {
+    return {
+      basedOn,
+      titles: similar.map(({ title }) => title),
+      reasons: new Map(similar.map(({ title, reasons }) => [String(title._id), reasons])),
+    };
+  }
 
-  return {
-    basedOn: { titles: liked.slice(0, 5).map((title) => title.title), genres: genres.slice(0, 3) },
-    // Los candidatos ya vienen por puntaje de TMDB y sort() es estable: a igual afinidad queda ese orden.
-    titles: candidates.sort((a, b) => affinity(b, weights) - affinity(a, weights)).slice(0, limit),
-  };
+  // Sin semillas (o sin nada parecido): los mejor puntuados que no vio.
+  const top = await findTopTitles({ excludeIds: seen, type, maxAge, limit });
+  return { basedOn, titles: top, reasons: new Map() };
 }

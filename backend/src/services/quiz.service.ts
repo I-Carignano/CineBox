@@ -55,7 +55,7 @@ export interface QuizPick {
   };
 }
 
-const NO_TASTE: Taste = { seen: [], liked: [], weights: new Map() };
+const NO_TASTE: Taste = { seen: [], liked: [], weights: new Map(), likedWeights: new Map() };
 
 const toQuizCard = (title: TitleLean): QuizCard => ({
   ...toCard(title),

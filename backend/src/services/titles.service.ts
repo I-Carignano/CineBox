@@ -2,7 +2,7 @@
 // No sabe nada de HTTP (req/res). Los ids llegan ya validados (isValidObjectId) por el controller.
 // replace/update/delete reciben el documento ya buscado: así el controller puede responder 400/404 antes.
 // Baja lógica (DF27): lo público solo ve activos; el admin puede pedir inactivos o todos (?estado, como películas).
-import { QueryFilter, Types } from "mongoose";
+import { isValidObjectId, QueryFilter, Types } from "mongoose";
 import Title, { ITitle, ITitleDocument } from "../models/Title.js";
 import { startOfTomorrowArgentina } from "../lib/argentina-date.js";
 import { accentInsensitiveRegex } from "../lib/escape-regex.js";
@@ -152,6 +152,137 @@ export function findActiveTitlesByIds(ids: string[]): Promise<TitleLean[]> {
   return Title.find({ _id: { $in: ids }, ...ACTIVE_ONLY }).lean<TitleLean[]>();
 }
 
+// Mínimo de votos para que un puntaje cuente como "de los mejores" (DF63): sin esto, un título con 12 votos y un 9
+// le gana a los clásicos. Solo se exige donde el dato existe (los manuales y los que todavía no pasaron por el
+// resync no tienen tmdbVotes y no se descartan).
+export const MIN_VOTES_FOR_BEST = 500;
+
+// Búsqueda del asistente (DF63): lo de buscar_titulos. Mismo filtro que el listado (texto en título y título original sin
+// tildes, género, tipo y años) más la edad máxima (minAge <= N: un título SIN clasificación no entra cuando se pide
+// edad) la palabra clave y el director ("qué más hizo"). Ordena por puntaje y, si no se buscó por nombre, exige el mínimo de votos.
+export async function searchTitlesForAssistant({
+  query,
+  genre,
+  type,
+  yearFrom,
+  yearTo,
+  maxAge,
+  keyword,
+  director,
+  limit,
+}: {
+  query?: string;
+  genre?: TitleGenre;
+  type?: TitleType;
+  yearFrom?: number;
+  yearTo?: number;
+  maxAge?: number;
+  keyword?: string;
+  director?: string;
+  limit: number;
+}): Promise<{ total: number; data: TitleLean[] }> {
+  const filter = buildFilter(
+    { page: 1, limit, search: query, genre: genre && [genre], type, yearFrom, yearTo },
+    false
+  );
+  if (maxAge !== undefined) filter.minAge = { $lte: maxAge };
+  if (keyword) filter.keywords = { $regex: accentInsensitiveRegex(keyword), $options: "i" };
+  if (director) filter.directors = { $regex: accentInsensitiveRegex(director), $options: "i" };
+  if (!query) filter.$and = [{ $or: [{ tmdbVotes: { $gte: MIN_VOTES_FOR_BEST } }, { tmdbVotes: { $exists: false } }] }];
+
+  const [data, total] = await Promise.all([
+    Title.find(filter).sort({ tmdbRating: -1, _id: 1 }).limit(limit).lean<TitleLean[]>(),
+    Title.countDocuments(filter),
+  ]);
+  return { total, data };
+}
+
+// Títulos activos por nombre o id (DF63, titulos_parecidos): el modelo escribe "Matrix" o "El origen". Un id válido
+// se busca por id; un nombre, sin tildes ni mayúsculas, en el título y en el título original. Entre varios, gana el
+// que coincide exacto, después el que empieza igual y después el que lo contiene; a igualdad, el más popular.
+// Devuelve el título de cada referencia (o null si no está en el catálogo), en el mismo orden.
+export async function findTitlesByNames(references: string[]): Promise<(TitleLean | null)[]> {
+  const normalize = (value: string) => value.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/\s+/g, " ").trim();
+  return Promise.all(
+    references.map(async (reference) => {
+      if (isValidObjectId(reference)) return Title.findOne({ _id: reference, ...ACTIVE_ONLY }).lean<TitleLean>();
+      const wanted = normalize(reference);
+      if (!wanted) return null;
+      const pattern = accentInsensitiveRegex(reference.trim());
+      const matches = await Title.find({
+        ...ACTIVE_ONLY,
+        $or: [{ title: { $regex: pattern, $options: "i" } }, { originalTitle: { $regex: pattern, $options: "i" } }],
+      })
+        .sort({ popularity: -1, tmdbRating: -1, _id: 1 })
+        .limit(30)
+        .lean<TitleLean[]>();
+      // 0 = exacto, 1 = empieza igual, 2 = lo contiene (en el mejor de sus dos nombres).
+      const rank = (title: TitleLean) =>
+        Math.min(
+          ...[title.title, title.originalTitle ?? ""].map((name) => {
+            const candidate = normalize(name);
+            return candidate === wanted ? 0 : candidate.startsWith(wanted) ? 1 : candidate.includes(wanted) ? 2 : 3;
+          })
+        );
+      // sort() es estable: a igual rank queda el orden por popularidad de la consulta.
+      return [...matches].sort((a, b) => rank(a) - rank(b))[0] ?? null;
+    })
+  );
+}
+
+// Candidatos del asistente que se parecen a unas semillas (DF63): activos, de algún tipo y edad, sin los excluidos, que
+// son recomendada (TMDB) de alguna semilla o comparten con alguna un género fuerte (los únicos que habilitan a un
+// candidato, ver services/similar.service.ts). El puntaje lo calcula esa misma capa. Los de mejor puntaje de TMDB
+// primero, con tope.
+export function findSimilarityCandidates({
+  tmdbIds,
+  strongGenres,
+  type,
+  maxAge,
+  excludeIds,
+  limit,
+}: {
+  tmdbIds: number[];
+  strongGenres: TitleGenre[];
+  type?: TitleType;
+  maxAge?: number;
+  excludeIds: string[];
+  limit: number;
+}): Promise<TitleLean[]> {
+  const filter: QueryFilter<ITitleDocument> = {
+    ...ACTIVE_ONLY,
+    _id: { $nin: excludeIds },
+    $or: [{ tmdbId: { $in: tmdbIds } }, { genres: { $in: strongGenres } }],
+  };
+  if (type) filter.type = type;
+  if (maxAge !== undefined) filter.minAge = { $lte: maxAge };
+  return Title.find(filter).sort({ tmdbRating: -1, _id: 1 }).limit(limit).lean<TitleLean[]>();
+}
+
+// Cuántos títulos activos hay y en cuántos aparece cada palabra clave (en minúsculas): sirve para que una palabra clave
+// que tienen muchos títulos pese poco (DF63, tipo IDF). Se guarda 10 minutos: el catálogo casi no cambia.
+export interface KeywordStats {
+  total: number;
+  counts: Map<string, number>;
+}
+const KEYWORD_STATS_TTL_MS = 10 * 60 * 1000;
+let keywordStatsCache: { at: number; stats: KeywordStats } | null = null;
+
+export async function getKeywordStats(): Promise<KeywordStats> {
+  if (keywordStatsCache && Date.now() - keywordStatsCache.at < KEYWORD_STATS_TTL_MS) return keywordStatsCache.stats;
+  const [total, rows] = await Promise.all([
+    Title.countDocuments(ACTIVE_ONLY),
+    Title.aggregate<{ _id: string; n: number }>([
+      { $match: ACTIVE_ONLY },
+      { $unwind: "$keywords" },
+      { $group: { _id: { $toLower: "$keywords" }, n: { $sum: 1 } } },
+    ]),
+  ]);
+  const stats = { total, counts: new Map(rows.map((row) => [row._id, row.n])) };
+  keywordStatsCache = { at: Date.now(), stats };
+  return stats;
+}
+
 // Candidatos del Modo deslizar (DF51): activos, con póster y ya estrenados, por popularidad (los que no la tienen,
 // al final) y a igualdad el más nuevo. `since` = estrenados desde esa fecha; sin ella, cualquiera.
 export function findDeckTitles({
@@ -208,16 +339,19 @@ export function findTopTitles({
   genres,
   excludeIds,
   type,
+  maxAge,
   limit,
 }: {
   genres?: TitleGenre[];
   excludeIds: string[];
   type?: TitleType;
+  maxAge?: number; // DF63: minAge <= maxAge (sin clasificación no entra)
   limit: number;
 }): Promise<TitleLean[]> {
   const filter: QueryFilter<ITitleDocument> = { ...ACTIVE_ONLY, _id: { $nin: excludeIds } };
   if (genres) filter.genres = { $in: genres };
   if (type) filter.type = type;
+  if (maxAge !== undefined) filter.minAge = { $lte: maxAge };
   return Title.find(filter).sort({ tmdbRating: -1, _id: 1 }).limit(limit).lean<TitleLean[]>();
 }
 
@@ -258,6 +392,11 @@ export function replaceTitle(title: ITitleDocument, input: CreateTitleInput): Pr
     backdropUrl: undefined,
     tmdbId: null,
     tmdbRating: undefined,
+    tmdbVotes: undefined,
+    certification: undefined,
+    minAge: null,
+    keywords: [],
+    similarTmdbIds: [],
     seasons: [],
     providersAR: [],
     originalLanguage: undefined,
