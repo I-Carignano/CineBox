@@ -1,5 +1,8 @@
 // Pestaña "Ingresar" de la tarjeta de autenticación: email + contraseña con Better Auth.
 // Si sale bien vuelve a `from` (la ruta protegida desde la que llegó) o, si no había, al inicio.
+// Si llegó con un link (state.back: la página de origen quedó en el historial justo antes), vuelve con "atrás" en vez
+// de sumar otra entrada igual a la de origen: así el primer "Volver" del navegador no se queda en la misma página.
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Navigate, useLocation, useNavigate } from "react-router";
@@ -25,6 +28,7 @@ export const LoginForm = ({ from }: { from: string }) => {
   const { data: session } = useSession();
   const navigate = useNavigate();
   const location = useLocation();
+  const [leaving, setLeaving] = useState(false);
   const {
     register,
     handleSubmit,
@@ -38,7 +42,7 @@ export const LoginForm = ({ from }: { from: string }) => {
   const oauthError = new URLSearchParams(location.search).get("error");
 
   // !isSubmitting: mientras onSubmit sigue corriendo no rebotar por la sesión recién creada.
-  if (session && !isSubmitting) {
+  if (session && !isSubmitting && !leaving) {
     return <Navigate to={from} replace />;
   }
 
@@ -49,6 +53,11 @@ export const LoginForm = ({ from }: { from: string }) => {
       setError("root.server", {
         message: authErrorMessage(error, "No se pudo iniciar sesión. Probá de nuevo."),
       });
+      return;
+    }
+    if ((location.state as { back?: boolean } | null)?.back) {
+      setLeaving(true);
+      navigate(-1);
       return;
     }
     navigate(from, { replace: true });

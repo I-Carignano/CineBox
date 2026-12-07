@@ -17,7 +17,7 @@ export const LoginToRate = () => {
       </div>
       <Link
         to="/login"
-        state={{ from: location }}
+        state={{ from: location, back: true }}
         className={buttonClasses("primary", "md", "shrink-0")}
       >
         Iniciar sesión

@@ -80,7 +80,7 @@ export const HeroWatchlistButton = (props: HeroWatchlistButtonProps) => {
   return (
     <Link
       to="/login"
-      state={{ from: location }}
+      state={{ from: location, back: true }}
       aria-label={`Quiero verla: iniciá sesión para agregar ${props.titleName} a Para ver`}
       className={className}
     >

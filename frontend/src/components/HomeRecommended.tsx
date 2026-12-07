@@ -22,7 +22,7 @@ const SignUpInvite = () => (
         Crear cuenta
       </Link>
       {/* `from`: después de ingresar vuelve al inicio. */}
-      <Link to="/login" state={{ from: { pathname: "/" } }} className={buttonClasses("secondary")}>
+      <Link to="/login" state={{ from: { pathname: "/" }, back: true }} className={buttonClasses("secondary")}>
         Ya tengo cuenta
       </Link>
     </div>
