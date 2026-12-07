@@ -99,7 +99,13 @@ Chat con un modelo de Groq que consulta la base mediante herramientas de solo le
 
 Las listas públicas de los usuarios, con portada de pósters, dueño y búsqueda por nombre; el detalle muestra los títulos en orden. Una lista privada ajena responde 404. **Cubre:** modelo Listas, listado y obtención por id.
 
-### 2.9 Perfil y "Mis listas" (`/perfil`, con sesión)
+### 2.9 Comunidad (`/comunidad`)
+
+![Comunidad](docs/capturas/18-comunidad.webp)
+
+Página pública y de solo lectura con tres pestañas, en este orden: **Ranking de críticos** (por nivel y cantidad de reseñas; es la que se ve al entrar), **Listas destacadas** (las mismas tarjetas de `/listas`) y **Reseñas recientes** (filtro Todo / Películas / Series y paginación numerada; con "ver más" si la reseña es larga y los spoilers tapados hasta tocarlos). La pestaña y la página van en la URL (`?tab=resenas&page=2`). Cada autor lleva a su **perfil público** (`/comunidad/usuarios/:id`, con nivel, contadores, últimas reseñas y listas públicas; nunca email ni rol) y el inicio cierra con una sección "De la comunidad" con los mismos tres bloques y en el mismo orden. En celular las pestañas se deslizan de costado (captura en [Versión móvil](#214-versión-móvil)). **Cubre:** el opcional de comunidad en su versión de solo lectura, sobre los tres modelos existentes.
+
+### 2.10 Perfil y "Mis listas" (`/perfil`, con sesión)
 
 ![Perfil](docs/capturas/12-perfil.webp)
 
@@ -107,13 +113,13 @@ Las listas públicas de los usuarios, con portada de pósters, dueño y búsqued
 
 Foto de perfil (se guarda en Cloudflare R2), nivel y contadores, actividad, reseñas, listas propias con "Nueva lista" y sesiones abiertas con la opción de cerrarlas. **Cubre:** CRUD de las propias listas y calificaciones, y los opcionales de imágenes externas y sesiones.
 
-### 2.10 Ingreso y registro (`/login`, `/register`)
+### 2.11 Ingreso y registro (`/login`, `/register`)
 
 ![Ingreso](docs/capturas/10-login.webp)
 
 Una tarjeta con pestañas, validación en el cliente y mensajes de error visibles (campos vacíos, credenciales inválidas), más Google y GitHub. El cierre de sesión vuelve al inicio, y entrar por URL a una ruta privada sin sesión redirige al login. **Cubre:** §4.4 (login y registro, cierre de sesión, rutas privadas) y el opcional de Google.
 
-### 2.11 Administración (`/admin`, solo admin y superadmin)
+### 2.12 Administración (`/admin`, solo admin y superadmin)
 
 ![Administrar títulos](docs/capturas/13-admin-titulos.webp)
 
@@ -135,7 +141,7 @@ Una tarjeta con pestañas, validación en el cliente y mensajes de error visible
 
 **Selector de títulos:** pantalla completa con búsqueda, filtros y varios títulos de una vez, para armar reseñas y listas. **Cubre:** §4.4 (ruta privada de administración con el CRUD de cada modelo, modal de confirmación, un `user` sin acceso) y el opcional de panel de sesiones y permisos.
 
-### 2.12 Documentación de la API (`/api/docs`)
+### 2.13 Documentación de la API (`/api/docs`)
 
 ![Swagger UI](docs/capturas/11-swagger-docs.webp)
 
@@ -143,13 +149,13 @@ Una tarjeta con pestañas, validación en el cliente y mensajes de error visible
 
 Especificación Swagger 2.0 servida por el backend, con ejemplos de body y respuestas reales. **Cubre:** el opcional de Swagger. Detalle en [API](#7-api-endpoints-y-swagger).
 
-### 2.13 Versión móvil
+### 2.14 Versión móvil
 
 La interfaz es *mobile first*: en pantallas chicas el menú pasa a una barra inferior (Inicio, Catálogo, Qué veo hoy, Listas, Descubrir y Perfil) y arriba quedan Buscar, Asistente, Comunidad, Mis listas y, solo para admin, Administración.
 
-| Inicio | Catálogo | Detalle | Deslizar | Perfil | Ingreso |
-|---|---|---|---|---|---|
-| <img src="docs/capturas/mobile-01-inicio.webp" width="150" alt="Inicio en móvil"> | <img src="docs/capturas/mobile-02-catalogo.webp" width="150" alt="Catálogo en móvil"> | <img src="docs/capturas/mobile-03-detalle-titulo.webp" width="150" alt="Detalle en móvil"> | <img src="docs/capturas/mobile-05-deslizar.webp" width="150" alt="Modo deslizar en móvil"> | <img src="docs/capturas/mobile-12-perfil.webp" width="150" alt="Perfil en móvil"> | <img src="docs/capturas/mobile-10-login.webp" width="150" alt="Ingreso en móvil"> |
+| Inicio | Catálogo | Detalle | Deslizar | Perfil | Ingreso | Comunidad |
+|---|---|---|---|---|---|---|
+| <img src="docs/capturas/mobile-01-inicio.webp" width="150" alt="Inicio en móvil"> | <img src="docs/capturas/mobile-02-catalogo.webp" width="150" alt="Catálogo en móvil"> | <img src="docs/capturas/mobile-03-detalle-titulo.webp" width="150" alt="Detalle en móvil"> | <img src="docs/capturas/mobile-05-deslizar.webp" width="150" alt="Modo deslizar en móvil"> | <img src="docs/capturas/mobile-12-perfil.webp" width="150" alt="Perfil en móvil"> | <img src="docs/capturas/mobile-10-login.webp" width="150" alt="Ingreso en móvil"> | <img src="docs/capturas/mobile-18-comunidad.webp" width="150" alt="Comunidad en móvil"> |
 
 ## 3. Integrante y modelos de datos
 
@@ -423,7 +429,8 @@ Base: `/api`. Los errores responden `{ success: false, error: { message, details
 |---|---|---|
 | Catálogo externo (TMDB) | `GET /api/tmdb/buscar`, `GET /api/titulos/tmdb/:type/:tmdbId`, `POST /api/tmdb/importar` | Público (importar: admin) |
 | Filtros y portadas | `GET /api/titulos/filtros`, `PUT` / `DELETE /api/titulos/:id/poster` y `/backdrop` | Público · admin |
-| Inicio | `GET /api/inicio/estrenos`, `/tmdb-tendencias`, `/recomendados`, `/tendencias`, `/populares` | Público (recomendados: logueado) |
+| Inicio | `GET /api/inicio/estrenos`, `/tmdb-tendencias`, `/recomendados`, `/tendencias`, `/populares`, `/comunidad` | Público (recomendados: logueado) |
+| Comunidad | `GET /api/comunidad/resenas`, `/listas`, `/criticos`, `/usuarios/:id` | Público |
 | Descubrimiento | `GET /api/deslizar`, `GET /api/que-veo-hoy` | Logueado · público |
 | Sesiones | `GET /api/sesiones`, `DELETE /api/sesiones/:id`, `/otras`, `GET` / `DELETE /api/sesiones/usuario/:userId…` | Logueado · admin (de otros) |
 | Perfil | `GET /api/perfil/resumen`, `POST` / `DELETE /api/perfil/avatar`, `POST /api/perfil/contrasena` | Logueado |
@@ -454,6 +461,7 @@ Chat de `/asistente` (con sesión). Un modelo de Groq responde con herramientas 
 | Paginación | `GET /api/titulos?page=&limit=` y paginación del catálogo, Descubrir, reseñas y listas |
 | Administración de sesiones y permisos | `/admin/usuarios`: listar usuarios, cambiar roles y consultar o cerrar sesiones; "Mis sesiones" en `/perfil` |
 | Agente LLM integrado | `/asistente` (Groq con tool calling sobre la base) |
+| Comunidad (versión de solo lectura) | `/comunidad` y `/comunidad/usuarios/:id` (ranking de críticos, listas destacadas, reseñas recientes y perfiles públicos) y la sección "De la comunidad" del inicio |
 | API documentada con Swagger 2.0 | `/api/docs`, con la totalidad de los endpoints |
 | Imágenes en almacenamiento externo | Foto de perfil, y póster y fondo de títulos manuales, en Cloudflare R2 (en la base se guarda solo la URL) |
 

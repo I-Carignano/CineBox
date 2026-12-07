@@ -7,6 +7,8 @@ import { ProfileGate } from "./ProfileGate";
 import {
   Discover,
   Assistant,
+  Community,
+  CommunityProfile,
   AdminTitles,
   AdminUsers,
   AdminReviews,
@@ -14,7 +16,6 @@ import {
 } from "./lazy-pages";
 import { LazyPage } from "./LazyPage";
 import { ProtectedRoute } from "./ProtectedRoute";
-import { ComingSoon } from "../pages/ComingSoon";
 import { CompleteProfile } from "../pages/CompleteProfile";
 import { Home } from "../pages/Home";
 import { ListDetail } from "../pages/ListDetail";
@@ -77,14 +78,21 @@ export const router = createBrowserRouter([
           },
           // ¿Qué veo hoy? (F10, DF55): las respuestas van en la URL.
           { path: "que-veo-hoy", element: <Tonight /> },
-          // Lo que todavía no existe: una sola página "Próximamente" (nada de links rotos).
+          // Comunidad (DF72, DF73): pública y de solo lectura. La pestaña y la página van en la URL.
           {
             path: "comunidad",
             element: (
-              <ComingSoon
-                section="Comunidad"
-                description="Seguí a otros usuarios, mirá qué califican y compará gustos."
-              />
+              <LazyPage>
+                <Community />
+              </LazyPage>
+            ),
+          },
+          {
+            path: "comunidad/usuarios/:id",
+            element: (
+              <LazyPage>
+                <CommunityProfile />
+              </LazyPage>
             ),
           },
 

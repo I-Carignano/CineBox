@@ -3,6 +3,7 @@
 // Mientras carga o si falla no se muestra nada (es un adorno del header, no tiene que estorbar). Lleva al perfil.
 import { Link } from "react-router";
 import { useGetProfileSummaryQuery } from "../store/api";
+import { LEVEL_PILL_CLASS } from "./LevelPill";
 import { StarIcon } from "./ui/icons";
 
 interface LevelBadgeProps {
@@ -14,7 +15,7 @@ export const LevelBadge = ({ asLink = false, className = "" }: LevelBadgeProps) 
   const { data } = useGetProfileSummaryQuery();
   if (!data) return null;
 
-  const classes = `inline-flex items-center gap-1.5 rounded-full border border-border bg-bg px-2.5 py-1 text-xs font-medium whitespace-nowrap ${className}`;
+  const classes = `${LEVEL_PILL_CLASS} ${className}`;
   const content = (
     <>
       <StarIcon className="size-3.5 text-gold" />

@@ -9,6 +9,15 @@ import type { TitleType } from "../lib/titles";
 import type { ChatMessage, ChatReply } from "../types/agent";
 import type { AuthProviders, AvatarUser } from "../types/auth";
 import type {
+  CommunityCritic,
+  CommunityHomeData,
+  CommunityList,
+  CommunityListsFilters,
+  CommunityProfile,
+  CommunityReview,
+  CommunityReviewsFilters,
+} from "../types/community";
+import type {
   HomeCarousel,
   HomeRecommended,
   HomeTitles,
@@ -118,6 +127,30 @@ export const cineboxApi = createApi({
     getHomePopular: build.query<HomeTitles, { type?: TitleType }>({
       query: (params) => ({ url: "/inicio/populares", params }),
       providesTags: ["Titles"],
+    }),
+
+    // ---- Comunidad (DF72, DF73): público y de solo lectura ----
+    // Lo que se ve sale de reseñas, listas y calificaciones: las mismas etiquetas lo refrescan al cambiar algo.
+    getCommunityReviews: build.query<Paginated<CommunityReview>, CommunityReviewsFilters>({
+      query: (params) => ({ url: "/comunidad/resenas", params }),
+      providesTags: ["Ratings"],
+    }),
+    getCommunityLists: build.query<Paginated<CommunityList>, CommunityListsFilters>({
+      query: (params) => ({ url: "/comunidad/listas", params }),
+      providesTags: ["Lists"],
+    }),
+    getCommunityCritics: build.query<{ data: CommunityCritic[] }, { limit: number }>({
+      query: (params) => ({ url: "/comunidad/criticos", params }),
+      providesTags: ["Ratings", "Lists"],
+    }),
+    getCommunityProfile: build.query<{ data: CommunityProfile }, string>({
+      query: (id) => ({ url: `/comunidad/usuarios/${encodeURIComponent(id)}` }),
+      providesTags: ["Ratings", "Lists"],
+    }),
+    // Las tres secciones del inicio en un solo pedido.
+    getHomeCommunity: build.query<{ data: CommunityHomeData }, void>({
+      query: () => ({ url: "/inicio/comunidad" }),
+      providesTags: ["Ratings", "Lists"],
     }),
 
     // ---- Modo deslizar (F10, DF51 a DF53) ----
@@ -447,6 +480,11 @@ export const {
   useDeleteRatingMutation,
   useRestoreRatingMutation,
   useGetListsQuery,
+  useGetCommunityReviewsQuery,
+  useGetCommunityListsQuery,
+  useGetCommunityCriticsQuery,
+  useGetCommunityProfileQuery,
+  useGetHomeCommunityQuery,
   useGetModerationListsQuery,
   useGetMyListsQuery,
   useGetListByIdQuery,

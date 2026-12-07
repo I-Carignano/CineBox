@@ -1,8 +1,10 @@
 // Page "/" (F9): el inicio, público. Carrusel grande de estrenos a todo el ancho, acceso a Modo deslizar, tendencias
-// de la semana, recomendados, banner de ¿Qué veo hoy?, tendencias en CineBox y populares. Cada sección pide lo suyo.
+// de la semana, recomendados, banner de ¿Qué veo hoy?, tendencias en CineBox, populares y, al final, "De la comunidad"
+// (DF73). Cada sección pide lo suyo.
 // Los tipos elegidos van en la URL (?tendencias=movie&populares=series), como los filtros del catálogo: al volver del
 // detalle queda lo que estaba.
 import { useLocation, useSearchParams } from "react-router";
+import { HomeCommunity } from "../components/HomeCommunity";
 import { HomeHero } from "../components/HomeHero";
 import { HomeQuizBanner } from "../components/HomeQuizBanner";
 import { CineboxTrending, PopularTitles } from "../components/HomeRankings";
@@ -52,6 +54,7 @@ export const Home = () => {
           onTypeChange={(type) => setParam("populares", type)}
           from={from}
         />
+        <HomeCommunity from={from} />
       </div>
     </div>
   );
