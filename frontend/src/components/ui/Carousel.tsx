@@ -1,5 +1,7 @@
 // Carrusel horizontal (DISENO §4): en mobile se desliza con el dedo y frena en cada ítem (scroll snap);
 // en desktop suma flechas que corren casi un ancho de pantalla. Cada hijo es un ítem de la lista.
+// La lista es `relative`: así el texto `sr-only` (position: absolute) de un ítem queda dentro de lo que se desliza y
+// no ensancha la página (DF73).
 // El carrusel grande del inicio no usa este: es components/HomeHero.
 import { Children, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useStripMemory } from "../../hooks/useScrollMemory";
@@ -71,7 +73,7 @@ export const Carousel = ({
             updateArrows();
             savePosition();
           }}
-          className="flex snap-x snap-mandatory [scrollbar-width:thin] gap-3 overflow-x-auto pb-2"
+          className="relative flex snap-x snap-mandatory [scrollbar-width:thin] gap-3 overflow-x-auto pb-2"
         >
           {Children.toArray(children).map((child, index) => (
             <li key={index} className={`shrink-0 snap-start ${itemClassName}`}>
