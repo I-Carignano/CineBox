@@ -190,6 +190,8 @@ Abrir <http://localhost:5173>. Otros comandos: `npm run build` (backend y fronte
 
 **Limpiar `dismissed` (una sola vez, DF53):** `npm run limpiar:dismissed` (en `backend/`) saca el campo `dismissed` de las calificaciones, que ya no existe, y borra las que quedan sin ninguna marca (sin La vi, Para ver, Me gusta, puntaje ni reseña). Imprime la base, cuántas tocó y cuántas borró; correrlo de nuevo no cambia nada. Usa `MONGODB_URI`: para producción, después del deploy, `MONGODB_URI="<uri de prod>" npm run limpiar:dismissed`.
 
+**Datos de demostración (`npm run seed:demo`, DF66):** suma 6 listas públicas temáticas (6 a 10 títulos) y 15 reseñas con puntaje a una base que ya tiene los usuarios de prueba y los títulos importados. No crea usuarios ni toca contraseñas: busca a los 3 por email (`SEED_ADMIN_EMAIL`, `SEED_USER_EMAIL` y `SEED_SUPERADMIN_EMAIL`) y saltea los títulos que no estén en esa base. Se puede repetir: no duplica una lista con el mismo nombre del mismo dueño ni pisa una calificación que ya exista. Imprime el nombre de la base y espera 5 segundos antes de escribir (Ctrl+C si no era esa). `npm run seed:demo -- --dry-run` solo muestra qué haría. Para producción, primero en seco: `MONGODB_URI="<uri de prod>" npm run seed:demo -- --dry-run` (la URI solo en la terminal) y, si la base y la lista son las esperadas, el mismo comando sin `--dry-run`.
+
 **Vincular las películas migradas con TMDB (F3):** `npm run link:tmdb -- --dry-run` muestra qué haría y `npm run link:tmdb` lo aplica. Busca en TMDB cada título cargado a mano sin `tmdbId` (las películas del TP2) por título y año; si hay un match claro, le pone el `tmdbId` y lo completa con los datos de TMDB, conservando su id, destacado, baja y quién lo cargó. Si ese título de TMDB ya está en el catálogo, no toca nada y lo informa como conflicto (se resuelve a mano). Termina con `vinculados / sin match / conflictos` y se puede repetir. Orden en una base nueva: `seed` → `migrate:titulos` → `link:tmdb` → `import:tmdb`, así las películas migradas se vinculan antes de que el import las traiga de nuevo.
 
 ### Variables de entorno
@@ -340,7 +342,7 @@ El recurso `/api/peliculas` del TP2 se sacó (DF65): el front usa solo `/api/tit
 
 ### Documentación de la API (Swagger)
 
-Especificación **Swagger 2.0** de todos los endpoints (títulos, inicio, deslizar, ¿Qué veo hoy?, calificaciones, listas, TMDB, sesiones, perfil, agente, sistema y los de Better Auth que usa la app), servida por el backend:
+Especificación **Swagger 2.0** de todos los endpoints (títulos, inicio, deslizar, ¿Qué veo hoy?, calificaciones, listas, TMDB, sesiones, perfil, agente, sistema y los de Better Auth que usa la app), servida por el backend. Cubre las 55 rutas propias de la API (más `/health` y la propia especificación) y 16 operaciones de Better Auth, en la sección **Autenticación**: registro con email, login con email, logout, sesión actual, login social con Google/GitHub (inicio del flujo y callback), cambio de contraseña, editar perfil y cuentas vinculadas. Esos los maneja Better Auth, no un controlador propio:
 
 | Entorno | Swagger UI | JSON |
 |---|---|---|
