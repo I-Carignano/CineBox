@@ -1,6 +1,6 @@
 # ESTADO — CineBox (TP Final)
 
-_Actualizado: 06/12/2026_
+_Actualizado: 07/12/2026_
 
 > **CineBox** es el nombre nuevo de Cinema 24 (DF28). Las URLs de Render no cambian.
 
@@ -23,6 +23,7 @@ _Actualizado: 06/12/2026_
 | Cierre de obligatorios (DF59) | ✅ en código; ⏳ falta cambiar las contraseñas de prod. **Backend mergeado (DF59, #51).** **Front hecho (DF60)**, mergeado (#52): en `/admin/resenas` y `/admin/listas`, "+ Nueva" y "Editar" (409 con "Editarla"; privadas ajenas con Editar deshabilitado) y "Cambiar contraseña" en el perfil. **Falta** cambiar las contraseñas de prod (ahora se puede desde la app) |
 | Selector de títulos (DF61, DF62) | ✅ **Backend mergeado (DF61)**: la búsqueda de títulos ignora tildes (y busca en el original) y `PATCH /api/calificaciones/:id` acepta `titleId` y `season`. **Front mergeado (DF62, #54):** `TitlePicker` (pantalla completa, filtros de Descubrir, modos reseña y lista) en `/admin/resenas`, `/admin/listas`, el detalle de la lista y "Nueva lista" del usuario. Asistente (DF63): ver su fila |
 | Asistente con edad, palabras clave y parecidos (DF63) | ✅ **Backend hecho**, rama `feat/asistente-recomendaciones-backend` a la espera de commit y merge: `Title` con `certification`, `minAge`, `keywords`, `similarTmdbIds` y `tmdbVotes`; herramienta `titulos_parecidos` con puntaje determinista y `motivos`; `edadMaxima` y `palabraClave` en `buscar_titulos`; `recomendar` con el mismo puntaje. **En producción hay que correr `npm run resync:tmdb`** (completa los campos nuevos; ~5 minutos para los ~2.500 títulos): sin eso, la edad y los parecidos no funcionan con los títulos viejos. Medido en `peliculas-dev` (175 títulos): clasificación 155, edad 153, palabras clave 166, recomendadas 175, votos 170. **DF64 (mismo PR; en Render hay que agregar `GROQ_FALLBACK_MODEL=openai/gpt-oss-120b`):** el segundo mensaje del chat ya no se corta por el límite de tokens de Groq (historial recortado, resultados más chicos, reintento con `retry-after`, mensajes claros y logs) y el asistente conversa de cine en general. **Ojo con los cupos de Groq** (8.000 tokens por minuto y 200.000 por día con `gpt-oss-20b`, ~40 mensajes por día): no gastarlos en pruebas antes de la defensa |
+| Limpieza de cierre (DF65) | ⏳ Rama `chore/cierre-limpieza` a la espera de commit y merge: se saca `/api/peliculas`, textos sin "TMDB" en la interfaz, edad del asistente con "+", login que vuelve bien, `/privacidad` completa, code-splitting y Prettier (commit aparte). Sin funciones nuevas |
 | F11–F13 | ⏳ |
 
 ### Plan de F2 (orden de PRs) ✅

@@ -35,9 +35,9 @@ Las mismas del repo de la materia a noviembre de 2026. No cambiar versiones mayo
 
 **No se usan:** `cors`, `cookie-parser`, `jsonwebtoken`, `bcrypt` (auth hecha a mano), ni LangChain: el asistente de F8 llama a la API de Groq directamente (DF43), no como las clases 14–15.
 
-## 3. Entidad `Movie`, expuesta como recurso `/api/peliculas`
+## 3. Entidad `Movie` (histórica: sin endpoints desde DF65)
 
-El código va en inglés, como en el repo del profe (`Movie`, `movies.service.ts`). La URL pública está en español y en plural: `/api/peliculas`.
+El código va en inglés, como en el repo del profe (`Movie`, `movies.service.ts`). El recurso `/api/peliculas` se sacó en el cierre (DF65): el modelo queda solo para la migración a `Title` (`npm run migrate:titulos`) y el seed.
 
 | Campo | Tipo Mongoose | Zod (crear) | Reglas |
 |---|---|---|---|
@@ -116,7 +116,7 @@ Reemplaza a `Movie`: películas y series. Código en `models/Title.ts`, `schemas
 
 **Migración (`npm run migrate:titulos`, `backend/scripts/migrar-peliculas-a-titulos.ts`):** copia cada `Movie` a `Title` con el **mismo `_id`** (así es idempotente: si el `_id` ya existe se saltea), `type: "movie"`, `source: "manual"`, `tmdbId: null`. Mapeo: `synopsis` → `overview`, `durationMinutes` → `runtimeMinutes`, `genre` → `genres: [genre]`, `director` → `directors: [director]`, `rating` → `tmdbRating`; conserva `posterUrl`, `releaseDate`, `createdBy`, `active`/`deletedAt` y las fechas. `available` no se copia. No borra la colección de películas. Log: `películas encontradas: N · migradas: X · salteadas (ya estaban): Y`.
 
-**`/api/peliculas` queda deprecado:** sigue funcionando igual (§3 y §4) hasta que el front use `/api/titulos` (F3, PR 3); después se saca.
+**`/api/peliculas` se sacó (DF65):** estuvo deprecado desde F3 (el front usa `/api/titulos`). Las rutas, el controlador, el service, el schema Zod y la parte de Swagger se borraron; el modelo `Movie` queda para la migración.
 
 ## 3c. Integración con TMDB (F3, DF13–DF15)
 
@@ -207,7 +207,7 @@ Listas de títulos que arma cada usuario (PLAN §1.3, DF09, DF10). Código en `m
 
 ## 4. API
 
-Base: `/api`. Las rutas de la entidad cuelgan de `/api/peliculas` (como pide la consigna, **sin `/v1`**). Better Auth ocupa `/api/auth/*`.
+Base: `/api`. Las rutas de los recursos cuelgan de `/api/titulos`, `/api/calificaciones`, etc. (como pide la consigna, **sin `/v1`**). Better Auth ocupa `/api/auth/*`.
 
 **Documentación Swagger 2.0 (F6, DF18):** `GET /api/docs` (Swagger UI, `swagger-ui-express`; `/api/docs` redirige a `/api/docs/`) y `GET /api/docs/swagger.json` (la especificación). Públicas. Código en `backend/src/docs/`: `swagger.ts` (paths), `definitions.ts` (modelos de respuesta) y `zod-to-swagger.ts` (body y query params desde los schemas de Zod con `z.toJSONSchema(..., { target: "draft-4", io: "input" })`, pasando "X o null" a `x-nullable`). Sin `host` ni `schemes`: usa el origen desde el que se abre. `basePath: "/"` y paths completos (`/api/...`, más `/health`). Sesión: `securityDefinitions.cookieAuth` (`apiKey`, header `Cookie`); por operación, `security: []` (pública), `[{ cookieAuth: [] }, {}]` (opcional) o `[{ cookieAuth: [] }]` (requerida). Cada respuesta de error lleva su ejemplo (`examples["application/json"]`) con el mensaje real de ese código (401 "Sesión requerida", 403 y 404 del recurso; los de Better Auth con su `{ code, message }` real); la definición `Error` no tiene ejemplo propio. Para probar con sesión se abre desde la URL del **front** (local `http://localhost:5173/api/docs`, prod `https://tp2-peliculas.onrender.com/api/docs`): ahí la cookie es del mismo origen y Better Auth acepta el `Origin` del login. `validatorUrl: null` (sin el badge de validator.swagger.io). El método `QUERY` de películas no existe en Swagger 2.0: se menciona en el GET.
 
@@ -215,15 +215,6 @@ Base: `/api`. Las rutas de la entidad cuelgan de `/api/peliculas` (como pide la 
 
 | Método | Ruta | Rol requerido | Éxito | Errores |
 |---|---|---|---|---|
-| GET | `/api/peliculas` | Público (solo activas; el admin puede pedir `estado`) | 200 `{ data, meta }` | 400 query inválida |
-| QUERY | `/api/peliculas` | Público (igual que el GET) | 200 `{ data, meta }` | Igual que el GET, pero con los filtros en el **body** JSON (lineamiento del repo del profe) |
-| GET | `/api/peliculas/:id` | Público (el admin ve también las inactivas) | 200 película | 400 id mal formado, 404 no existe **o está inactiva** (salvo para admin) |
-| POST | `/api/peliculas` | admin o superadmin | 201 película creada (`createdBy` = el admin) | 400 Zod, 401, 403 (`user`) |
-| PATCH | `/api/peliculas/:id` | admin o superadmin | 200 película actualizada | 400, 401, 403 (`user`), 404 |
-| PUT | `/api/peliculas/:id` | admin o superadmin | 200 | igual que PATCH, pero exige el objeto completo (`createMovieSchema`) |
-| DELETE | `/api/peliculas/:id` | admin o superadmin | **Baja lógica:** 200 con la película (`active: false`, `deletedAt`). Idempotente: si ya estaba inactiva, 200 sin cambios | 400 id mal formado, 401, 403 (`user`), 404 |
-| DELETE | `/api/peliculas/:id?permanente=true` | admin o superadmin | **Baja física:** 204 sin body (activa o inactiva) | 400 (id o `permanente` distinto de `true`/`false`), 401, 403, 404 |
-| PATCH | `/api/peliculas/:id/restaurar` | admin o superadmin | 200 con la película (`active: true`, `deletedAt: null`). Idempotente sobre una activa | 400, 401, 403, 404 |
 | GET | `/api/titulos` | Público (solo activos; el admin puede pedir `estado`) | 200 `{ data, meta }`: catálogo y **Descubrir** (DF56), con filtros por `type`, `genre` (varios, separados por coma), `yearFrom`, `yearTo`, `provider` y `search`, orden `sort` y paginado `page` / `limit` (1–60, default 24) | 400 query inválida |
 | GET | `/api/titulos/filtros` | Público | 200 `{ genres: { movie, series }, years: { min, max }, providers }`: lo que hay para elegir en Descubrir (§4.2, DF56) | — |
 | GET | `/api/titulos/:id` | Público (el admin ve también los inactivos) | 200 título | 400 id mal formado, 404 no existe **o está inactivo** (salvo para admin) |
@@ -288,7 +279,7 @@ PUT y PATCH: la consigna dice "PUT / PATCH". Implementamos **los dos** con la se
 
 GET y QUERY: el **GET con query params es el obligatorio** (consigna) y es el que usa el front. `QUERY` es un extra que sigue al repo del profe: mismo service, mismo schema de filtros (en el body, con tipos nativos en vez de strings), y `QUERY` agregado a los métodos aceptados. Las dos rutas llaman al mismo `moviesService.list(filters)`.
 
-### 4.2 Query params del listado (`GET /api/peliculas`)
+### 4.2 Query params del listado de `Movie` (histórico, DF65: el endpoint ya no existe; los de `/api/titulos` están en el README)
 
 | Param | Tipo | Default | Validación |
 |---|---|---|---|
