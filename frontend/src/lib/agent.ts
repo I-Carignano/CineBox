@@ -14,10 +14,17 @@ export const CHAT_SUGGESTIONS = [
   "¿Qué series de ciencia ficción hay?",
 ];
 
-// Lo que viaja: solo rol y texto (el backend rechaza campos de más) de los últimos 20. El último siempre es del
+// Lo que viaja: rol y texto (el backend rechaza otros campos) de los últimos 20 y, en las respuestas del asistente,
+// los ids de las tarjetas que mostró (DF68): así el backend no vuelve a recomendar lo mismo. El último siempre es del
 // usuario, porque solo se envía después de escribir o al reintentar una pregunta sin respuesta.
 export const toRequestMessages = (entries: ChatEntry[]): ChatMessage[] =>
-  entries.slice(-CHAT_HISTORY_MAX).map(({ role, content }) => ({ role, content }));
+  entries.slice(-CHAT_HISTORY_MAX).map(({ role, content, titles }) => ({
+    role,
+    content,
+    ...(role === "assistant" && titles && titles.length > 0
+      ? { titleIds: titles.slice(0, 10).map((title) => title.id) }
+      : {}),
+  }));
 
 export interface ChatFailure {
   message: string;
