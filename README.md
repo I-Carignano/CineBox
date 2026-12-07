@@ -315,7 +315,7 @@ Todos se ejecutan en `backend/` y usan la base de `MONGODB_URI`. Para correrlos 
 | `npm run seed` | Crea los usuarios de prueba (superadmin, admin y user) y datos de ejemplo. Se puede repetir sin duplicar. |
 | `npm run seed:demo` | Suma 6 listas públicas temáticas y 15 reseñas a nombre de los usuarios de prueba que ya existen (no crea usuarios ni cambia contraseñas). Idempotente. Imprime el nombre de la base y espera 5 segundos antes de escribir. `-- --dry-run` solo muestra qué haría. |
 | `npm run import:tmdb` | Trae las películas y series más populares de TMDB (`-- --movies=40 --series=20` para una prueba chica). Actualiza sin tocar destacado, baja ni autor. |
-| `npm run resync:tmdb` | Vuelve a traer de TMDB los títulos importados para completar campos nuevos y refrescar puntajes y plataformas (`-- --limit=N`, `-- --type=movie\|series`). |
+| `npm run resync:tmdb` | Vuelve a traer de TMDB los títulos importados para completar campos nuevos (ej.: los títulos alternativos con los que se los busca por nombre) y refrescar puntajes y plataformas (`-- --limit=N`, `-- --type=movie\|series`). |
 | `npm run migrate:titulos` | Migración única del TP2: copia las películas de la colección anterior a la de títulos. Se puede repetir. |
 | `npm run link:tmdb` | Vincula con TMDB los títulos cargados a mano (`-- --dry-run` para ver antes). |
 | `npm run limpiar:dismissed` | Limpieza única (DF53) del campo `dismissed` de las calificaciones. |
