@@ -56,7 +56,7 @@ El código va en inglés, como en el repo del profe (`Movie`, `movies.service.ts
 | `createdAt` / `updatedAt` | Date | — | `timestamps: true` |
 
 **Documentos viejos (sin `active`):** no se migran. Las consultas públicas filtran `{ active: { $ne: false } }`, que los incluye, y Mongoose les completa el default (`active: true`, `deletedAt: null`) al leerlos. No hay índices únicos en `Movie`: una película inactiva no impide crear otra igual. El seed busca por título **incluyendo** las inactivas, así que no vuelve a crear una película del seed dada de baja lógica (se restaura desde el panel).
-| `author` | — (no se guarda) | — | **Solo en las respuestas** de GET lista, GET por id y QUERY: `{ id, username, name }` (ver abajo) |
+| `author` | — (no se guarda) | — | **Solo en las respuestas** de GET lista y GET por id: `{ id, username, name }` (ver abajo) |
 
 **`author` (F8b).** El service junta los `createdBy` distintos de la página, hace **una** consulta a la colección `user` de Better Auth (proyectando solo `username` y `name`, sin populate ni email) y agrega a cada película `author: { id, username, name }`: `username` es el username real o `null` (los usuarios de GitHub/Google no tienen y no se les inventa uno) y `name` es el nombre o `null` (si el usuario ya no existe, ambos `null`). El front muestra `@username` si existe, si no `name`, si no "—". POST/PUT/PATCH devuelven la película sin `author`.
 
@@ -278,7 +278,7 @@ Base: `/api`. Las rutas de los recursos cuelgan de `/api/titulos`, `/api/calific
 
 PUT y PATCH: la consigna dice "PUT / PATCH". Implementamos **los dos** con la semántica correcta (PUT reemplazo completo, PATCH parcial). **El front edita con PUT**: el formulario siempre manda el objeto completo, y con PUT se puede borrar una sinopsis o un puntaje ya cargados (con PATCH, un campo omitido significa "no tocar"). PATCH queda disponible en la API. El **póster y el fondo no se editan por este PUT**: el formulario los reenvía tal cual están guardados y se suben o quitan con `PUT` / `DELETE /api/titulos/:id/poster|backdrop` (F7, DF39).
 
-GET y QUERY: el **GET con query params es el obligatorio** (consigna) y es el que usa el front. `QUERY` es un extra que sigue al repo del profe: mismo service, mismo schema de filtros (en el body, con tipos nativos en vez de strings), y `QUERY` agregado a los métodos aceptados. Las dos rutas llaman al mismo `moviesService.list(filters)`.
+GET y QUERY: la consigna acepta cualquiera de los dos para listar y se implementó **GET con query params** (`/api/titulos`, el que usa el front). El método `QUERY` que tenía el recurso `/api/peliculas` se fue con él (DF65): no está implementado en ninguna ruta.
 
 ### 4.2 Query params del listado de `Movie` (histórico, DF65: el endpoint ya no existe; los de `/api/titulos` están en el README)
 

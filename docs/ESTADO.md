@@ -1,8 +1,30 @@
 # ESTADO — CineBox (TP Final)
 
-_Actualizado: 07/12/2026_
+_Actualizado: 07/12/2026 (estado de entrega)_
 
 > **CineBox** es el nombre nuevo de Cinema 24 (DF28). Las URLs de Render no cambian.
+
+## Estado de entrega (entrega por correo: 08/12/2026)
+
+| Qué | Estado |
+|---|---|
+| Obligatorios de la consigna (§4.1 a §4.5) | ✅ Cumplidos en código, uno por uno en [`CHECKLIST_FINAL.md`](CHECKLIST_FINAL.md) |
+| Opcionales | ✅ Los 6: Google, paginación, panel de sesiones y permisos, agente LLM, Swagger 2.0 e imágenes en R2 |
+| PRs | ✅ 57 mergeados (#1 a #57), todos con descripción y verificación; `main` protegida |
+| README | ✅ Rehecho para la entrega (docs/readme-final): recorrido con capturas, modelos, ejecución local, usuarios de prueba, endpoints, opcionales y decisiones |
+| Producción | ✅ Frontend y API arriba; 2.540 títulos, 7 listas públicas y 13 reseñas (datos de demostración con `seed:demo`) |
+| Secretos | ✅ Historial sin secretos (`git log --all -- "*.env"` vacío) |
+| Fases opcionales sin hacer | F11 (perfil social) y F12 (comunidad): "Comunidad" muestra "Próximamente" |
+
+**Pendiente antes de enviar el correo** (acciones personales, no de código):
+
+- [ ] Probar en producción, a mano: registro, ingreso, cierre de sesión, `user` sin acceso a `/admin`, y el CRUD del `admin` en los tres modelos.
+- [ ] Verificar que las contraseñas del README siguen siendo las vigentes en producción (si se cambian, actualizar la sección 6 del README).
+- [ ] En Render: variable `GROQ_FALLBACK_MODEL=openai/gpt-oss-120b` y, si falta, `npm run resync:tmdb` contra producción.
+- [ ] No gastar el cupo de Groq antes de la defensa: el asistente comparte la cuenta con producción.
+- [ ] Enviar el correo (datos en el último apartado de `CHECKLIST_FINAL.md`).
+
+**Después de la corrección:** cambiar las contraseñas de los tres usuarios de prueba desde "Editar perfil → Cuentas vinculadas → Cambiar contraseña" (están en el README por decisión del 07/12, DF67).
 
 ## Dónde estamos
 
@@ -22,10 +44,12 @@ _Actualizado: 07/12/2026_
 | F10 · Descubrir | ⏳ (solo faltan las recomendaciones mejoradas) PR #43: backend del Modo deslizar (DF51: `GET /api/deslizar` y `dismissed` en Rating). PR #44: página `/deslizar` (DF52, sin "No me interesa"). PR #45: DF53, sale `dismissed` y `GET /api/deslizar` recibe `exclude`. PR #46: `GET /api/que-veo-hoy` (DF54). PR #47: página `/que-veo-hoy` (DF55). PR #48: `GET /api/titulos` con más filtros, orden `sort` y `limit` hasta 60, y `GET /api/titulos/filtros` (DF56). PR #49: página `/descubrir` con pestañas, filtros (géneros, plataforma, años, orden), "Filtros (n)" en celular, estado en la URL y paginación numerada (opcional de paginación en el front, DF57). Rama `fix/f10-ajustes-backend` (DF58): "Recientes" sin estrenos futuros (hasta hoy, hora de Argentina), el asistente no nombra TMDB y se descarta la herramienta `que_veo_hoy`. **F10 completa salvo las recomendaciones mejoradas** |
 | Cierre de obligatorios (DF59) | ✅ en código; ⏳ falta cambiar las contraseñas de prod. **Backend mergeado (DF59, #51).** **Front hecho (DF60)**, mergeado (#52): en `/admin/resenas` y `/admin/listas`, "+ Nueva" y "Editar" (409 con "Editarla"; privadas ajenas con Editar deshabilitado) y "Cambiar contraseña" en el perfil. **Falta** cambiar las contraseñas de prod (ahora se puede desde la app) |
 | Selector de títulos (DF61, DF62) | ✅ **Backend mergeado (DF61)**: la búsqueda de títulos ignora tildes (y busca en el original) y `PATCH /api/calificaciones/:id` acepta `titleId` y `season`. **Front mergeado (DF62, #54):** `TitlePicker` (pantalla completa, filtros de Descubrir, modos reseña y lista) en `/admin/resenas`, `/admin/listas`, el detalle de la lista y "Nueva lista" del usuario. Asistente (DF63): ver su fila |
-| Asistente con edad, palabras clave y parecidos (DF63) | ✅ **Backend hecho**, rama `feat/asistente-recomendaciones-backend` a la espera de commit y merge: `Title` con `certification`, `minAge`, `keywords`, `similarTmdbIds` y `tmdbVotes`; herramienta `titulos_parecidos` con puntaje determinista y `motivos`; `edadMaxima` y `palabraClave` en `buscar_titulos`; `recomendar` con el mismo puntaje. **En producción hay que correr `npm run resync:tmdb`** (completa los campos nuevos; ~5 minutos para los ~2.500 títulos): sin eso, la edad y los parecidos no funcionan con los títulos viejos. Medido en `peliculas-dev` (175 títulos): clasificación 155, edad 153, palabras clave 166, recomendadas 175, votos 170. **DF64 (mismo PR; en Render hay que agregar `GROQ_FALLBACK_MODEL=openai/gpt-oss-120b`):** el segundo mensaje del chat ya no se corta por el límite de tokens de Groq (historial recortado, resultados más chicos, reintento con `retry-after`, mensajes claros y logs) y el asistente conversa de cine en general. **Ojo con los cupos de Groq** (8.000 tokens por minuto y 200.000 por día con `gpt-oss-20b`, ~40 mensajes por día): no gastarlos en pruebas antes de la defensa |
+| Asistente con edad, palabras clave y parecidos (DF63) | ✅ **Backend mergeado (#55)**: `Title` con `certification`, `minAge`, `keywords`, `similarTmdbIds` y `tmdbVotes`; herramienta `titulos_parecidos` con puntaje determinista y `motivos`; `edadMaxima` y `palabraClave` en `buscar_titulos`; `recomendar` con el mismo puntaje. **En producción hay que correr `npm run resync:tmdb`** (completa los campos nuevos; ~5 minutos para los ~2.500 títulos): sin eso, la edad y los parecidos no funcionan con los títulos viejos. Medido en `peliculas-dev` (175 títulos): clasificación 155, edad 153, palabras clave 166, recomendadas 175, votos 170. **DF64 (mismo PR; en Render hay que agregar `GROQ_FALLBACK_MODEL=openai/gpt-oss-120b`):** el segundo mensaje del chat ya no se corta por el límite de tokens de Groq (historial recortado, resultados más chicos, reintento con `retry-after`, mensajes claros y logs) y el asistente conversa de cine en general. **Ojo con los cupos de Groq** (8.000 tokens por minuto y 200.000 por día con `gpt-oss-20b`, ~40 mensajes por día): no gastarlos en pruebas antes de la defensa |
 | Limpieza de cierre (DF65) | ✅ Mergeado (#56): se saca `/api/peliculas`, textos sin "TMDB" en la interfaz, edad del asistente con "+", login que vuelve bien, `/privacidad` completa, code-splitting y Prettier (commit aparte). Sin funciones nuevas |
-| Cierre: Swagger de autenticación y datos demo (DF66) | ⏳ Rama `docs/cierre-swagger-auth-seed` a la espera de commit y merge: `change-password` y login social detallados en Swagger (55 rutas propias = 55 operaciones) y `npm run seed:demo` (6 listas públicas y 15 reseñas, con `--dry-run`). Falta correrlo en producción |
-| F11–F13 | ⏳ |
+| Cierre: Swagger de autenticación y datos demo (DF66) | ✅ Mergeado (#57): `change-password` y login social detallados en Swagger (55 rutas propias = 55 operaciones) y `npm run seed:demo` (6 listas públicas y 15 reseñas, con `--dry-run`). Ya aplicado en producción (7 listas públicas y 13 reseñas visibles) |
+| README final, checklist y capturas (DF67) | ⏳ Rama `docs/readme-final` a la espera de commit y merge: README rehecho con capturas, `docs/CHECKLIST_FINAL.md`, `docs/ENDPOINTS.md` y este estado de entrega. Solo documentación |
+| F11–F12 | ⏳ Opcionales sin hacer (perfil social y comunidad) |
+| F13 · Cierre y defensa | ⏳ Entrega 08/12; defensa (mesa) 15/12 |
 
 ### Plan de F2 (orden de PRs) ✅
 
@@ -52,7 +76,7 @@ _Actualizado: 07/12/2026_
 
 Renombrar servicios en Render **no** cambia estas URLs. No se crean servicios nuevos (habría que rehacer los callbacks de OAuth).
 
-Usuarios de prueba en producción: `superadmin@peliculas.com`, `admin@peliculas.com`, `user@peliculas.com` (las contraseñas ya no están en el README, DF59: solo en el mail de entrega; **cambiarlas en producción**, estuvieron en un repo público).
+Usuarios de prueba en producción: `superadmin@peliculas.com`, `admin@peliculas.com` y `user@peliculas.com`. Por decisión del 07/12 (DF67) las contraseñas figuran en el README, sección 6, porque el docente las necesita para probar; cambiarlas después de la corrección.
 
 ## Repos locales
 
@@ -99,9 +123,7 @@ Agente de la clase (clase 14, la 15 todavía no salió): `langchain ^1.6.3`, `@l
 
 ## Próximo paso
 
-0. **Antes de la entrega (8/12):** mergear el front de DF60 (admin con alta y edición de reseñas y listas, y cambiar contraseña) y, ya desplegado, **cambiar las contraseñas de los 3 usuarios de prueba de producción** desde "Editar perfil → Cuentas vinculadas → Cambiar contraseña" (mandarlas por mail al docente).
-
-1. **F10 · lo que sigue:** después del deploy de DF53, correr `npm run limpiar:dismissed` contra producción (README §3). Luego, las recomendaciones mejoradas. Al desplegar DF56, Mongoose crea 4 índices en `titles` (SPEC §4.2). A decidir si se hacen la portada sin sesión ("Cómo funciona", pósters en movimiento, reseñas) y las páginas de Términos y Contacto (PLAN_FINAL F9).
-2. Correr `npm run resync:tmdb` contra producción **después de desplegar DF63** (completa `popularity`, la clasificación por edad, las palabras clave y las recomendadas, que el asistente necesita; unos 5 minutos) y marcar al menos 6 destacadas con imagen de fondo (respaldo del carrusel).
-3. Después del merge de F8: revisar en el log de Render que no aparezca `[groq] desactivado` y hacer una pregunta en producción.
-4. Pendiente de F6 en producción: correr el seed y el resync de TMDB contra prod, y revisar si `ipAddress` de las sesiones llega o queda vacía detrás de Render.
+1. **08/12 · entrega:** mergear el PR de `docs/readme-final`, repasar los pendientes de "Estado de entrega" (arriba) y enviar el correo con el link al repo, la URL del frontend, los usuarios de prueba y los opcionales.
+2. **Antes de la defensa (15/12):** preparar el recorrido del flujo de datos de cada modelo (formulario → estado → ruta → middleware → controlador → base) con el apoyo del README (sección 4), `SPEC.md` y `DECISIONES.md`.
+3. **Después de la corrección:** cambiar las contraseñas de los usuarios de prueba en producción.
+4. **Si hay tiempo (opcional):** F11 y F12, y revisar si `ipAddress` de las sesiones llega o queda vacía detrás de Render.
