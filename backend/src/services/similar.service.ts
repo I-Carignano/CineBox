@@ -129,6 +129,21 @@ export function scoreCandidate(
   return { score: round1(score), reasons, eligible };
 }
 
+// Puntaje neto (DF70): lo que suman las semillas positivas menos `negativeFactor` veces lo que suman las negativas (lo
+// que no le gustó). La elegibilidad y los motivos salen solo de las positivas.
+export function scoreNet(
+  candidate: TitleLean,
+  seeds: Seed[],
+  negatives: Seed[] = [],
+  negativeFactor = 0,
+  stats?: KeywordStats,
+): { score: number; reasons: string[]; eligible: boolean } {
+  const positive = scoreCandidate(candidate, seeds, stats);
+  if (negatives.length === 0 || negativeFactor === 0) return positive;
+  const negative = scoreCandidate(candidate, negatives, stats).score;
+  return { ...positive, score: round1(positive.score - negativeFactor * negative) };
+}
+
 // Orden final: más puntaje primero, a igualdad el de mejor puntaje de TMDB y, por último, el id (siempre el mismo orden).
 export const byScore = (a: ScoredTitle, b: ScoredTitle): number =>
   b.score - a.score ||
@@ -144,6 +159,13 @@ export interface FindSimilarOptions {
   // Candidatos que se descartan por otra razón (DF68: los que el usuario nombró en la charla).
   skip?: (title: TitleLean) => boolean;
   limit: number;
+  // DF70: lo que no le gustó resta puntaje (negativeFactor veces lo que sumaría); `pool` = cuántos candidatos se traen
+  // de la base; `forDeck` = con póster y sin reparto; `stats` = las estadísticas de palabras clave si ya se tienen.
+  negatives?: Seed[];
+  negativeFactor?: number;
+  pool?: number;
+  forDeck?: boolean;
+  stats?: KeywordStats;
 }
 
 // Los candidatos que se parecen a las semillas, puntuados: solo los que cumplen la condición para entrar y llegan a
@@ -155,6 +177,11 @@ export async function findSimilar({
   excludeIds = [],
   skip,
   limit,
+  negatives = [],
+  negativeFactor = 0,
+  pool = CANDIDATES,
+  forDeck = false,
+  stats: givenStats,
 }: FindSimilarOptions): Promise<ScoredTitle[]> {
   if (seeds.length === 0) return [];
   const [candidates, stats] = await Promise.all([
@@ -164,12 +191,13 @@ export async function findSimilar({
       type,
       maxAge,
       excludeIds: unique([...excludeIds, ...seeds.map(({ title }) => String(title._id))]),
-      limit: CANDIDATES,
+      limit: pool,
+      forDeck,
     }),
-    getKeywordStats(),
+    givenStats ?? getKeywordStats(),
   ]);
   return candidates
-    .map((title) => ({ title, ...scoreCandidate(title, seeds, stats) }))
+    .map((title) => ({ title, ...scoreNet(title, seeds, negatives, negativeFactor, stats) }))
     .filter(({ title, eligible, score }) => eligible && score >= MIN_SCORE && !skip?.(title))
     .map(({ title, score, reasons }) => ({ title, score, reasons }))
     .sort(byScore)

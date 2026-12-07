@@ -9,7 +9,8 @@ import { ToolDefinition } from "../lib/groq.js";
 import { TITLE_GENRES, TITLE_TYPES, TitleType } from "../schemas/title.schema.js";
 import { listMyListDetails } from "../services/lists.service.js";
 import { listMyRatings, getSummary } from "../services/ratings.service.js";
-import { getTaste, recommendFor } from "../services/recommendations.service.js";
+import { recommendFor } from "../services/recommendations.service.js";
+import { getTasteProfile } from "../services/taste.service.js";
 import { certificationLabel } from "../services/tmdb.mapper.js";
 import { findSimilar, isClearlyLonger, isClearlyShorter } from "../services/similar.service.js";
 import {
@@ -418,7 +419,7 @@ const TOOLS: Record<string, Tool> = {
           aviso: "Ninguno de esos títulos está en CineBox.",
         };
       }
-      const { seen } = await getTaste(context.userId);
+      const { seen } = await getTasteProfile(context.userId);
       // Con "más corto/largo" se compara contra el primer título nombrado y solo con los de su mismo tipo (y con dato).
       const reference = seeds[0];
       const referenceLength = lengthOf(reference);
@@ -481,7 +482,7 @@ const TOOLS: Record<string, Tool> = {
   ),
 
   recomendar: tool(
-    "Recomienda no vistos parecidos a lo que el usuario calificó con 4 o más, con motivos. Si no nombra títulos. Decí en qué se basa (basadoEn).",
+    "Recomienda no vistos parecidos a lo que el usuario calificó alto, marcó con Me gusta, quiere ver o tiene en sus listas (y no a lo que calificó mal), con motivos. Si no nombra títulos. Decí en qué se basa (basadoEn).",
     parameters({ tipo: tipoParam, edadMaxima: edadParam, limite: limiteParam }),
     z.object({ tipo, edadMaxima, limite }),
     async ({ tipo: type, edadMaxima: maxAge, limite: limit }, context) => {
@@ -499,8 +500,8 @@ const TOOLS: Record<string, Tool> = {
         notaPalabrasClave: KEYWORDS_NOTE,
         basadoEn:
           basedOn.titles.length > 0
-            ? { calificoAlto: basedOn.titles, generos: basedOn.genres }
-            : "Todavía no calificó nada con 4 estrellas o más: son los mejor puntuados del catálogo que no vio.",
+            ? { titulosBase: basedOn.titles, generos: basedOn.genres }
+            : "Todavía no calificó alto, ni marcó Me gusta, ni guardó nada que sirva de base: son los mejor puntuados del catálogo que no vio.",
         titulos: titles.map((title) => ({
           ...brief(title),
           motivos: reasons.get(String(title._id)),

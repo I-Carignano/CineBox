@@ -186,14 +186,20 @@ export const MIN_VOTES_FOR_BEST = 500;
 // entra) y con al menos MIN_VOTES_TO_RECOMMEND votos, para no ofrecer títulos que nadie conoce. Como en DF63, los que no
 // tienen el dato de votos (manuales) no se descartan.
 export const MIN_VOTES_TO_RECOMMEND = 300;
-function recommendableFilter(now: Date = new Date()): QueryFilter<ITitleDocument> {
+function recommendableFilter(
+  minVotes: number = MIN_VOTES_TO_RECOMMEND,
+  now: Date = new Date(),
+): QueryFilter<ITitleDocument> {
   return {
     releaseDate: { $not: { $gte: startOfTomorrowArgentina(now) } },
-    $and: [
-      { $or: [{ tmdbVotes: { $gte: MIN_VOTES_TO_RECOMMEND } }, { tmdbVotes: { $exists: false } }] },
-    ],
+    $and: [{ $or: [{ tmdbVotes: { $gte: minVotes } }, { tmdbVotes: { $exists: false } }] }],
   };
 }
+
+// Título con póster (el Modo deslizar y "¿Qué veo hoy?" muestran tarjetas con imagen) y los campos pesados que esas
+// pantallas no usan (DF70).
+const HAS_POSTER = { $type: "string", $ne: "" } as const;
+const LIGHT_FIELDS = "-cast -providersAR";
 
 // Búsqueda del asistente (DF63): lo de buscar_titulos. Mismo filtro que el listado (texto en título y título original sin
 // tildes, género, tipo y años) más la edad máxima (minAge <= N: un título SIN clasificación no entra cuando se pide
@@ -295,6 +301,8 @@ export async function findTitlesByNames(references: string[]): Promise<(TitleLea
 // son recomendada (TMDB) de alguna semilla o comparten con alguna un género fuerte (los únicos que habilitan a un
 // candidato, ver services/similar.service.ts). El puntaje lo calcula esa misma capa. Los de mejor puntaje de TMDB
 // primero, con tope.
+// DF70: con `forDeck` (Modo deslizar y "¿Qué veo hoy?") exige póster y no trae el reparto ni dónde verla, que son lo
+// más pesado de cada título y esas pantallas no los usan.
 export function findSimilarityCandidates({
   tmdbIds,
   strongGenres,
@@ -302,6 +310,7 @@ export function findSimilarityCandidates({
   maxAge,
   excludeIds,
   limit,
+  forDeck = false,
 }: {
   tmdbIds: number[];
   strongGenres: TitleGenre[];
@@ -309,6 +318,7 @@ export function findSimilarityCandidates({
   maxAge?: number;
   excludeIds: string[];
   limit: number;
+  forDeck?: boolean;
 }): Promise<TitleLean[]> {
   const filter: QueryFilter<ITitleDocument> = {
     ...ACTIVE_ONLY,
@@ -318,7 +328,35 @@ export function findSimilarityCandidates({
   };
   if (type) filter.type = type;
   if (maxAge !== undefined) filter.minAge = { $lte: maxAge };
-  return Title.find(filter).sort({ tmdbRating: -1, _id: 1 }).limit(limit).lean<TitleLean[]>();
+  if (forDeck) filter.posterUrl = HAS_POSTER;
+  const query = Title.find(filter).sort({ tmdbRating: -1, _id: 1 }).limit(limit);
+  return (forDeck ? query.select(LIGHT_FIELDS) : query).lean<TitleLean[]>();
+}
+
+// Los de mejor puntaje que se pueden ofrecer sin saber nada del usuario (DF70): estrenados, con póster y con al menos
+// MIN_VOTES_FOR_BEST votos (si el dato existe), de cualquier época. Es el relleno del Modo deslizar y la base de
+// "¿Qué veo hoy?" para quien no tiene historial. El orden por puntaje deja a los clásicos al lado de lo nuevo.
+export function findQualityTitles({
+  type,
+  excludeIds,
+  limit,
+}: {
+  type?: TitleType;
+  excludeIds: string[];
+  limit: number;
+}): Promise<TitleLean[]> {
+  const filter: QueryFilter<ITitleDocument> = {
+    ...ACTIVE_ONLY,
+    ...recommendableFilter(MIN_VOTES_FOR_BEST),
+    _id: { $nin: excludeIds },
+    posterUrl: HAS_POSTER,
+  };
+  if (type) filter.type = type;
+  return Title.find(filter)
+    .sort({ tmdbRating: -1, _id: 1 })
+    .limit(limit)
+    .select(LIGHT_FIELDS)
+    .lean<TitleLean[]>();
 }
 
 // Cuántos títulos activos hay y en cuántos aparece cada palabra clave (en minúsculas): sirve para que una palabra clave
@@ -373,8 +411,9 @@ export function findDeckTitles({
     .lean<TitleLean[]>();
 }
 
-// Candidatos de "¿Qué veo hoy?" (DF54): activos, con póster y ya estrenados, del tipo pedido y, si vienen, de esos
-// géneros y con esa condición de duración. Los más populares primero.
+// Candidatos de "¿Qué veo hoy?" (DF54, DF70): activos, con póster, ya estrenados y con votos suficientes (los que se pueden
+// recomendar, DF68), del tipo pedido y, si vienen, de esos géneros y con esa condición de duración. Los de mejor
+// puntaje primero y, a igualdad, los más populares: el service los ordena por gustos y elige entre ellos con azar.
 export function findQuizTitles({
   type,
   genres,
@@ -391,15 +430,16 @@ export function findQuizTitles({
   const filter: QueryFilter<ITitleDocument> = {
     ...length,
     ...ACTIVE_ONLY,
+    ...recommendableFilter(),
     type,
     _id: { $nin: excludeIds },
-    posterUrl: { $type: "string", $ne: "" },
-    releaseDate: { $not: { $gt: new Date() } },
+    posterUrl: HAS_POSTER,
   };
   if (genres) filter.genres = { $in: genres };
   return Title.find(filter)
-    .sort({ popularity: -1, tmdbRating: -1, _id: 1 })
+    .sort({ tmdbRating: -1, popularity: -1, _id: 1 })
     .limit(limit)
+    .select(LIGHT_FIELDS)
     .lean<TitleLean[]>();
 }
 
