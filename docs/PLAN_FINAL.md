@@ -221,7 +221,12 @@ Salió de la auditoría del 06/12: la consigna (§4.3, §4.4, §6.5) pide CRUD c
 Un selector con pósters para elegir títulos al crear o editar reseñas y listas (admin y usuario).
 - ✅ Backend (DF61, `feat/selector-titulos-backend`): `GET /api/titulos?search=` sin distinguir tildes y por título original (`prisoners` → "Intriga"); `PATCH /api/calificaciones/:id` con `titleId` y `season` (404 / 400 / 409).
 - ✅ Frontend (DF62, `feat/selector-titulos-frontend`): `TitlePicker` (modal de pantalla completa, búsqueda, pestañas, filtros de Descubrir y paginación; modos reseña y lista), cambiar el título de una reseña y "+ Agregar títulos" en listas (admin y usuario). Reemplaza al combo `TitleSearch`.
-- ⏳ Lo que sigue: el asistente (DF63).
+- ✅ Frontend mergeado (#54).
+
+### Asistente: edad, palabras clave y parecidos (DF63)
+
+- ✅ Backend (DF63, `feat/asistente-recomendaciones-backend`): `Title` con `certification`, `minAge`, `keywords`, `similarTmdbIds` y `tmdbVotes`; mapper de TMDB con clasificación (AR, si no US), palabras clave y recomendadas en el mismo pedido; `buscar_titulos` con `edadMaxima` y `palabraClave`; herramienta `titulos_parecidos` (puntaje determinista con motivos reales, `largo` para "más corto"); `recomendar` con el mismo puntaje; prompt y Swagger al día. **Falta en producción: `npm run resync:tmdb`.**
+- ✅ Ajuste del chat (DF64, mismo PR): historial recortado en el backend, resultados de herramientas y prompt más chicos, un reintento ante el 429 de Groq con su `retry-after`, mensajes claros en el front (`lib/agent.ts`) y logs de tokens; el asistente conversa de cine y series en general y sigue el hilo.
 
 ### F11 — Perfil ⏳ (producto)
 - Perfil público `/u/:username`: avatar (foto de F7 o inicial, DF33), nivel con barra de puntos, contadores (vistas, reseñas, seguidores, siguiendo), redes (Instagram, LinkedIn, Letterboxd).
