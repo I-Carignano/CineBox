@@ -31,7 +31,7 @@ export const Discover = () => {
   // `data` conserva el último resultado mientras se pide otro (isFetching): la grilla no parpadea al paginar.
   // `currentData` es solo el de estos filtros.
   const { data, currentData, isLoading, isFetching, error, refetch } = useGetDiscoverTitlesQuery(
-    toDiscoverQuery(filters, currentYear),
+    toDiscoverQuery(filters),
   );
 
   // Al cambiar de página, volver arriba. Con "atrás" no: ahí se recupera donde se estaba (hooks/useScrollMemory).

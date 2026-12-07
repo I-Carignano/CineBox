@@ -89,7 +89,7 @@ export const TitlePicker = ({
   const options = useGetTitleFilterOptionsQuery();
   // `data` conserva la página anterior mientras llega la nueva (isFetching): la grilla no parpadea.
   const { data, isLoading, isFetching, error, refetch } = useGetDiscoverTitlesQuery({
-    ...toDiscoverQuery(filters, currentYear),
+    ...toDiscoverQuery(filters),
     search: search || undefined,
   });
 

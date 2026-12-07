@@ -51,14 +51,13 @@ export const toDiscoverSearch = (filters: DiscoverFilters): string => {
   return search ? `?${search}` : "";
 };
 
-// Qué se le pide a GET /api/titulos. "Recientes" ordena por estreno y el backend pone primero lo que todavía no se
-// estrenó: se limita el "hasta" al año en curso para que no abra con películas del año que viene (DF57).
-export const toDiscoverQuery = (filters: DiscoverFilters, currentYear: number): DiscoverQuery => ({
+// Qué se le pide a GET /api/titulos. "Recientes" ordena por estreno y el backend ya deja afuera lo que todavía no se
+// estrenó (DF58), así que el front no tiene que limitar el "hasta".
+export const toDiscoverQuery = (filters: DiscoverFilters): DiscoverQuery => ({
   type: filters.type,
   genre: filters.genre.length > 0 ? filters.genre.join(",") : undefined,
   yearFrom: filters.yearFrom,
-  yearTo:
-    filters.sort === "recientes" ? Math.min(filters.yearTo ?? currentYear, currentYear) : filters.yearTo,
+  yearTo: filters.yearTo,
   provider: filters.provider,
   sort: filters.sort,
   page: filters.page,
