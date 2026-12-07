@@ -313,3 +313,18 @@ export const StarIcon = (props: IconProps) => (
     />
   </Icon>
 );
+
+// Navegación (DF69): "Administración" (escudo) y "Cambiar cuenta" (flechas en sentido contrario).
+export const ShieldIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M12 3 4.5 6v5.5c0 4.6 3.1 8.2 7.5 9.5 4.4-1.3 7.5-4.9 7.5-9.5V6L12 3Z" />
+    <path d="m9 12 2.2 2.2L15 10.5" />
+  </Icon>
+);
+
+export const SwitchIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M4 8h14m0 0-3-3m3 3-3 3" />
+    <path d="M20 16H6m0 0 3-3m-3 3 3 3" />
+  </Icon>
+);

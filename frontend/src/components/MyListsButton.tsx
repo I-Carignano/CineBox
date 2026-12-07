@@ -1,5 +1,5 @@
-// Acceso rápido "Mis listas" del header (DF34), solo con sesión: botón junto al avatar (ícono + texto en
-// desktop, solo ícono en celular) que abre un panel lateral con las listas propias (portada, nombre, candado si
+// Acceso rápido "Mis listas" de la barra de arriba del celular (DF34, DF69), solo con sesión: botón de solo ícono
+// (con aria-label) que abre un panel lateral con las listas propias (portada, nombre, candado si
 // es privada, cantidad), link a cada una y "+ Nueva lista" (el mismo ListFormModal del perfil: al crearla lleva
 // a su detalle).
 // El panel es un <dialog> nativo, como Modal: el navegador maneja Escape, el foco adentro, el fondo bloqueado y
@@ -182,12 +182,12 @@ export const MyListsButton = () => {
         type="button"
         aria-haspopup="dialog"
         aria-expanded={open}
+        aria-label="Mis listas"
+        title="Mis listas"
         onClick={() => setOpen(true)}
-        className="flex items-center gap-2 rounded-lg p-2 text-sm font-medium text-muted transition hover:bg-surface-2 hover:text-text md:px-3"
+        className="rounded-lg p-2 text-muted transition hover:bg-surface-2 hover:text-text"
       >
         <ListIcon />
-        {/* En celular solo el ícono: el texto queda para los lectores de pantalla. */}
-        <span className="sr-only md:not-sr-only">Mis listas</span>
       </button>
       {open && (
         <MyListsDrawer

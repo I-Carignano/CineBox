@@ -4,7 +4,8 @@
 //     derecha el botón del menú.
 //   - Nivel con barra de progreso y contadores (ProfileSummaryBlock), de GET /perfil/resumen.
 //   - Pestañas (MyActivity): Perfil (actividad reciente) · Ya vi · Para ver · Me gusta · Listas · Reseñas.
-//   - Menú (hoja desde abajo): Editar perfil (datos y cuentas vinculadas), Mis sesiones, Mis listas y Cerrar sesión.
+//   - Menú (hoja desde abajo, DF69): insignia de nivel, Editar perfil (datos y cuentas vinculadas), Mis sesiones,
+//     Comunidad, Administración (solo admin), Cambiar cuenta y Cerrar sesión.
 // Sin redes sociales ni favoritas fijadas. También muestra el aviso "sin permisos" (si lo mandaron desde /admin) y los
 // errores de vinculación (Better Auth vuelve acá con ?error=<código>; con ?editar=1 vuelve con "Editar perfil" abierto).
 import { useEffect, useState } from "react";
@@ -16,8 +17,9 @@ import { ProfileMenu } from "../components/ProfileMenu";
 import { ProfileSummaryBlock } from "../components/ProfileSummaryBlock";
 import { SessionsModal } from "../components/SessionsModal";
 import { MenuIcon } from "../components/ui/icons";
+import { useAccountActions } from "../hooks/useAccountActions";
 import { useToast } from "../hooks/useToast";
-import { signOut, useSession } from "../lib/auth-client";
+import { useSession } from "../lib/auth-client";
 import { formatMonthYear } from "../lib/format";
 import { getFirstAndLastName } from "../lib/names";
 import { isAdminRole, roleLabel } from "../lib/roles";
@@ -59,39 +61,18 @@ export const Profile = () => {
   // refetchOnMountOrArgChange: son datos de quien está logueado (si cambia la cuenta, no se muestra la caché).
   const summary = useGetProfileSummaryQuery(undefined, { refetchOnMountOrArgChange: true });
 
+  // Cerrar sesión y Cambiar cuenta del menú (DF69): los mismos del header.
+  const { error: accountError, logout, switchAccount } = useAccountActions();
+  useEffect(() => {
+    if (accountError) showToast(accountError, "error");
+  }, [accountError, showToast]);
+
   if (!session) return null;
   const { user } = session;
   const { firstName, lastName } = getFirstAndLastName(user);
   const displayName = `${firstName} ${lastName}`.trim() || user.name;
   // Mientras llega el resumen se usa la fecha de la sesión, así el encabezado no salta.
   const memberSince = summary.data?.memberSince ?? new Date(user.createdAt).toISOString();
-
-  // Igual que el menú del header: cierra la sesión en la base y recarga en el inicio (consigna 4.4).
-  const handleLogout = async () => {
-    const { error } = await signOut();
-    if (error) {
-      showToast(error.message ?? "No se pudo cerrar la sesión", "error");
-      return;
-    }
-    window.location.replace("/");
-  };
-
-  // "Mis listas" del menú: abre la pestaña Listas y baja hasta las pestañas.
-  const goToLists = () => {
-    setPanel(null);
-    setSearchParams((previous) => {
-      const next = new URLSearchParams(previous);
-      next.set("actividad", "listas");
-      next.delete("pagina");
-      return next;
-    });
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    requestAnimationFrame(() =>
-      document
-        .getElementById("mi-actividad")
-        ?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" }),
-    );
-  };
 
   return (
     <section className="mx-auto flex w-full max-w-4xl flex-col gap-6">
@@ -150,8 +131,8 @@ export const Profile = () => {
           onClose={() => setPanel(null)}
           onEdit={() => setPanel("edit")}
           onSessions={() => setPanel("sessions")}
-          onLists={goToLists}
-          onLogout={handleLogout}
+          onSwitchAccount={switchAccount}
+          onLogout={logout}
         />
       )}
       {panel === "edit" && (
