@@ -18,7 +18,8 @@
     "resync:tmdb": "tsx scripts/resincronizar-tmdb.ts",
     "limpiar:dismissed": "tsx scripts/limpiar-dismissed.ts",
     "seed:demo": "tsx scripts/seed-demo.ts",
-    "probar:asistente": "tsx scripts/probar-asistente.ts"
+    "probar:asistente": "tsx scripts/probar-asistente.ts",
+    "probar:recomendaciones": "tsx scripts/probar-recomendaciones.ts"
   },
   "license": "ISC",
   "dependencies": {
