@@ -10,10 +10,15 @@ import Title from "../models/Title.js";
 // Un solo lugar con la regla: el front solo la muestra. `from` = los títulos vistos con los que se llega al nivel.
 export const LEVELS = [
   { key: "espectador", name: "Espectador", from: 0 },
-  { key: "aficionado", name: "Aficionado", from: 10 },
-  { key: "cinefilo", name: "Cinéfilo", from: 30 },
-  { key: "erudito", name: "Erudito", from: 100 },
-  { key: "leyenda", name: "Leyenda", from: 250 },
+  { key: "espectador-curioso", name: "Espectador curioso", from: 10 },
+  { key: "aficionado", name: "Aficionado", from: 50 },
+  { key: "entusiasta", name: "Entusiasta", from: 100 },
+  { key: "critico", name: "Crítico", from: 200 },
+  { key: "experto", name: "Experto", from: 350 },
+  { key: "cinefilo", name: "Cinéfilo", from: 550 },
+  { key: "cinefilo-experimentado", name: "Cinéfilo experimentado", from: 800 },
+  { key: "cinefilo-veterano", name: "Cinéfilo veterano", from: 1200 },
+  { key: "leyenda-del-cineclub", name: "Leyenda del cineclub", from: 1800 },
 ] as const;
 
 export interface ProfileLevel {

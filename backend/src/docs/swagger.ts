@@ -1431,7 +1431,7 @@ const communityPaths = {
       tag: "Comunidad",
       summary: "Ranking de críticos",
       description:
-        "F11, DF72. Usuarios con **al menos una reseña pública**, ordenados por **nivel** (DF41: Leyenda, Erudito, Cinéfilo, Aficionado, Espectador), después por **cantidad de reseñas**, luego por títulos vistos. Top 10 por defecto, hasta 20 con `limit`. Cada uno trae sus contadores (`watched`, `reviews`, `lists` públicas). " +
+        "F11, DF72. Usuarios con **al menos una reseña pública**, ordenados por **nivel** (DF41 y DF77: del más alto, Leyenda del cineclub, al más bajo, Espectador), después por **cantidad de reseñas**, luego por títulos vistos. Top 10 por defecto, hasta 20 con `limit`. Cada uno trae sus contadores (`watched`, `reviews`, `lists` públicas). " +
         PRIVACY_NOTE,
       parameters: zodToQueryParams(communityCriticsQuerySchema, {
         limit: "Cuántos críticos traer (1 a 20)",
@@ -1541,7 +1541,7 @@ const miscPaths = {
       description:
         "F7, DF41. Lo que arma el encabezado de `/perfil` en una sola llamada: desde cuándo es miembro, los contadores y el nivel. " +
         "Todo se calcula con calificaciones y listas que ya existen, solo de títulos activos. " +
-        "El nivel sale de los **títulos vistos**: espectador (0), aficionado (10), cinéfilo (30), erudito (100) y leyenda (250).",
+        "El nivel sale de los **títulos vistos**: Espectador (0), Espectador curioso (10), Aficionado (50), Entusiasta (100), Crítico (200), Experto (350), Cinéfilo (550), Cinéfilo experimentado (800), Cinéfilo veterano (1200) y Leyenda del cineclub (1800).",
       auth: "required",
       responses: { 200: ok("Resumen del perfil", ref("ProfileSummary")), ...otherErrors(401, 404) },
     }),
