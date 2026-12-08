@@ -24,9 +24,12 @@ const LevelProgress = ({ level }: { level: ProfileLevel }) => {
   const missing = level.next ? level.next.at - level.points : 0;
   return (
     <div className="flex w-full max-w-xs flex-col items-center gap-2">
-      <p className="flex items-center gap-2 font-display font-semibold text-gold">
-        <StarIcon className="size-5" />
-        <span>{level.name}</span>
+      {/* Con nombres largos (DF77: "Cinéfilo experimentado → Cinéfilo veterano") el próximo nivel baja a la línea de abajo. */}
+      <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-center font-display font-semibold text-gold">
+        <span className="flex items-center gap-2">
+          <StarIcon className="size-5 shrink-0" />
+          <span>{level.name}</span>
+        </span>
         {level.next && (
           <span className="text-sm font-normal text-muted">
             <span aria-hidden="true">→ </span>
@@ -45,7 +48,7 @@ const LevelProgress = ({ level }: { level: ProfileLevel }) => {
       >
         <div className="h-full rounded-full bg-gold" style={{ width: `${level.percent}%` }} />
       </div>
-      <p className="text-xs text-muted">
+      <p className="text-center text-xs text-muted">
         {plural(level.points, "título visto", "títulos vistos")}
         {level.next
           ? ` · ${missing === 1 ? "te falta" : "te faltan"} ${missing} para ${level.next.name}`
