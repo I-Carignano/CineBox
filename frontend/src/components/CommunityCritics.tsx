@@ -37,7 +37,7 @@ export const CommunityCritics = ({
               <span className="truncate font-semibold group-hover:text-gold">
                 {authorName(critic)}
               </span>
-              <LevelPill name={critic.level.name} />
+              <LevelPill levelKey={critic.level.key} name={critic.level.name} />
             </span>
             {critic.name && critic.username && (
               <span className="truncate text-xs text-muted">@{critic.username}</span>

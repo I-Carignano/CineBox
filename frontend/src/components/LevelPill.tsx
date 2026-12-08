@@ -1,6 +1,9 @@
 // Insignia de nivel de CUALQUIER usuario (DF73): la misma píldora que LevelBadge (DF69), pero con el nivel que viene en
 // la respuesta de la Comunidad. LevelBadge es la del usuario logueado (sale de su resumen del perfil).
-import { StarIcon } from "./ui/icons";
+import { LevelIcon } from "./LevelIcon";
+
+// Mismo lado que la estrella anterior (size-3.5 = 14 px): el ancho de la píldora y los cortes de la barra no cambian.
+export const LEVEL_ICON_SIZE = 14;
 
 const PILL_BASE =
   "inline-flex items-center gap-1.5 border border-border bg-bg px-2.5 py-1 text-xs font-medium";
@@ -10,9 +13,15 @@ export const LEVEL_PILL_CLASS = `${PILL_BASE} rounded-full whitespace-nowrap`;
 // pantallas angostas en vez de romper el layout. rounded-2xl (16 px) se ve como píldora completa de una línea.
 const LEVEL_PILL_WRAP_CLASS = `${PILL_BASE} max-w-full rounded-2xl leading-4`;
 
-export const LevelPill = ({ name, className = "" }: { name: string; className?: string }) => (
+interface LevelPillProps {
+  levelKey: string; // la key del nivel (DF79): elige el ícono; una clave desconocida muestra la estrella de Espectador
+  name: string;
+  className?: string;
+}
+
+export const LevelPill = ({ levelKey, name, className = "" }: LevelPillProps) => (
   <span className={`${LEVEL_PILL_WRAP_CLASS} ${className}`}>
-    <StarIcon className="size-3.5 shrink-0 text-gold" />
+    <LevelIcon level={levelKey} size={LEVEL_ICON_SIZE} />
     <span className="sr-only">Nivel: </span>
     <span className="min-w-0">{name}</span>
   </span>

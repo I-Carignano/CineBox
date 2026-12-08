@@ -55,6 +55,7 @@ export const CommunityReviewCard = ({
             </span>
           </Link>
           <LevelPill
+            levelKey={author.level.key}
             name={author.level.name}
             className="hidden max-w-[50%] min-w-0 min-[420px]:inline-flex"
           />

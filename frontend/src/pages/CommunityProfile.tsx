@@ -110,7 +110,7 @@ export const CommunityProfile = () => {
             )}
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
-            <LevelPill name={profile.level.name} />
+            <LevelPill levelKey={profile.level.key} name={profile.level.name} />
             {profile.memberSince && (
               <span className="text-sm text-muted">
                 Miembro desde {formatMonthYear(profile.memberSince)}
