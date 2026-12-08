@@ -2,6 +2,7 @@
 // Reemplaza al Movie del TP2 (F3). Los títulos vienen de TMDB (source "tmdb", con tmdbId) o se cargan a mano
 // (source "manual", tmdbId null). No tiene "disponible": todo título es del catálogo para calificar.
 import { Schema, model, Document, Model, Types } from "mongoose";
+import { platformHomepage } from "../lib/streaming-platforms.js";
 import {
   TITLE_GENRES,
   TITLE_SOURCES,
@@ -27,6 +28,7 @@ export interface ISeason {
 export interface IProvider {
   name: string;
   logoUrl?: string;
+  providerId?: number; // id de la plataforma en TMDB (DF74): con él se busca la home en lib/streaming-platforms
 }
 
 export interface ITitle {
@@ -56,6 +58,9 @@ export interface ITitle {
   alternativeTitles: string[];
   seasons: ISeason[]; // solo series
   providersAR: IProvider[]; // dónde verla en Argentina
+  // Página "dónde ver" de TMDB para Argentina (results.AR.link de watch/providers, DF74). null si TMDB no tiene datos
+  // de Argentina o es un alta manual.
+  watchLink?: string | null;
   originalLanguage?: string; // ISO 639-1 del idioma original, ej.: "en"
   originCountries: string[]; // países de origen en español, ej.: ["Estados Unidos"]
   networks: string[]; // series: cadenas o plataformas que la emiten (ej.: "HBO"); películas: vacío
@@ -95,9 +100,15 @@ const providerSchema = new Schema<IProvider>(
   {
     name: { type: String, required: true, trim: true, maxlength: 100 },
     logoUrl: { type: String, trim: true },
+    providerId: { type: Number, min: 1 },
   },
-  { _id: false },
+  // homepage (DF74) no se guarda: es un virtual que sale del providerId y del mapa de lib/streaming-platforms. Con
+  // virtuals en el JSON, la respuesta de un título trae `homepage` en cada plataforma (null si no está en el mapa).
+  { _id: false, id: false, toJSON: { virtuals: true }, toObject: { virtuals: true } },
 );
+providerSchema.virtual("homepage").get(function (this: IProvider) {
+  return platformHomepage(this.providerId);
+});
 
 const titleSchema = new Schema<ITitleDocument>(
   {
@@ -123,6 +134,7 @@ const titleSchema = new Schema<ITitleDocument>(
     alternativeTitles: { type: [String], default: [] },
     seasons: { type: [seasonSchema], default: [] },
     providersAR: { type: [providerSchema], default: [] },
+    watchLink: { type: String, trim: true, default: null },
     originalLanguage: { type: String, trim: true, lowercase: true, maxlength: 10 },
     originCountries: { type: [String], default: [] },
     networks: { type: [String], default: [] },

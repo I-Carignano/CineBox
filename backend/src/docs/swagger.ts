@@ -403,6 +403,8 @@ const titlesPaths = {
     get: op({
       tag: "Títulos",
       summary: "Detalle de un título",
+      description:
+        'DF74, "Dónde ver en Argentina": `watchLink` es la página de TMDB para Argentina (`.../watch?locale=AR`), desde donde cada plataforma lleva directo al título (TMDB no da links directos por plataforma: los datos son de JustWatch, ya atribuidos en el footer). Cada plataforma de `providersAR` trae además `homepage`, la home de la plataforma (o `null` si no está en la tabla `lib/streaming-platforms`): es el respaldo cuando no hay `watchLink`. Los dos se completan con `npm run resync:tmdb`.',
       auth: "optional",
       parameters: [idParam("el título")],
       responses: {

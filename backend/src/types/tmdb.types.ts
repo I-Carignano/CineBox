@@ -23,13 +23,15 @@ export interface TmdbCredits {
 }
 
 export interface TmdbProvider {
+  provider_id?: number;
   provider_name?: string;
   logo_path?: string | null;
 }
 
-// append_to_response=watch/providers → { results: { AR: { flatrate: [...] }, US: {...} } }
+// append_to_response=watch/providers → { results: { AR: { link, flatrate: [...] }, US: {...} } }. `link` es la página
+// "dónde ver" de TMDB para ese país (datos de JustWatch); TMDB no da un link directo por plataforma.
 export interface TmdbWatchProviders {
-  results?: Record<string, { flatrate?: TmdbProvider[] } | undefined>;
+  results?: Record<string, { link?: string; flatrate?: TmdbProvider[] } | undefined>;
 }
 
 // append_to_response=release_dates (películas): por país, una lista de estrenos y cada uno con su certification

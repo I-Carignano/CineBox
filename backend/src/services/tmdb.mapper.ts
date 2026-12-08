@@ -284,14 +284,34 @@ function seriesCast(members: TmdbAggregateCastMember[] | undefined): ITitle["cas
     .slice(0, 10);
 }
 
-// Dónde verla en Argentina: solo suscripción (flatrate), sin alquiler ni compra.
+// Dónde verla en Argentina: solo suscripción (flatrate), sin alquiler ni compra. Guarda también el id de la plataforma
+// en TMDB (DF74): con él el detalle devuelve la home de cada una (lib/streaming-platforms).
 function providersAR(providers: TmdbWatchProviders | undefined): ITitle["providersAR"] {
   return (providers?.results?.AR?.flatrate ?? [])
     .flatMap((provider) => {
       const name = text(provider.provider_name, 100);
-      return name ? [{ name, logoUrl: imageUrl(provider.logo_path, "w92") }] : [];
+      if (!name) return [];
+      const providerId =
+        Number.isInteger(provider.provider_id) && (provider.provider_id as number) > 0
+          ? provider.provider_id
+          : undefined;
+      return [{ name, logoUrl: imageUrl(provider.logo_path, "w92"), providerId }];
     })
     .slice(0, 30);
+}
+
+// Página "dónde ver" de TMDB para Argentina (DF74): results.AR.link del mismo append_to_response. Solo se acepta un
+// https de themoviedb.org (es lo que manda TMDB); cualquier otra cosa, o si no hay datos de Argentina, es null.
+const WATCH_LINK_HOST = "www.themoviedb.org";
+function watchLink(providers: TmdbWatchProviders | undefined): string | null {
+  const link = providers?.results?.AR?.link;
+  if (typeof link !== "string") return null;
+  try {
+    const url = new URL(link);
+    return url.protocol === "https:" && url.hostname === WATCH_LINK_HOST ? url.toString() : null;
+  } catch {
+    return null;
+  }
 }
 
 // Nombres de país en español a partir del código ISO 3166-1 ("US" → "Estados Unidos"), con el ICU de Node.
@@ -370,6 +390,7 @@ export function mapMovie(movie: TmdbMovieDetails, overviewFallback?: string | nu
     alternativeTitles: alternativeTitles(movie.alternative_titles, title, originalTitle),
     seasons: [],
     providersAR: providersAR(movie["watch/providers"]),
+    watchLink: watchLink(movie["watch/providers"]),
     originalLanguage: language(movie.original_language),
     // origin_country (códigos) y, en las que no lo traen, production_countries.
     originCountries: countries(
@@ -426,6 +447,7 @@ export function mapSeries(
       }))
       .slice(0, 100),
     providersAR: providersAR(series["watch/providers"]),
+    watchLink: watchLink(series["watch/providers"]),
     originalLanguage: language(series.original_language),
     originCountries: countries(series.origin_country ?? []),
     networks: unique(
