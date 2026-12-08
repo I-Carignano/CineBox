@@ -104,6 +104,12 @@ const providerSchema = z.strictObject(
       .min(1)
       .max(100),
     logoUrl: z.url("La URL del logo no es válida").optional(),
+    // Id de la plataforma en TMDB (DF74). Lo trae el import; se acepta para que un PUT lo pueda reenviar tal cual.
+    providerId: z
+      .number({ error: typeError("El id de la plataforma", "número") })
+      .int()
+      .min(1)
+      .optional(),
   },
   { error: unknownFieldError },
 );
@@ -170,6 +176,14 @@ const titleFields = z.strictObject(
     providersAR: z
       .array(providerSchema, { error: "Las plataformas tienen que ser una lista" })
       .max(30, "Se admiten hasta 30 plataformas")
+      .optional(),
+    // Página "dónde ver" de TMDB para Argentina (DF74). Solo https; lo trae el import y el PUT lo puede reenviar.
+    watchLink: z
+      .url({
+        protocol: /^https$/,
+        error: "El link de dónde ver tiene que ser una URL https válida",
+      })
+      .nullable()
       .optional(),
     // Idioma original (ISO 639-1, 2 o 3 letras en minúscula, ej.: "en"), países de origen en español y
     // cadenas (series). Opcionales en el alta manual; el import de TMDB los completa.

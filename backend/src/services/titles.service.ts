@@ -497,8 +497,24 @@ export function createTitle(input: CreateTitleInput, createdBy: string): Promise
   return Title.create({ ...input, createdBy });
 }
 
+// Plataformas que llegan sin providerId (el formulario del admin reenvía solo nombre y logo, DF74): se les devuelve el
+// que ya tenían guardado, por nombre. Así editar un título no hace perder el link de la plataforma hasta el próximo resync.
+function keepProviderIds(
+  saved: ITitleDocument,
+  incoming: CreateTitleInput["providersAR"],
+): CreateTitleInput["providersAR"] {
+  if (!incoming) return incoming;
+  const idByName = new Map(
+    saved.providersAR.map((provider) => [provider.name, provider.providerId]),
+  );
+  return incoming.map((provider) => ({
+    ...provider,
+    providerId: provider.providerId ?? idByName.get(provider.name),
+  }));
+}
+
 // PUT: reemplazo completo. Lo opcional que no venga se borra o vuelve a su default.
-// No toca active / deletedAt (eso es baja y restaurar), createdBy (quién lo cargó) ni popularity (dato de TMDB).
+// No toca active / deletedAt (eso es baja y restaurar), createdBy (quién lo cargó), popularity ni watchLink (datos de TMDB).
 export function replaceTitle(
   title: ITitleDocument,
   input: CreateTitleInput,
@@ -522,13 +538,13 @@ export function replaceTitle(
     similarTmdbIds: [],
     alternativeTitles: [],
     seasons: [],
-    providersAR: [],
     originalLanguage: undefined,
     originCountries: [],
     networks: [],
     source: "manual",
     featured: false,
     ...input,
+    providersAR: keepProviderIds(title, input.providersAR) ?? [],
   });
   return title.save();
 }
@@ -538,7 +554,11 @@ export function updateTitle(
   title: ITitleDocument,
   input: UpdateTitleInput,
 ): Promise<ITitleDocument> {
-  title.set(input);
+  title.set(
+    input.providersAR
+      ? { ...input, providersAR: keepProviderIds(title, input.providersAR) }
+      : input,
+  );
   return title.save();
 }
 

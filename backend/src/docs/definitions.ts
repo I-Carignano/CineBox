@@ -104,6 +104,33 @@ export const definitions: Record<string, SwaggerSchema> = {
     ...fromBody(zodToSwagger(createTitleSchema)),
     tmdbId: { type: "integer", "x-nullable": true, description: "null en las altas manuales" },
     createdBy: nullableStr("Id del admin que lo cargó; null si lo trajo el sistema desde TMDB"),
+    providersAR: {
+      type: "array",
+      description: "Plataformas con suscripción en Argentina",
+      items: object({
+        name: str("Nombre de la plataforma", { example: "Netflix" }),
+        logoUrl: str("Logo (w92 de TMDB)", {
+          example: "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
+        }),
+        providerId: int(
+          "Id de la plataforma en TMDB (DF74). Lo completa `npm run resync:tmdb`; los altas manuales y los títulos sin resincronizar no lo tienen",
+        ),
+        homepage: {
+          type: "string",
+          "x-nullable": true,
+          description:
+            "Home de la plataforma en Argentina (DF74), de la tabla `lib/streaming-platforms`. Solo lectura: se calcula a partir de `providerId`. null si la plataforma no está en la tabla o el título no tiene `providerId`. Es el respaldo del link: el que abre el título es `watchLink`",
+          example: "https://www.netflix.com/ar/",
+        },
+      }),
+    },
+    watchLink: {
+      type: "string",
+      "x-nullable": true,
+      description:
+        'Página "dónde ver" de TMDB para Argentina (DF74): `results.AR.link` de `watch/providers`, ej. `https://www.themoviedb.org/movie/157336-interstellar/watch?locale=AR`. Desde ahí cada plataforma lleva directo al título. TMDB no da links directos por plataforma (los datos son de JustWatch). null si TMDB no tiene datos de Argentina o es un alta manual. Lo completa el import y `npm run resync:tmdb`; el PUT del admin no lo borra',
+      example: "https://www.themoviedb.org/movie/157336-interstellar/watch?locale=AR",
+    },
     popularity: {
       type: "number",
       description: "Popularidad de TMDB (solo lectura; los manuales no la tienen)",

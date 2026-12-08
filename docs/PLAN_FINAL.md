@@ -30,7 +30,7 @@ Evoluciona el `Movie` del TP2 (`/api/peliculas` pasa a `/api/titulos` en F3, con
 | `tmdbId` | number | único junto con `type`; `null` en altas manuales |
 | `tmdbRating` | number | 0–10, informativo |
 | `seasons` | `{ number, name, episodeCount, airDate }[]` | solo series |
-| `providersAR` | `{ name, logoUrl }[]` | dónde verla en Argentina (TMDB watch providers) |
+| `providersAR` | `{ name, logoUrl, providerId }[]` | dónde verla en Argentina (TMDB watch providers); `providerId` y `watchLink` (página de TMDB para Argentina) son de DF74 |
 | `source` | enum `tmdb` \| `manual` | |
 | `featured` | boolean | para el carrusel de destacadas |
 | `active` / `deletedAt` | boolean / Date | baja lógica |
