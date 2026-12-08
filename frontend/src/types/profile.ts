@@ -8,7 +8,7 @@ export interface ProfileCounts {
 }
 
 export interface ProfileLevel {
-  key: string; // espectador, aficionado, cinefilo, erudito o leyenda
+  key: string; // espectador, espectador-curioso, aficionado, entusiasta, critico, experto, cinefilo... (DF77)
   name: string;
   points: number; // títulos vistos
   from: number; // piso del nivel actual

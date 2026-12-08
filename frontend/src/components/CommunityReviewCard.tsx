@@ -54,7 +54,10 @@ export const CommunityReviewCard = ({
               )}
             </span>
           </Link>
-          <LevelPill name={author.level.name} className="hidden shrink-0 min-[420px]:inline-flex" />
+          <LevelPill
+            name={author.level.name}
+            className="hidden max-w-[50%] min-w-0 min-[420px]:inline-flex"
+          />
         </header>
       )}
 
