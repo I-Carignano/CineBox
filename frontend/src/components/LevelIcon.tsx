@@ -1,18 +1,15 @@
 import type { ReactElement } from "react";
 
-// Ícono propio de cada nivel (DF79). SVG inline, sin imágenes ni librerías: se dibujan sobre un lienzo de 24x24 y se
-// escalan con `size`. Están pensados para leerse a 14–18 px (pocos trazos, laureles y corona simplificados) y a
-// 40–48 px en el perfil. Colores: dorado y plata de la paleta de DISENO.md; el azul es el único color fuera de la
-// paleta y se usa solo en la Leyenda del cineclub, a propósito.
+// Ícono propio de cada nivel (DF79 y DF81). SVG inline, sin imágenes ni librerías: se dibujan sobre un lienzo de 24x24 y
+// se escalan con `size`. Se leen a 14–18 px (insignias y pastillas) y a 44–96 px (perfil); por debajo de 20 px los
+// laureles y la corona usan una versión simplificada (menos hojas, más gruesas). Colores: el dorado de DISENO.md
+// (#E8AD33 y #CF9727); el azul es el único otro color y se usa solo en la Leyenda del cineclub, a propósito.
 //
 // Es decorativo (aria-hidden): el nombre del nivel siempre va en el texto, el title o el aria-label de quien lo usa.
 
 const GOLD = "#E8AD33";
 const GOLD_DARK = "#CF9727";
 const GOLD_INK = "#3B2A06";
-const SILVER = "#D4D4D8";
-const SILVER_DARK = "#8E8E96";
-const SILVER_INK = "#55555C";
 const BLUE = "#3B82F6";
 const BLUE_LIGHT = "#93C5FD";
 
@@ -85,35 +82,80 @@ function FacetedStar({ cx, cy, R }: { cx: number; cy: number; R: number }) {
   );
 }
 
-// Rama de laurel: una hoja = elipse inclinada. Cada hoja es [x, y, ángulo] del lado izquierdo; el derecho es el espejo.
-type Leaf = [number, number, number];
+// ---------- Laurel (DF81) ----------
+// UNA sola rama de laurel para los tres niveles que la usan (Cinéfilo, Cinéfilo experimentado y Cinéfilo veterano): un
+// tallo curvo (curva de Bézier cúbica) con hojas lanceoladas, en punta, alternadas a un lado y al otro y orientadas
+// hacia la punta de la rama, más una hoja final. La rama se define del lado izquierdo, creciendo desde abajo, y el
+// derecho es su espejo. Cada nivel solo cambia la curva del tallo.
+type Pt = [number, number];
+type Bezier = [Pt, Pt, Pt, Pt];
 
-function Laurel({ leaves, fill, scale = 1 }: { leaves: Leaf[]; fill: string; scale?: number }) {
+const bezierAt = ([p0, p1, p2, p3]: Bezier, t: number): Pt => {
+  const u = 1 - t;
+  return [
+    u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0],
+    u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1],
+  ];
+};
+
+// Ángulo (en grados) de la dirección en que crece el tallo en `t`.
+const bezierAngle = ([p0, p1, p2, p3]: Bezier, t: number): number => {
+  const u = 1 - t;
+  const dx =
+    3 * u * u * (p1[0] - p0[0]) + 6 * u * t * (p2[0] - p1[0]) + 3 * t * t * (p3[0] - p2[0]);
+  const dy =
+    3 * u * u * (p1[1] - p0[1]) + 6 * u * t * (p2[1] - p1[1]) + 3 * t * t * (p3[1] - p2[1]);
+  return (Math.atan2(dy, dx) * 180) / Math.PI;
+};
+
+function LaurelBranch({ stem, small, fill }: { stem: Bezier; small: boolean; fill: string }) {
+  // Grande: 5 hojas alternadas + la de la punta. Chica (≤ 20 px): 2 + la de la punta, más grandes y con el tallo más grueso.
+  const count = small ? 2 : 5;
+  const length = small ? 4.4 : 4;
+  const half = small ? 1.35 : 1.1; // semiancho máximo de la hoja
+  const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = stem;
+  const leaves = [];
+  for (let i = 0; i <= count; i += 1) {
+    const isTip = i === count;
+    const t = isTip ? 1 : 0.16 + (0.72 * i) / Math.max(1, count - 1);
+    const [x, y] = bezierAt(stem, t);
+    // Alternadas: la primera hacia afuera, la siguiente hacia adentro; la de la punta sigue el tallo.
+    const angle = bezierAngle(stem, t) + (isTip ? 0 : i % 2 === 0 ? -42 : 42);
+    leaves.push(
+      <path
+        key={i}
+        d={`M0 0Q${fmt(length * 0.45)} ${fmt(-half * 2)} ${length} 0Q${fmt(length * 0.45)} ${fmt(half * 2)} 0 0Z`}
+        transform={`translate(${fmt(x)} ${fmt(y)}) rotate(${fmt(angle)})`}
+      />,
+    );
+  }
   return (
     <g fill={fill}>
-      {leaves.map(([x, y, a]) => (
-        <g key={`${x}-${y}`}>
-          <ellipse
-            cx={x}
-            cy={y}
-            rx={1.35 * scale}
-            ry={2.6 * scale}
-            transform={`rotate(${a} ${x} ${y})`}
-          />
-          <ellipse
-            cx={24 - x}
-            cy={y}
-            rx={1.35}
-            ry={2.6}
-            transform={`rotate(${-a} ${24 - x} ${y})`}
-          />
-        </g>
-      ))}
+      <path
+        d={`M${x0} ${y0}C${x1} ${y1} ${x2} ${y2} ${x3} ${y3}`}
+        fill="none"
+        stroke={fill}
+        strokeWidth={small ? 1.5 : 1}
+        strokeLinecap="round"
+      />
+      {leaves}
     </g>
   );
 }
 
-const ICONS: Record<string, () => ReactElement> = {
+function Laurel({ stem, small, fill }: { stem: Bezier; small: boolean; fill: string }) {
+  return (
+    <>
+      <LaurelBranch stem={stem} small={small} fill={fill} />
+      <g transform="matrix(-1 0 0 1 24 0)">
+        <LaurelBranch stem={stem} small={small} fill={fill} />
+      </g>
+    </>
+  );
+}
+
+// Cada ícono recibe `small` (tamaño ≤ 20 px) para elegir la versión simplificada.
+const ICONS: Record<string, (small: boolean) => ReactElement> = {
   // Estrella dorada, solo contorno.
   espectador: () => (
     <polygon
@@ -147,85 +189,90 @@ const ICONS: Record<string, () => ReactElement> = {
       <polygon points={sparklePoints(5.5, 5, 3.2)} fill={GOLD} />
     </>
   ),
-  // Estrella plateada dentro de un círculo plateado.
+  // Crítico: estrella dorada dentro de un aro doble (se distingue de Entusiasta, que no lleva círculo, y de Espectador).
   critico: () => (
     <>
-      <circle cx={12} cy={12} r={9.6} fill="none" stroke={SILVER} strokeWidth={2} />
-      <Star cx={12} cy={12.6} R={5.6} fill={SILVER} />
+      <circle cx={12} cy={12} r={10.5} fill="none" stroke={GOLD_DARK} strokeWidth={1.3} />
+      <circle cx={12} cy={12} r={7.9} fill="none" stroke={GOLD} strokeWidth={1.7} />
+      <Star cx={12} cy={12.5} R={4.6} fill={GOLD} />
     </>
   ),
-  // Medalla plateada: disco con estrella y dos cintas.
+  // Experto: el aro de Crítico, pero con el disco lleno y los listones abajo, más un destello arriba a la derecha.
   experto: () => (
     <>
-      <polygon points="7.2,13 4.8,22 9,20 10.6,14.6" fill={SILVER_DARK} />
-      <polygon points="16.8,13 19.2,22 15,20 13.4,14.6" fill={SILVER_DARK} />
-      <circle cx={12} cy={9.4} r={7.4} fill={SILVER} />
-      <Star cx={12} cy={9.8} R={4.4} fill={SILVER_INK} />
+      <polygon points="6.6,14.4 10.2,16.6 9.2,22.6 6.8,20.4 4.2,21.8" fill={GOLD_DARK} />
+      <polygon points="15.4,14.4 11.8,16.6 12.8,22.6 15.2,20.4 17.8,21.8" fill={GOLD_DARK} />
+      <circle cx={11} cy={10} r={8.6} fill="none" stroke={GOLD_DARK} strokeWidth={1.2} />
+      <circle cx={11} cy={10} r={6.6} fill={GOLD} />
+      <Star cx={11} cy={10.4} R={4} fill={GOLD_INK} />
+      <polygon points={sparklePoints(20.2, 3.8, 3.4)} fill={GOLD} />
     </>
   ),
-  // Estrella dorada con laureles abajo.
-  cinefilo: () => (
+  // Cinéfilo: estrella dorada con el laurel debajo.
+  cinefilo: (small) => (
     <>
-      <g stroke={GOLD_DARK} strokeWidth={1.5} strokeLinecap="round" fill="none">
-        <path d="M5 12.5c0 4.4 3.2 7.6 7 8.6" />
-        <path d="M19 12.5c0 4.4-3.2 7.6-7 8.6" />
-      </g>
       <Laurel
-        leaves={[
-          [3.4, 13.2, 0],
-          [4.4, 17.2, -25],
-          [7.4, 20.4, -60],
+        stem={[
+          [12, 22.2],
+          [5.4, 21.6],
+          [2.4, 16.6],
+          [3.4, 11.8],
         ]}
+        small={small}
         fill={GOLD_DARK}
       />
-      <Star cx={12} cy={9} R={7.4} fill={GOLD} />
+      <Star cx={12} cy={8.6} R={7.2} fill={GOLD} />
     </>
   ),
-  // Escudo dorado con estrella y laureles.
-  "cinefilo-experimentado": () => (
+  // Cinéfilo experimentado: escudo dorado con la estrella adentro y el laurel a los costados.
+  "cinefilo-experimentado": (small) => (
     <>
+      <Laurel
+        stem={[
+          [12, 22.4],
+          [3.8, 21.6],
+          [1.2, 14],
+          [3.6, 6.4],
+        ]}
+        small={small}
+        fill={GOLD_DARK}
+      />
       <path
-        d="M12 2.2 20 5.2v6.2c0 4.7-3.3 8.5-8 10.4-4.7-1.9-8-5.7-8-10.4V5.2z"
+        d="M12 2.4 17.6 4.4v6.4c0 4.1-2.4 6.8-5.6 8.4-3.2-1.6-5.6-4.3-5.6-8.4V4.4z"
         fill={GOLD}
         stroke={GOLD_DARK}
-        strokeWidth={1.4}
+        strokeWidth={1.2}
         strokeLinejoin="round"
       />
-      <Star cx={12} cy={10.2} R={4.6} fill={GOLD_INK} />
-      <Laurel
-        leaves={[
-          [6.6, 13.4, -5],
-          [7.4, 16.2, -35],
-          [9.4, 18.4, -62],
-        ]}
-        scale={0.7}
-        fill={GOLD_INK}
-      />
+      <Star cx={12} cy={10.4} R={3.9} fill={GOLD_INK} />
     </>
   ),
-  // Corona de laureles con estrella y coronita arriba.
-  "cinefilo-veterano": () => (
+  // Cinéfilo veterano: corona de 3 picos (el del medio más alto, bolita en cada punta, banda en la base) sobre una
+  // corona de laureles cerrada, con la estrella en el centro.
+  "cinefilo-veterano": (small) => (
     <>
-      <g stroke={GOLD_DARK} strokeWidth={1.5} strokeLinecap="round" fill="none">
-        <path d="M6 9c-1.4 5.4.8 10.6 6 12.4" />
-        <path d="M18 9c1.4 5.4-.8 10.6-6 12.4" />
-      </g>
       <Laurel
-        leaves={[
-          [3.6, 11.4, 0],
-          [3.6, 15.6, -20],
-          [5.8, 19.4, -50],
+        stem={[
+          [12, 22.4],
+          [3.4, 21.4],
+          [1.8, 12.4],
+          [6.4, 9.6],
         ]}
+        small={small}
         fill={GOLD_DARK}
       />
-      <Star cx={12} cy={14} R={5.2} fill={GOLD} />
+      <Star cx={12} cy={14.6} R={4.9} fill={GOLD} />
       <path
-        d="M8.6 6.6 9.4 2.6 12 4.6l2.6-2 .8 4z"
+        d="M8 4.6 8.4 2.9 10.4 4 12 1.9 13.6 4 15.6 2.9 16 4.6z"
         fill={GOLD}
         stroke={GOLD}
-        strokeWidth={0.8}
+        strokeWidth={0.6}
         strokeLinejoin="round"
       />
+      <rect x={7.8} y={4.4} width={8.4} height={1.7} rx={0.6} fill={GOLD_DARK} />
+      <circle cx={8.4} cy={2.7} r={1.05} fill={GOLD} />
+      <circle cx={12} cy={1.5} r={1.1} fill={GOLD} />
+      <circle cx={15.6} cy={2.7} r={1.05} fill={GOLD} />
     </>
   ),
   // Estrella azul brillante con destello.
@@ -263,7 +310,7 @@ function FacetedBlueStar() {
 interface LevelIconProps {
   // La `key` del nivel que devuelve la API (profile.level.key / community level.key).
   level: string;
-  // Lado en px. 14–18 en insignias y pastillas, 40–48 en el perfil propio.
+  // Lado en px. 14–18 en insignias y pastillas (versión simplificada, ≤ 20), 44 en el perfil propio.
   size?: number;
   className?: string;
 }
@@ -271,6 +318,7 @@ interface LevelIconProps {
 export function LevelIcon({ level, size = 16, className = "" }: LevelIconProps) {
   // Una clave desconocida (nivel nuevo que el front todavía no dibuja) cae en la estrella de Espectador.
   const draw = ICONS[level] ?? ICONS.espectador;
+  const small = size <= 20;
   return (
     <svg
       viewBox="0 0 24 24"
@@ -280,7 +328,7 @@ export function LevelIcon({ level, size = 16, className = "" }: LevelIconProps) 
       focusable="false"
       className={`shrink-0 ${className}`.trim()}
     >
-      {draw()}
+      {draw(small)}
     </svg>
   );
 }
