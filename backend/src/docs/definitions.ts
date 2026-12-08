@@ -461,8 +461,8 @@ export const definitions: Record<string, SwaggerSchema> = {
       ),
       level: object(
         {
-          key: str("espectador, aficionado, cinefilo, erudito o leyenda", {
-            enum: ["espectador", "aficionado", "cinefilo", "erudito", "leyenda"],
+          key: str("Clave del nivel (espectador, espectador-curioso, aficionado, entusiasta, critico, experto, cinefilo, cinefilo-experimentado, cinefilo-veterano o leyenda-del-cineclub)", {
+            enum: ["espectador", "espectador-curioso", "aficionado", "entusiasta", "critico", "experto", "cinefilo", "cinefilo-experimentado", "cinefilo-veterano", "leyenda-del-cineclub"],
           }),
           name: str("Nombre para mostrar", { example: "Aficionado" }),
           points: int("Títulos vistos (los puntos del nivel)"),
@@ -476,7 +476,7 @@ export const definitions: Record<string, SwaggerSchema> = {
             "0 a 100: avance dentro del nivel actual hacia el siguiente (100 en el último)",
           ),
         },
-        "Nivel por títulos vistos (DF41): espectador 0, aficionado 10, cinéfilo 30, erudito 100, leyenda 250",
+        "Nivel por títulos vistos (DF41, escala de DF77): Espectador 0, Espectador curioso 10, Aficionado 50, Entusiasta 100, Crítico 200, Experto 350, Cinéfilo 550, Cinéfilo experimentado 800, Cinéfilo veterano 1200, Leyenda del cineclub 1800",
       ),
     },
     "Encabezado del perfil: miembro desde, contadores y nivel (F7, DF41)",
@@ -635,9 +635,9 @@ export const definitions: Record<string, SwaggerSchema> = {
 
   CommunityLevel: object({
     key: str("Clave del nivel", {
-      enum: ["espectador", "aficionado", "cinefilo", "erudito", "leyenda"],
+      enum: ["espectador", "espectador-curioso", "aficionado", "entusiasta", "critico", "experto", "cinefilo", "cinefilo-experimentado", "cinefilo-veterano", "leyenda-del-cineclub"],
     }),
-    name: str("Nombre para mostrar (Espectador, Aficionado, Cinéfilo, Erudito o Leyenda)"),
+    name: str("Nombre para mostrar (por ejemplo Aficionado o Cinéfilo experimentado)"),
   }),
 
   CommunityTitle: object({

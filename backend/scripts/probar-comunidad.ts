@@ -15,7 +15,8 @@ import List from "../src/models/List.js";
 import Rating from "../src/models/Rating.js";
 import Title from "../src/models/Title.js";
 import apiRouter from "../src/routes/index.js";
-import { REVIEW_TEXT_MAX } from "../src/services/community.service.js";
+import { REVIEW_TEXT_MAX, listCritics } from "../src/services/community.service.js";
+import { LEVELS } from "../src/services/profile.service.js";
 
 const ok = (message: string) => console.log(`  ✔ ${message}`);
 const section = (name: string) => console.log(`\n${name}`);
@@ -24,7 +25,7 @@ const DAY = 24 * 60 * 60 * 1000;
 
 const oid = () => new Types.ObjectId();
 const users = {
-  active: oid(), // usuario común, con nivel Aficionado (10 títulos vistos)
+  active: oid(), // usuario común, con nivel Espectador curioso (10 títulos vistos)
   banned: oid(), // dado de baja (ban sin vencimiento)
   expired: oid(), // ban con fecha vencida: Better Auth ya no lo considera dado de baja
 };
@@ -175,7 +176,7 @@ async function run(): Promise<void> {
     });
     const longReview = `${"Una reseña muy larga. ".repeat(40)}FIN`; // ~880 caracteres
     const ratings = [
-      // active: 10 títulos vistos (nivel Aficionado), 2 reseñas visibles
+      // active: 10 títulos vistos (nivel Espectador curioso), 2 reseñas visibles
       ...catalog.slice(0, 10).map((title) => base(active, title._id, { watched: true })),
       base(active, catalog[0]._id, {
         season: 1,
@@ -297,8 +298,8 @@ async function run(): Promise<void> {
     ]);
     assert.deepEqual(Object.keys(first.author.level).sort(), ["key", "name"]);
     ok("la forma de cada reseña: id, puntaje, texto, fecha, título y autor público con nivel");
-    assert.equal(mine[0].author.level.key, "aficionado");
-    ok("el nivel del autor sale de los títulos vistos (10 → Aficionado)");
+    assert.equal(mine[0].author.level.key, "espectador-curioso");
+    ok("el nivel del autor sale de los títulos vistos (10 → Espectador curioso)");
     const dates = reviews.body.data.map((review: any) => Date.parse(review.createdAt));
     assert.deepEqual(
       dates,
@@ -381,14 +382,23 @@ async function run(): Promise<void> {
 
     // ---- Críticos ----
     section("GET /api/comunidad/criticos");
+    // El endpoint admite como mucho 20, y la base de dev puede tener más usuarios con reseñas (por ejemplo los demo de
+    // seed:comunidad) que dejen a los de prueba fuera del top. Por eso la presencia, el orden y los contadores se
+    // chequean contra el MISMO servicio que usa el controller, sin tope, y el endpoint solo contra ese resultado.
     const critics = await ask("/comunidad/criticos?limit=20");
     assert.equal(critics.status, 200);
-    const rows = critics.body.data;
+    const rows: any[] = JSON.parse(JSON.stringify(await listCritics(1000)));
     const ids: string[] = rows.map((row: any) => row.id);
+    assert.deepEqual(
+      critics.body.data.map((row: any) => row.id),
+      ids.slice(0, 20),
+    );
+    assert.deepEqual(critics.body.data, rows.slice(0, 20));
+    ok("el endpoint (limit=20) devuelve los primeros 20 del ranking completo, con la misma forma");
     assert.ok(ids.includes(active) && ids.includes(String(users.expired)));
     assert.ok(!ids.includes(String(users.banned)) && !ids.includes(deletedId));
     ok("incluye al activo (y al del ban vencido); no a los dados de baja ni a los eliminados");
-    const order = ["espectador", "aficionado", "cinefilo", "erudito", "leyenda"];
+    const order = LEVELS.map(({ key }) => key as string);
     for (let i = 1; i < rows.length; i++) {
       const [a, b] = [rows[i - 1], rows[i]];
       const [la, lb] = [order.indexOf(a.level.key), order.indexOf(b.level.key)];
@@ -397,7 +407,7 @@ async function run(): Promise<void> {
     ok("ordenados por nivel y, a igualdad, por cantidad de reseñas");
     const me = rows.find((row: any) => row.id === active);
     assert.deepEqual(me.counts, { watched: 10, reviews: 2, lists: 2 });
-    assert.equal(me.level.key, "aficionado");
+    assert.equal(me.level.key, "espectador-curioso");
     assert.deepEqual(Object.keys(me).sort(), [
       "counts",
       "id",
@@ -436,7 +446,7 @@ async function run(): Promise<void> {
     ]);
     assert.equal(data.name, "Test72 Activo");
     assert.equal(data.username, "test72activo");
-    assert.equal(data.level.key, "aficionado");
+    assert.equal(data.level.key, "espectador-curioso");
     assert.equal(
       new Date(data.memberSince).toISOString().slice(0, 10),
       new Date(now - 30 * DAY).toISOString().slice(0, 10),
