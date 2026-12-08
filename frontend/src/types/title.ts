@@ -24,7 +24,12 @@ export interface Season {
 export interface Provider {
   name: string;
   logoUrl?: string;
+  providerId?: number; // id de la plataforma (DF74); los títulos sin resincronizar y los manuales pueden no traerlo
+  homepage?: string | null; // home de la plataforma en Argentina (DF74, solo lectura): respaldo cuando no hay watchLink
 }
+
+// Lo que se manda de una plataforma en POST y PUT: sin `homepage` (el servidor la calcula y no la acepta).
+export type ProviderInput = Pick<Provider, "name" | "logoUrl" | "providerId">;
 
 export interface Title {
   _id: string;
@@ -43,6 +48,9 @@ export interface Title {
   tmdbRating?: number; // 0–10
   seasons: Season[];
   providersAR: Provider[];
+  // Página "dónde ver" para Argentina (DF74): un https con locale=AR, o null si no hay datos. Opcional: los títulos
+  // anteriores a DF74 y los manuales no lo traen.
+  watchLink?: string | null;
   // Opcionales: los títulos guardados antes de estos campos (o los manuales) pueden no traerlos.
   originalLanguage?: string; // ISO 639-1, ej.: "en"
   originCountries?: string[]; // en español, ej.: ["Estados Unidos"]
@@ -76,7 +84,7 @@ export interface TitlePayload {
   tmdbId?: number | null;
   tmdbRating?: number;
   seasons: { number: number; name?: string; episodeCount?: number; airDate?: string }[];
-  providersAR: Provider[];
+  providersAR: ProviderInput[];
   originalLanguage?: string;
   originCountries?: string[];
   networks?: string[];
