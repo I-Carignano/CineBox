@@ -10,7 +10,7 @@ _Actualizado: 07/12/2026 (estado de entrega)_
 |---|---|
 | Obligatorios de la consigna (§4.1 a §4.5) | ✅ Cumplidos en código, uno por uno en [`CHECKLIST_FINAL.md`](CHECKLIST_FINAL.md) |
 | Opcionales | ✅ Los 6: Google, paginación, panel de sesiones y permisos, agente LLM, Swagger 2.0 e imágenes en R2 |
-| PRs | ✅ 65 mergeados (#1 a #65), todos con descripción y verificación; `main` protegida |
+| PRs | ✅ 66 mergeados (#1 a #66), todos con descripción y verificación; `main` protegida |
 | README | ✅ Rehecho para la entrega (#58): recorrido con capturas, modelos, ejecución local, usuarios de prueba, endpoints, opcionales y decisiones |
 | Producción | ✅ Frontend y API arriba; 2.540 títulos, 7 listas públicas y 13 reseñas (datos de demostración con `seed:demo`) |
 | Secretos | ✅ Historial sin secretos (`git log --all -- "*.env"` vacío) |
@@ -55,7 +55,8 @@ _Actualizado: 07/12/2026 (estado de entrega)_
 | Comunidad, backend (DF72) | ✅ PR #63 mergeado (solo backend): `GET /api/comunidad/resenas`, `/listas`, `/criticos`, `/usuarios/:id` y `GET /api/inicio/comunidad`, públicos y de solo lectura, sin modelos nuevos; nunca devuelven email ni rol y excluyen usuarios eliminados o dados de baja. `npm run probar:comunidad` |
 | Comunidad, frontend (DF73) | ✅ PR #64 mergeado (solo front): `/comunidad` con pestañas Ranking de críticos (por defecto), Listas destacadas y Reseñas recientes (URL con `?tab=&page=&type=`), `/comunidad/usuarios/:id` (perfil público) y la sección "De la comunidad" al final del inicio |
 | Dónde ver, backend (DF74) | ✅ PR #65 mergeado (solo back): `Title.watchLink` (página de TMDB para Argentina, de `results.AR.link`, sin pedidos extra), `providersAR[].providerId` y `homepage` (home por plataforma, tabla `lib/streaming-platforms.ts`). En producción hace falta `npm run resync:tmdb` para completar los títulos existentes |
-| Dónde ver, frontend (DF75) | ⏳ Rama `feat/plataformas-link-frontend` (solo front) a la espera de commit y merge: cada logo de "Dónde verla en Argentina" es un link a `watchLink` (o a `homepage` si no hay; sin ninguno, sin link), con la línea "Tocá una plataforma para ver dónde está disponible" y sin nombrar a TMDB |
+| Dónde ver, frontend (DF75) | ✅ PR #66 mergeado (solo front): cada logo de "Dónde verla en Argentina" es un link a `watchLink` (o a `homepage` si no hay; sin ninguno, sin link), con la línea "Tocá una plataforma para ver dónde está disponible" y sin nombrar a TMDB |
+| Barra de escritorio (DF76) | ⏳ Rama `fix/barra-escritorio` (solo front) a la espera de commit y merge: una fila con marca · bloque central (6 links, buscador siempre como campo, Asistente) · cuenta, en tres variantes (compacta 1024–1359, intermedia 1360–1639, amplia ≥ 1640 px), texto de 15 px; sin desborde de 1024 a 1920 px; el celular no cambia; capturas de escritorio rehechas |
 | F11–F12 | ⏳ Opcionales sin hacer (perfil social y comunidad) |
 | F13 · Cierre y defensa | ⏳ Entrega 08/12; defensa (mesa) 15/12 |
 
@@ -131,7 +132,7 @@ Agente de la clase (clase 14, la 15 todavía no salió): `langchain ^1.6.3`, `@l
 
 ## Próximo paso
 
-1. **08/12 · entrega:** mergear el PR de `feat/plataformas-link-frontend` (DF75); correr `resync:tmdb` en producción (trae los links de plataformas, ~4 min; sin eso los íconos quedan sin link), probar el asistente con 2 mensajes, repasar los pendientes de "Estado de entrega" (arriba) y enviar el correo con el link al repo, la URL del frontend, los usuarios de prueba y los opcionales.
+1. **08/12 · entrega:** mergear el PR de `fix/barra-escritorio` (DF76); correr `resync:tmdb` en producción (trae los links de plataformas, ~4 min; sin eso los íconos quedan sin link), probar el asistente con 2 mensajes, repasar los pendientes de "Estado de entrega" (arriba) y enviar el correo con el link al repo, la URL del frontend, los usuarios de prueba y los opcionales.
 2. **Antes de la defensa (15/12):** preparar el recorrido del flujo de datos de cada modelo (formulario → estado → ruta → middleware → controlador → base) con el apoyo del README (sección 4), `SPEC.md` y `DECISIONES.md`.
 3. **Después de la corrección:** cambiar las contraseñas de los usuarios de prueba en producción.
 4. **Si hay tiempo (opcional):** F11 y F12, y revisar si `ipAddress` de las sesiones llega o queda vacía detrás de Render.
