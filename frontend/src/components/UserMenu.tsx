@@ -29,7 +29,7 @@ interface UserMenuProps {
 }
 
 const itemClass =
-  "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm transition hover:bg-surface-2";
+  "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[15px] transition hover:bg-surface-2";
 
 export const UserMenu = ({ user, onLogout, onSwitchAccount }: UserMenuProps) => {
   const [open, setOpen] = useState(false);
@@ -67,7 +67,7 @@ export const UserMenu = ({ user, onLogout, onSwitchAccount }: UserMenuProps) => 
         aria-expanded={open}
         aria-controls={menuId}
         onClick={() => setOpen((value) => !value)}
-        className="flex items-center gap-1 rounded-full p-0.5 transition hover:bg-surface-2"
+        className="flex items-center gap-0.5 rounded-full p-0.5 transition hover:bg-surface-2"
       >
         <Avatar name={user.name} email={user.email} image={user.image} />
         <span className="sr-only">Menú de {user.name}</span>

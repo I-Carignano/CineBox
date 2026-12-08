@@ -1,9 +1,13 @@
 // Layout general (DISENO §4, DF34, DF69). Se monta una sola vez; al navegar solo cambia lo que renderiza <Outlet />.
-// - Escritorio (>= 1024 px): barra superior fija, ancha y con aire: la marca grande pegada a la izquierda; Inicio ·
-//   Catálogo · Qué veo hoy · Listas · Descubrir · Comunidad (cada uno con ícono; el texto, desde 1280 px, y en 1024
-//   solo el ícono con aria-label); a la derecha, buscador (input desde 1536 px; antes, la lupa: a 1280 px el texto de
-//   los links ocupa el lugar), ícono del Asistente y, con sesión, la insignia de nivel, el avatar con su menú y
-//   "Salir"; sin sesión, "Ingresar".
+// - Escritorio (>= 1024 px, DF76): una sola fila centrada en vertical con la marca, un bloque central (los 6 links +
+//   buscador + Asistente) y la cuenta (separador, nivel, avatar con flecha y Salir). Tres variantes según el ancho:
+//   COMPACTA (1024 a 1359 px): grilla de 3 columnas (marca al inicio, cuenta al final, bloque centrado); todo en solo
+//   ícono de 40 px con aria-label y tooltip, y el buscador como campo corto. INTERMEDIA (1360 a 1639 px): casi todo el
+//   ancho (24 px de margen; pasando 1480 px el conjunto se centra); links con ícono y texto, buscador de 140 a 180 px y
+//   Salir en solo ícono. AMPLIA (1640 px o más): el conjunto completo, centrado y con márgenes iguales (no a todo el
+//   ancho); logo a 72 px de Inicio, buscador de 300 a 360 px y Asistente y Salir con texto.
+//   Los 6 links y Asistente comparten la misma clase (barItemClass). El buscador es SIEMPRE un campo con lupa y
+//   "Buscar...", y queda a la misma distancia visible de Comunidad y de Asistente.
 // - Celular y tablet (< 1024 px): barra de arriba con la marca (más chica, para que entren los íconos) y, a la
 //   derecha, Buscar, Asistente, Comunidad, Administración (solo admin y superadmin) y Mis listas (sin sesión, Asistente
 //   y Mis listas llevan a /login) y barra de abajo fija con 6 ítems: Inicio · Catálogo · Qué veo · Listas · Descubrir ·
@@ -30,8 +34,13 @@ import { useSession } from "../lib/auth-client";
 import { isAdminRole } from "../lib/roles";
 import { BOTTOM_NAV, DESKTOP_NAV } from "../lib/nav";
 
-const topLinkClass = ({ isActive }: { isActive: boolean }) =>
-  `flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-medium whitespace-nowrap transition ${
+// Los 7 ítems del bloque central (los 6 links y "Asistente") comparten EXACTAMENTE la misma clase, el mismo ícono
+// (size-5) y el mismo texto (15 px, font-medium): nunca un tamaño distinto entre unos y otros. Compacta: solo ícono en
+// un botón de 40 px (el nombre va en aria-label y tooltip); desde 1360 px, ícono + texto; desde 1640 px, un poco más de aire.
+const BAR_ICON = "size-5";
+const BAR_LABEL = "hidden min-[1360px]:inline";
+const barItemClass = ({ isActive }: { isActive: boolean }) =>
+  `flex size-10 items-center justify-center rounded-lg text-[15px] font-medium whitespace-nowrap transition min-[1360px]:w-auto min-[1360px]:gap-1.5 min-[1360px]:px-2 min-[1640px]:gap-2 min-[1640px]:px-2.5 ${
     isActive ? "bg-gold-soft text-gold" : "text-muted hover:bg-surface-2 hover:text-text"
   }`;
 
@@ -68,49 +77,53 @@ export const Layout = () => {
     // Padding inferior en celular: ni el contenido ni el footer quedan tapados por la barra inferior.
     <div className="flex min-h-screen flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
       <header className="sticky top-0 z-30 border-b border-border bg-surface/95 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-[1600px] items-center px-3 sm:px-4">
+        <div className="mx-auto flex h-16 items-center px-3 min-[1360px]:w-full min-[1360px]:max-w-[1480px] min-[1640px]:w-max min-[1640px]:max-w-none sm:px-4 lg:px-6 lg:max-[1360px]:grid lg:max-[1360px]:w-full lg:max-[1360px]:grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)]">
           {/* Marca: claqueta (decorativa, alt vacío) + wordmark en texto HTML, nítido a cualquier tamaño.
               El nombre accesible del link lo da aria-label. */}
           <Link
             to="/"
             aria-label="CineBox, ir al inicio"
-            className="flex shrink-0 items-center gap-1.5 rounded lg:gap-2.5"
+            className="flex shrink-0 items-center gap-1.5 rounded lg:gap-2 lg:max-[1360px]:justify-self-start"
           >
             <img
               src="/brand/icon-clapper.png"
               alt=""
               width={34}
               height={32}
-              className="h-7 w-auto max-[359px]:h-6 lg:h-9"
+              className="h-7 w-auto max-[359px]:h-6"
             />
-            <span className="font-display text-lg font-bold max-[359px]:text-base lg:text-2xl">
+            <span className="font-display text-lg font-bold max-[359px]:text-base">
               Cine<span className="text-gold">Box</span>
             </span>
           </Link>
 
-          {/* Escritorio: links con ícono. En 1024 px solo el ícono (el nombre sigue en aria-label y tooltip). */}
-          <nav aria-label="Principal" className="ml-6 hidden lg:block">
-            <ul className="flex items-center gap-1 xl:gap-1.5 2xl:gap-3">
-              {DESKTOP_NAV.map(({ to, label, name, icon: Icon }) => (
-                <li key={to}>
-                  <NavLink
-                    to={to}
-                    end={to === "/"}
-                    aria-label={name ?? label}
-                    title={name ?? label}
-                    className={topLinkClass}
-                  >
-                    <Icon className="size-5" />
-                    <span className="hidden xl:inline">{label}</span>
-                  </NavLink>
-                </li>
-              ))}
-            </ul>
-          </nav>
+          {/* ESCRITORIO, bloque central: los 6 links, el buscador y Asistente en una fila. El buscador queda a la misma
+              distancia visible de Comunidad y de Asistente: el margen compensa el padding de cada botón. */}
+          <div className="hidden min-w-0 items-center min-[1360px]:ml-3.5 min-[1360px]:flex-1 min-[1640px]:ml-[60px] min-[1640px]:flex-none lg:flex lg:max-[1360px]:justify-self-center">
+            <nav aria-label="Principal" className="min-[1360px]:flex-[1_0_auto]">
+              <ul className="flex items-center gap-3 min-[1360px]:justify-between min-[1360px]:gap-0 min-[1640px]:justify-start min-[1640px]:gap-1">
+                {DESKTOP_NAV.map(({ to, label, name, icon: Icon }) => (
+                  <li key={to}>
+                    <NavLink
+                      to={to}
+                      end={to === "/"}
+                      aria-label={name ?? label}
+                      title={name ?? label}
+                      className={barItemClass}
+                    >
+                      <Icon className={BAR_ICON} />
+                      <span className={BAR_LABEL}>{label}</span>
+                    </NavLink>
+                  </li>
+                ))}
+              </ul>
+            </nav>
 
-          <div className="ml-auto flex items-center gap-0.5 lg:gap-3 xl:gap-4">
-            {/* Escritorio ancho (1536 px o más): el buscador completo. */}
-            <form role="search" onSubmit={handleSearch} className="relative hidden 2xl:block">
+            <form
+              role="search"
+              onSubmit={handleSearch}
+              className="relative mx-5 w-[170px] shrink-0 min-[1360px]:mr-2 min-[1360px]:ml-2.5 min-[1360px]:w-auto min-[1360px]:max-w-[180px] min-[1360px]:min-w-[140px] min-[1360px]:flex-[1_1_140px] min-[1640px]:mr-3 min-[1640px]:ml-3.5 min-[1640px]:w-[clamp(300px,calc(300px+(100vw-1640px)*0.5),360px)] min-[1640px]:max-w-none min-[1640px]:flex-none"
+            >
               <label htmlFor="header-search" className="sr-only">
                 Buscar películas y series
               </label>
@@ -121,21 +134,28 @@ export const Layout = () => {
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Buscar..."
-                className="w-64 rounded-lg border border-border bg-surface-2 py-2 pr-3 pl-9 text-sm"
+                className="h-10 w-full rounded-lg border border-border bg-surface-2 pr-3 pl-9 text-sm"
               />
             </form>
 
-            {/* Celular, tablet y escritorio de menos de 1536 px: la lupa. */}
+            {/* Asistente: sin sesión, la ruta manda a /login y después vuelve. */}
             <NavLink
-              to="/buscar"
-              aria-label="Buscar"
-              title="Buscar"
-              className={(state) => `${iconLinkClass(state)} 2xl:hidden`}
+              to="/asistente"
+              aria-label="Asistente"
+              title="Asistente"
+              className={barItemClass}
             >
+              <ChatIcon className={BAR_ICON} />
+              <span className={BAR_LABEL}>Asistente</span>
+            </NavLink>
+          </div>
+
+          {/* CELULAR Y TABLET (< 1024 px): igual que siempre. Buscar, Asistente, Comunidad, Administración (solo admin
+              y superadmin) y Mis listas (el panel con las listas propias; sin sesión lleva a /login). */}
+          <div className="ml-auto flex items-center gap-0.5 lg:hidden">
+            <NavLink to="/buscar" aria-label="Buscar" title="Buscar" className={iconLinkClass}>
               <SearchIcon />
             </NavLink>
-
-            {/* Asistente: sin sesión, la ruta manda a /login y después vuelve. */}
             <NavLink
               to="/asistente"
               aria-label="Asistente"
@@ -144,15 +164,11 @@ export const Layout = () => {
             >
               <ChatIcon />
             </NavLink>
-
-            {/* Celular y tablet: Comunidad (con o sin sesión), Administración (solo admin y superadmin) y Mis listas
-                (el panel con las listas propias; sin sesión lleva a /login). En escritorio estos tres están en la
-                barra o en el menú del avatar. */}
             <NavLink
               to="/comunidad"
               aria-label="Comunidad"
               title="Comunidad"
-              className={(state) => `${iconLinkClass(state)} lg:hidden`}
+              className={iconLinkClass}
             >
               <UsersIcon />
             </NavLink>
@@ -161,51 +177,56 @@ export const Layout = () => {
                 to="/admin"
                 aria-label="Administración"
                 title="Administración"
-                className={(state) => `${iconLinkClass(state)} lg:hidden`}
+                className={iconLinkClass}
               >
                 <ShieldIcon />
               </NavLink>
             )}
-            <span className="lg:hidden">
-              {user ? (
-                <MyListsButton />
-              ) : (
-                <Link
-                  to="/perfil?actividad=listas"
-                  aria-label="Mis listas"
-                  title="Mis listas"
-                  className="block rounded-lg p-2 text-muted transition hover:bg-surface-2 hover:text-text"
-                >
-                  <ListIcon />
-                </Link>
-              )}
-            </span>
-
-            {/* Escritorio con sesión: nivel, menú del perfil y Salir. Mientras isPending no se muestra nada de esto
-                ni "Ingresar": evita el parpadeo al recargar. */}
-            {user && (
-              <div className="hidden items-center gap-2 lg:flex">
-                <LevelBadge asLink />
-                <UserMenu user={user} onLogout={logout} onSwitchAccount={switchAccount} />
-                <button
-                  type="button"
-                  onClick={logout}
-                  title="Salir"
-                  className="flex items-center gap-1.5 rounded-lg p-2 text-sm font-medium text-muted transition hover:bg-surface-2 hover:text-text xl:px-2.5"
-                >
-                  <LogoutIcon className="size-5" />
-                  <span className="sr-only xl:not-sr-only">Salir</span>
-                </button>
-              </div>
-            )}
-            {!isPending && !user && (
-              <span className="hidden lg:block">
-                <Link to="/login" className={buttonClasses("primary", "sm")}>
-                  Ingresar
-                </Link>
-              </span>
+            {user ? (
+              <MyListsButton />
+            ) : (
+              <Link
+                to="/perfil?actividad=listas"
+                aria-label="Mis listas"
+                title="Mis listas"
+                className="block rounded-lg p-2 text-muted transition hover:bg-surface-2 hover:text-text"
+              >
+                <ListIcon />
+              </Link>
             )}
           </div>
+
+          {/* ESCRITORIO, cuenta: separador fino, nivel, avatar con su flecha (un solo control) y Salir. Mientras
+              isPending no se muestra nada de esto ni "Ingresar": evita el parpadeo al recargar. */}
+          {user && (
+            <div className="hidden shrink-0 items-center min-[1360px]:ml-2.5 min-[1640px]:ml-2 lg:flex lg:max-[1360px]:justify-self-end">
+              <span
+                aria-hidden="true"
+                className="mr-[18px] ml-1.5 h-6 w-px bg-border min-[1360px]:ml-0"
+              />
+              <LevelBadge asLink />
+              <div className="ml-3">
+                <UserMenu user={user} onLogout={logout} onSwitchAccount={switchAccount} />
+              </div>
+              <button
+                type="button"
+                onClick={logout}
+                aria-label="Salir"
+                title="Salir"
+                className="-mr-2.5 ml-2 flex size-10 items-center justify-center rounded-lg text-[15px] font-medium text-muted transition hover:bg-surface-2 hover:text-text min-[1640px]:w-auto min-[1640px]:gap-2 min-[1640px]:px-2.5"
+              >
+                <LogoutIcon className="size-5" />
+                <span className="sr-only min-[1640px]:not-sr-only">Salir</span>
+              </button>
+            </div>
+          )}
+          {!isPending && !user && (
+            <span className="hidden shrink-0 min-[1360px]:ml-4 lg:block lg:max-[1360px]:justify-self-end">
+              <Link to="/login" className={buttonClasses("primary", "sm")}>
+                Ingresar
+              </Link>
+            </span>
+          )}
         </div>
       </header>
 
