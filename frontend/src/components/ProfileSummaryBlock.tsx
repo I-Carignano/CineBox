@@ -9,7 +9,7 @@ import { getErrorMessage } from "../lib/api";
 import { plural } from "../lib/ratings";
 import type { ProfileCounts, ProfileLevel, ProfileSummary } from "../types/profile";
 import { ErrorState } from "./ui/ErrorState";
-import { StarIcon } from "./ui/icons";
+import { LevelIcon } from "./LevelIcon";
 import { Skeleton } from "./ui/Skeleton";
 
 const STATS: { key: keyof ProfileCounts; label: string }[] = [
@@ -23,21 +23,23 @@ const STATS: { key: keyof ProfileCounts; label: string }[] = [
 const LevelProgress = ({ level }: { level: ProfileLevel }) => {
   const missing = level.next ? level.next.at - level.points : 0;
   return (
-    <div className="flex w-full max-w-xs flex-col items-center gap-2">
-      {/* Con nombres largos (DF77: "Cinéfilo experimentado → Cinéfilo veterano") el próximo nivel baja a la línea de abajo. */}
-      <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-center font-display font-semibold text-gold">
-        <span className="flex items-center gap-2">
-          <StarIcon className="size-5 shrink-0" />
-          <span>{level.name}</span>
-        </span>
-        {level.next && (
-          <span className="text-sm font-normal text-muted">
-            <span aria-hidden="true">→ </span>
-            <span className="sr-only">, próximo nivel: </span>
-            {level.next.name}
-          </span>
-        )}
-      </p>
+    <div className="flex w-full max-w-sm flex-col items-center gap-2">
+      {/* DF79: ícono grande del nivel (44 px) a la izquierda; el nombre y, abajo, el próximo nivel con su ícono chico.
+          Con nombres largos (DF77) el texto pasa a dos líneas dentro de su columna sin romper el layout. */}
+      <div className="flex max-w-full items-center justify-center gap-3">
+        <LevelIcon level={level.key} size={44} />
+        <div className="min-w-0 text-left">
+          <p className="font-display font-semibold text-gold">{level.name}</p>
+          {level.next && (
+            <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-muted">
+              <span aria-hidden="true">→</span>
+              <span className="sr-only">Próximo nivel: </span>
+              <LevelIcon level={level.next.key} size={18} />
+              <span>{level.next.name}</span>
+            </p>
+          )}
+        </div>
+      </div>
       <div
         role="progressbar"
         aria-label={level.next ? `Progreso hacia ${level.next.name}` : "Nivel máximo alcanzado"}
