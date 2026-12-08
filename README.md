@@ -199,7 +199,8 @@ Modelo **`Title`**: películas y series del catálogo, cargadas a mano por el ad
 | `tmdbRating` | número | opcional, de 0 a 10 (informativo) |
 | `popularity` | número | popularidad de TMDB, para "Populares"; la pone el import y no se edita |
 | `seasons` | lista de `{ number, name, episodeCount, airDate }` | solo para series |
-| `providersAR` | lista de `{ name, logoUrl }` | dónde verlo en Argentina |
+| `providersAR` | lista de `{ name, logoUrl, providerId }` | dónde verlo en Argentina; `providerId` es el id de la plataforma en TMDB y la respuesta suma `homepage` (la home de la plataforma, solo lectura) |
+| `watchLink` | texto (URL) o vacío | página "dónde ver" de TMDB para Argentina; la pone el import (vacía en las altas manuales) |
 | `originalLanguage` | texto | opcional, código ISO del idioma original (ej.: `en`) |
 | `originCountries` | lista de texto | países de origen en español (ej.: `Estados Unidos`), hasta 20 |
 | `networks` | lista de texto | series: cadenas o plataformas que la emiten (ej.: `HBO`); películas: vacía |
