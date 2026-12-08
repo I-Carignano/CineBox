@@ -336,11 +336,12 @@ Todos se ejecutan en `backend/` y usan la base de `MONGODB_URI`. Para correrlos 
 |---|---|
 | `npm run seed` | Crea los usuarios de prueba (superadmin, admin y user) y datos de ejemplo. Se puede repetir sin duplicar. |
 | `npm run seed:demo` | Suma 6 listas públicas temáticas y 15 reseñas a nombre de los usuarios de prueba que ya existen (no crea usuarios ni cambia contraseñas). Idempotente. Imprime el nombre de la base y espera 5 segundos antes de escribir. `-- --dry-run` solo muestra qué haría. |
-| `npm run seed:comunidad` | Suma 18 usuarios demo (rol `user`, email `@demo.cinebox.local`) con calificaciones, reseñas y listas públicas hasta completar 10 en total, para que la comunidad no se vea vacía. Requiere `SEED_DEMO_PASSWORD`. Idempotente; `-- --dry-run` muestra qué haría y `-- --reset` borra solo los datos de esos usuarios y los recrea. |
+| `npm run seed:comunidad` | Suma 21 usuarios demo (rol `user`, email `@demo.cinebox.local`, uno o más en cada uno de los 10 niveles si hay títulos suficientes) con calificaciones, reseñas y listas públicas hasta completar 10 en total, para que la comunidad no se vea vacía. Requiere `SEED_DEMO_PASSWORD`. Idempotente; `-- --dry-run` muestra qué haría y `-- --reset` borra solo los datos de esos usuarios y los recrea. |
 | `npm run import:tmdb` | Trae las películas y series más populares de TMDB (`-- --movies=40 --series=20` para una prueba chica). Actualiza sin tocar destacado, baja ni autor. |
 | `npm run resync:tmdb` | Vuelve a traer de TMDB los títulos importados para completar campos nuevos (ej.: los títulos alternativos con los que se los busca por nombre) y refrescar puntajes y plataformas (`-- --limit=N`, `-- --type=movie\|series`). |
 | `npm run migrate:titulos` | Migración única del TP2: copia las películas de la colección anterior a la de títulos. Se puede repetir. |
 | `npm run link:tmdb` | Vincula con TMDB los títulos cargados a mano (`-- --dry-run` para ver antes). |
+| `npm run listar:demo` | Solo lectura (DF80): tabla con nivel, @usuario, email y títulos vistos de los usuarios demo, un usuario por nivel primero; sirve para elegir con cuál entrar a ver cada ícono. No imprime contraseñas. |
 | `npm run limpiar:dismissed` | Limpieza única (DF53) del campo `dismissed` de las calificaciones. |
 
 ### Variables de entorno
@@ -389,7 +390,7 @@ Cuentas de prueba creadas con el seed, para evaluar la aplicación en <https://t
 
 También se puede ingresar con **GitHub** o **Google**: quien lo hace queda como `user` y la primera vez elige su nombre de usuario.
 
-La comunidad también tiene 18 usuarios de demostración (con email `@demo.cinebox.local`, creados con `npm run seed:comunidad`) para que el ranking, las reseñas y las listas se vean con vida. Todos usan una misma contraseña que no se publica; se pueden borrar con `-- --reset`.
+La comunidad también tiene 21 usuarios de demostración (con email `@demo.cinebox.local`, creados con `npm run seed:comunidad`) para que el ranking, las reseñas y las listas se vean con vida. Todos usan una misma contraseña que no se publica; se pueden borrar con `-- --reset`.
 Todo usuario nuevo recibe el rol `user`. Los roles `admin` y `superadmin` los asigna el seed o un superadmin; un admin puede ascender un `user` a `admin`.
 
 | | `user` | `admin` | `superadmin` |

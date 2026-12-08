@@ -1,4 +1,4 @@
-// Usuarios demo para la comunidad (npm run seed:comunidad, DF77): suma 18 usuarios de rol "user" con calificaciones,
+// Usuarios demo para la comunidad (npm run seed:comunidad, DF77 y DF80): suma 21 usuarios de rol "user" con calificaciones,
 // "Me gusta", "Para ver", reseñas y listas públicas, para que la comunidad, el ranking de críticos y las
 // recomendaciones no se vean vacíos. No crea modelos ni colecciones nuevas: usa Rating, List y la colección "user" de
 // Better Auth (el alta se hace con signUpEmail, que hashea la contraseña, igual que seed.ts).
@@ -9,7 +9,10 @@
 // - Gustos: cada usuario tiene 1 o 2 perfiles (thriller/crimen, ciencia ficción, animación/familia, superhéroes,
 //   clásicos, cine argentino y latino, terror, comedia, drama de autor, series). Califica más alto lo que cae en sus
 //   perfiles y más bajo lo demás, así las recomendaciones se mezclan. La cantidad de títulos vistos de cada uno
-//   (de 5 a ~600) cubre los niveles 1 a 7 de DF77; si la base tiene pocos títulos activos, el tope baja y el script avisa.
+//   (de 5 a ~600) cubre los niveles 1 a 7 de DF77, y tres usuarios más (DF80, ~900, ~1.300 y ~1.900 vistos) completan
+//   los niveles 8 a 10 (Cinéfilo experimentado, Cinéfilo veterano y Leyenda del cineclub), para poder entrar con un
+//   usuario de cada nivel y ver su ícono. Si la base tiene pocos títulos activos (dev tiene ~186) el tope baja: esos tres
+//   se crean con el máximo posible (92 % de los activos) y el script avisa qué nivel no se alcanza, sin fallar.
 // - Reseñas: de 15 a 20 por usuario (todas las que pueda si calificó menos), sobre títulos que calificó, con texto
 //   armado según puntaje, género y gusto (seed-comunidad-resenas.ts) y cerca del 10 % con spoilers marcados.
 // - Todo es determinístico (mismo usuario, mismas elecciones) y las fechas se reparten en los últimos 6 meses.
@@ -36,6 +39,7 @@ const RESET = process.argv.includes("--reset");
 const WAIT_SECONDS = 5;
 const DEMO_DOMAIN = "demo.cinebox.local";
 const PUBLIC_LISTS_TOTAL = 10;
+const INSERT_BATCH = 500; // calificaciones por insertMany (Atlas: lotes en vez de un solo insert enorme)
 const REVIEWS_MIN = 15; // reseñas por usuario: de 15 a 20
 const REVIEWS_MAX = 20;
 const SPOILER_SHARE = 0.1; // cerca del 10 % de las reseñas con spoilers marcados
@@ -178,7 +182,7 @@ interface DemoUser {
 
 // Los vistos cubren los niveles de DF77: 1 (0–9): 5, 8 · 2 (10–49): 14, 27, 44 · 3 (50–99): 58, 85 · 4 (100–199): 120,
 // 140, 165 · 5 (200–349): 210, 290, 330 · 6 (350–549): 380, 480 · 7 (550+): 560, 600, 620.
-const USERS: DemoUser[] = [
+const BASE_USERS: DemoUser[] = [
   {
     username: "martinagomez",
     firstName: "Martina",
@@ -306,6 +310,35 @@ const USERS: DemoUser[] = [
     watched: 620,
   },
 ];
+
+// DF80: los tres niveles que la base de producción (2.540 títulos) sí alcanza y la de dev (186) no. Con pocos títulos
+// se crean con el máximo posible en vez de repartirse (ver planUser).
+// 8 (800–1.199): 920 · 9 (1.200–1.799): 1.300 · 10 (1.800+): 1.900.
+const HIGH_USERS: DemoUser[] = [
+  {
+    username: "lautarocastro",
+    firstName: "Lautaro",
+    lastName: "Castro",
+    profiles: ["autor", "thriller"],
+    watched: 920,
+  },
+  {
+    username: "valen_rios",
+    firstName: "Valentina",
+    lastName: "Ríos",
+    profiles: ["scifi", "series"],
+    watched: 1300,
+  },
+  {
+    username: "ramirosalinas",
+    firstName: "Ramiro",
+    lastName: "Salinas",
+    profiles: ["clasicos", "latino"],
+    watched: 1900,
+  },
+];
+
+const USERS: DemoUser[] = [...BASE_USERS, ...HIGH_USERS];
 
 const emailOf = (username: string) => `${username}@${DEMO_DOMAIN}`;
 
@@ -593,9 +626,11 @@ function planUser(user: DemoUser, titles: TitleRow[], pools: Pools): UserPlan {
   const cap = Math.floor(titles.length * MAX_WATCHED_SHARE);
   // Si la base tiene pocos títulos, los que pedían más que el tope se reparten entre el 75 % y el 100 % del tope
   // (así no quedan todos iguales y se mantiene el orden entre ellos).
-  const maxWanted = Math.max(...USERS.map((u) => u.watched));
+  // El reparto es solo entre los usuarios base; los de DF80 piden más de lo que dev puede dar y toman el tope.
+  const maxWanted = Math.max(...BASE_USERS.map((u) => u.watched));
+  const isHigh = HIGH_USERS.includes(user);
   const target =
-    user.watched <= cap || maxWanted <= cap
+    user.watched <= cap || isHigh || maxWanted <= cap
       ? Math.min(user.watched, cap)
       : Math.round(cap * 0.75 + (cap * 0.25 * (user.watched - cap)) / (maxWanted - cap));
 
@@ -743,10 +778,11 @@ function planLists(pools: Pools, existingPublic: number, existingKeys: Set<strin
   for (const def of LISTS) {
     if (planned.length >= need) break;
     // Dueño: un usuario demo con ese gusto y con experiencia (50 vistos o más), el que menos listas lleve hasta ahora.
-    const candidates = USERS.filter((u) => u.profiles.includes(def.profile));
+    // Solo los usuarios base: así los dueños de las listas no cambian con DF80 y no se duplican listas ya creadas.
+    const candidates = BASE_USERS.filter((u) => u.profiles.includes(def.profile));
     const experienced = candidates.filter((u) => u.watched >= 50);
     const owner = [
-      ...(experienced.length ? experienced : candidates.length ? candidates : USERS),
+      ...(experienced.length ? experienced : candidates.length ? candidates : BASE_USERS),
     ].sort(
       (a, b) =>
         (owned.get(a.username) ?? 0) - (owned.get(b.username) ?? 0) || b.watched - a.watched,
@@ -847,25 +883,26 @@ async function ensureUser(
 }
 
 async function writeRatings(userId: string, plan: UserPlan): Promise<void> {
-  await Rating.collection.insertMany(
-    plan.ratings.map((r) => ({
-      userId,
-      titleId: r.title._id,
-      season: null,
-      ...(r.score !== undefined ? { score: r.score } : {}),
-      watched: r.watched,
-      liked: r.liked,
-      watchlist: r.watchlist,
-      ...(r.review ? { review: r.review } : {}),
-      hasSpoilers: r.hasSpoilers,
-      watchedAt: r.watched ? r.at : null,
-      active: true,
-      deletedAt: null,
-      createdAt: r.at,
-      updatedAt: r.at,
-    })),
-    { ordered: false },
-  );
+  const docs = plan.ratings.map((r) => ({
+    userId,
+    titleId: r.title._id,
+    season: null,
+    ...(r.score !== undefined ? { score: r.score } : {}),
+    watched: r.watched,
+    liked: r.liked,
+    watchlist: r.watchlist,
+    ...(r.review ? { review: r.review } : {}),
+    hasSpoilers: r.hasSpoilers,
+    watchedAt: r.watched ? r.at : null,
+    active: true,
+    deletedAt: null,
+    createdAt: r.at,
+    updatedAt: r.at,
+  }));
+  // En lotes: un usuario de ~1.900 vistos son ~2.000 documentos, y contra Atlas conviene no mandarlos de una sola vez.
+  for (let from = 0; from < docs.length; from += INSERT_BATCH) {
+    await Rating.collection.insertMany(docs.slice(from, from + INSERT_BATCH), { ordered: false });
+  }
 }
 
 async function writeList(ownerId: string, planned: PlannedList): Promise<void> {
@@ -938,13 +975,18 @@ async function run(): Promise<void> {
     userIds.set(user.username, id);
     if (created) stats.users++;
     plannedWatched.set(user.username, plan.watchedCount);
-    if (plan.cappedFrom) {
+    const skipExisting = !created && (await Rating.exists({ userId: id }));
+    if (plan.cappedFrom && !skipExisting) {
+      const wanted = levelFor(plan.cappedFrom).name;
+      const reached = levelFor(plan.watchedCount).name;
       console.log(
-        `[aviso] ${user.username}: con ${titles.length} títulos activos queda en ${plan.watchedCount} vistos (el objetivo era ${plan.cappedFrom}); el nivel puede ser menor`,
+        `[aviso] ${user.username}: con ${titles.length} títulos activos queda en ${plan.watchedCount} vistos (el objetivo era ${plan.cappedFrom})${wanted === reached ? "" : `; nivel ${reached} en vez de ${wanted}`}`,
       );
     }
 
-    if (!created && (await Rating.exists({ userId: id }))) {
+    if (skipExisting) {
+      // Ya sembrado antes: el resumen usa lo que de verdad tiene en la base, no lo planeado.
+      plannedWatched.set(user.username, (await getProfileCounts(id)).watched);
       console.log(`[usuario] ${user.username}: ya existe y ya tiene calificaciones, no se toca`);
       continue;
     }
@@ -997,12 +1039,19 @@ async function run(): Promise<void> {
     perLevel.get(levelFor(watched).name)!.push(`${user.username} (${watched})`);
   }
   console.log("[seed:comunidad] usuarios demo por nivel:");
+  const emptyLevels: string[] = [];
   for (const level of LEVELS) {
     const list = perLevel.get(level.name)!;
+    if (!list.length) emptyLevels.push(level.name);
     console.log(
       `  ${level.name.padEnd(24)} (desde ${String(level.from).padStart(4)}): ${list.length}${list.length ? "  " + list.join(", ") : ""}`,
     );
   }
+  console.log(
+    emptyLevels.length
+      ? `[aviso] sin ningún usuario demo en: ${emptyLevels.join(", ")} (con pocos títulos activos no se alcanzan los niveles altos; en una base como la de producción sí)`
+      : "[seed:comunidad] los 10 niveles tienen al menos un usuario demo",
+  );
   const publicNow = DRY_RUN
     ? existingPublic + stats.lists
     : await List.countDocuments({ isPublic: true, active: true });
