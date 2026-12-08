@@ -77,7 +77,7 @@ export const Layout = () => {
     // Padding inferior en celular: ni el contenido ni el footer quedan tapados por la barra inferior.
     <div className="flex min-h-screen flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
       <header className="sticky top-0 z-30 border-b border-border bg-surface/95 backdrop-blur">
-        <div className="mx-auto flex h-16 items-center px-3 min-[1360px]:w-full min-[1360px]:max-w-[1480px] min-[1640px]:w-max min-[1640px]:max-w-none sm:px-4 lg:px-6 lg:max-[1360px]:grid lg:max-[1360px]:w-full lg:max-[1360px]:grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)]">
+        <div className="mx-auto flex h-16 items-center px-3 min-[1360px]:w-full min-[1360px]:max-w-[1480px] min-[1640px]:w-max min-[1640px]:max-w-none min-[1640px]:px-4 sm:px-4 lg:max-[1640px]:px-6 lg:max-[1360px]:grid lg:max-[1360px]:w-full lg:max-[1360px]:grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)]">
           {/* Marca: claqueta (decorativa, alt vacío) + wordmark en texto HTML, nítido a cualquier tamaño.
               El nombre accesible del link lo da aria-label. */}
           <Link
