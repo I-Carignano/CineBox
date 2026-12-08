@@ -56,7 +56,8 @@ _Actualizado: 07/12/2026 (estado de entrega)_
 | Comunidad, frontend (DF73) | ✅ PR #64 mergeado (solo front): `/comunidad` con pestañas Ranking de críticos (por defecto), Listas destacadas y Reseñas recientes (URL con `?tab=&page=&type=`), `/comunidad/usuarios/:id` (perfil público) y la sección "De la comunidad" al final del inicio |
 | Dónde ver, backend (DF74) | ✅ PR #65 mergeado (solo back): `Title.watchLink` (página de TMDB para Argentina, de `results.AR.link`, sin pedidos extra), `providersAR[].providerId` y `homepage` (home por plataforma, tabla `lib/streaming-platforms.ts`). En producción hace falta `npm run resync:tmdb` para completar los títulos existentes |
 | Dónde ver, frontend (DF75) | ✅ PR #66 mergeado (solo front): cada logo de "Dónde verla en Argentina" es un link a `watchLink` (o a `homepage` si no hay; sin ninguno, sin link), con la línea "Tocá una plataforma para ver dónde está disponible" y sin nombrar a TMDB |
-| Barra de escritorio (DF76) | ⏳ Rama `fix/barra-escritorio` (solo front) a la espera de commit y merge: una fila con marca · bloque central (6 links, buscador siempre como campo, Asistente) · cuenta, en tres variantes (compacta 1024–1359, intermedia 1360–1639, amplia ≥ 1640 px), texto de 15 px; sin desborde de 1024 a 1920 px; el celular no cambia; capturas de escritorio rehechas |
+| Barra de escritorio (DF76) | ✅ Mergeado (#67): una fila con marca · bloque central (6 links, buscador siempre como campo, Asistente) · cuenta, en tres variantes (compacta 1024–1359, intermedia 1360–1639, amplia ≥ 1640 px), texto de 15 px; sin desborde de 1024 a 1920 px; el celular no cambia; capturas de escritorio rehechas |
+| Niveles y usuarios demo (DF77) | ⏳ Rama `feat/niveles-y-datos-demo-backend` (solo back) a la espera de commit y merge: escala de 10 niveles (Espectador a Leyenda del cineclub) y `npm run seed:comunidad` (18 usuarios demo con gustos, calificaciones, reseñas y listas públicas hasta 10 en total, `--reset` y `--dry-run`). Falta un PR de front: la insignia con nombres largos y revisar los cortes de la barra |
 | F11–F12 | ⏳ Opcionales sin hacer (perfil social y comunidad) |
 | F13 · Cierre y defensa | ⏳ Entrega 08/12; defensa (mesa) 15/12 |
 
@@ -132,7 +133,7 @@ Agente de la clase (clase 14, la 15 todavía no salió): `langchain ^1.6.3`, `@l
 
 ## Próximo paso
 
-1. **08/12 · entrega:** mergear el PR de `fix/barra-escritorio` (DF76); correr `resync:tmdb` en producción (trae los links de plataformas, ~4 min; sin eso los íconos quedan sin link), probar el asistente con 2 mensajes, repasar los pendientes de "Estado de entrega" (arriba) y enviar el correo con el link al repo, la URL del frontend, los usuarios de prueba y los opcionales.
+1. **08/12 · entrega:** mergear el PR de niveles y datos demo (DF77); correr `seed:comunidad` en producción (ver DF77); correr `resync:tmdb` en producción (trae los links de plataformas, ~4 min; sin eso los íconos quedan sin link), probar el asistente con 2 mensajes, repasar los pendientes de "Estado de entrega" (arriba) y enviar el correo con el link al repo, la URL del frontend, los usuarios de prueba y los opcionales.
 2. **Antes de la defensa (15/12):** preparar el recorrido del flujo de datos de cada modelo (formulario → estado → ruta → middleware → controlador → base) con el apoyo del README (sección 4), `SPEC.md` y `DECISIONES.md`.
 3. **Después de la corrección:** cambiar las contraseñas de los usuarios de prueba en producción.
 4. **Si hay tiempo (opcional):** F11 y F12, y revisar si `ipAddress` de las sesiones llega o queda vacía detrás de Render.

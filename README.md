@@ -109,6 +109,21 @@ Página pública y de solo lectura con tres pestañas, en este orden: **Ranking 
 
 ![Perfil](docs/capturas/12-perfil.webp)
 
+**Niveles.** El nivel sale de los títulos distintos que el usuario marcó como vistos:
+
+| Nivel | Títulos vistos |
+|---|---|
+| Espectador | 0 |
+| Espectador curioso | 10 |
+| Aficionado | 50 |
+| Entusiasta | 100 |
+| Crítico | 200 |
+| Experto | 350 |
+| Cinéfilo | 550 |
+| Cinéfilo experimentado | 800 |
+| Cinéfilo veterano | 1200 |
+| Leyenda del cineclub | 1800 |
+
 ![Mis listas en el perfil](docs/capturas/08b-mis-listas.webp)
 
 Foto de perfil (se guarda en Cloudflare R2), nivel y contadores, actividad, reseñas, listas propias con "Nueva lista" y sesiones abiertas con la opción de cerrarlas. **Cubre:** CRUD de las propias listas y calificaciones, y los opcionales de imágenes externas y sesiones.
@@ -321,6 +336,7 @@ Todos se ejecutan en `backend/` y usan la base de `MONGODB_URI`. Para correrlos 
 |---|---|
 | `npm run seed` | Crea los usuarios de prueba (superadmin, admin y user) y datos de ejemplo. Se puede repetir sin duplicar. |
 | `npm run seed:demo` | Suma 6 listas públicas temáticas y 15 reseñas a nombre de los usuarios de prueba que ya existen (no crea usuarios ni cambia contraseñas). Idempotente. Imprime el nombre de la base y espera 5 segundos antes de escribir. `-- --dry-run` solo muestra qué haría. |
+| `npm run seed:comunidad` | Suma 18 usuarios demo (rol `user`, email `@demo.cinebox.local`) con calificaciones, reseñas y listas públicas hasta completar 10 en total, para que la comunidad no se vea vacía. Requiere `SEED_DEMO_PASSWORD`. Idempotente; `-- --dry-run` muestra qué haría y `-- --reset` borra solo los datos de esos usuarios y los recrea. |
 | `npm run import:tmdb` | Trae las películas y series más populares de TMDB (`-- --movies=40 --series=20` para una prueba chica). Actualiza sin tocar destacado, baja ni autor. |
 | `npm run resync:tmdb` | Vuelve a traer de TMDB los títulos importados para completar campos nuevos (ej.: los títulos alternativos con los que se los busca por nombre) y refrescar puntajes y plataformas (`-- --limit=N`, `-- --type=movie\|series`). |
 | `npm run migrate:titulos` | Migración única del TP2: copia las películas de la colección anterior a la de títulos. Se puede repetir. |
@@ -344,6 +360,7 @@ Van en `backend/.env`, a partir de `backend/.env.example`. El archivo `.env` **n
 | `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` | Usuario admin que crea `npm run seed` | A elección |
 | `SEED_USER_EMAIL` / `SEED_USER_PASSWORD` | Usuario común que crea el seed | A elección |
 | `SEED_SUPERADMIN_EMAIL` / `SEED_SUPERADMIN_PASSWORD` | Superadmin que crea el seed | A elección |
+| `SEED_DEMO_PASSWORD` | Contraseña común de los usuarios demo que crea `npm run seed:comunidad` (8 caracteres o más) | A elección; solo en el `.env` o en la terminal |
 | `R2_ACCOUNT_ID` | Cuenta de Cloudflare (arma el endpoint `https://<id>.r2.cloudflarestorage.com`) | Cloudflare → *R2* → *Overview*: "Account ID" |
 | `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` | Claves del token de R2 (solo backend, nunca se loguean) | Cloudflare → *R2* → *Manage R2 API Tokens* → *Create API token* (ver abajo) |
 | `R2_BUCKET` | Bucket donde se guardan las fotos | El nombre del bucket que creaste |
@@ -372,6 +389,7 @@ Cuentas de prueba creadas con el seed, para evaluar la aplicación en <https://t
 
 También se puede ingresar con **GitHub** o **Google**: quien lo hace queda como `user` y la primera vez elige su nombre de usuario.
 
+La comunidad también tiene 18 usuarios de demostración (con email `@demo.cinebox.local`, creados con `npm run seed:comunidad`) para que el ranking, las reseñas y las listas se vean con vida. Todos usan una misma contraseña que no se publica; se pueden borrar con `-- --reset`.
 Todo usuario nuevo recibe el rol `user`. Los roles `admin` y `superadmin` los asigna el seed o un superadmin; un admin puede ascender un `user` a `admin`.
 
 | | `user` | `admin` | `superadmin` |
