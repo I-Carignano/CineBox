@@ -20,7 +20,7 @@ import { Card } from "../components/ui/Card";
 import { Carousel } from "../components/ui/Carousel";
 import { Chip } from "../components/ui/Chip";
 import { ErrorState } from "../components/ui/ErrorState";
-import { EyeIcon } from "../components/ui/icons";
+import { ExternalLinkIcon, EyeIcon } from "../components/ui/icons";
 import { Poster } from "../components/ui/Poster";
 import { SectionTitle } from "../components/ui/SectionTitle";
 import { Skeleton } from "../components/ui/Skeleton";
@@ -64,28 +64,69 @@ const lengthLabel = (title: Title): string | undefined => {
   return title.runtimeMinutes ? formatDuration(title.runtimeMinutes) : undefined;
 };
 
-const ProviderLogo = ({ provider }: { provider: Provider }) => (
-  <li className="flex w-20 flex-col items-center gap-1 text-center">
-    {provider.logoUrl ? (
-      <img
-        src={provider.logoUrl}
-        alt=""
-        loading="lazy"
-        decoding="async"
-        className="size-14 rounded-xl border border-border object-cover"
-      />
-    ) : (
-      // Sin logo: la inicial, para que la grilla no quede despareja.
-      <span
-        aria-hidden="true"
-        className="flex size-14 items-center justify-center rounded-xl border border-border bg-surface-2 text-lg font-semibold text-muted"
-      >
-        {provider.name.charAt(0)}
+// A dónde lleva el ícono de una plataforma (DF75): al watchLink del título (la página de "dónde ver" para Argentina, desde
+// donde cada plataforma lleva directo al título) o, si no hay, a la home de la plataforma. Sin ninguno, null: sin link.
+const providerHref = (title: Title, provider: Provider): string | null =>
+  title.watchLink || provider.homepage || null;
+
+const ProviderLogo = ({ provider, href }: { provider: Provider; href: string | null }) => {
+  const content = (
+    <>
+      <span className="relative">
+        {provider.logoUrl ? (
+          <img
+            src={provider.logoUrl}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            className="size-14 rounded-xl border border-border object-cover transition-colors group-hover:border-gold"
+          />
+        ) : (
+          // Sin logo: la inicial, para que la grilla no quede despareja.
+          <span
+            aria-hidden="true"
+            className="flex size-14 items-center justify-center rounded-xl border border-border bg-surface-2 text-lg font-semibold text-muted transition-colors group-hover:border-gold"
+          >
+            {provider.name.charAt(0)}
+          </span>
+        )}
+        {href && (
+          // Marca de que abre otra página: chiquita y en la esquina, para no ensuciar el logo.
+          <span
+            aria-hidden="true"
+            className="absolute -right-1 -bottom-1 flex size-5 items-center justify-center rounded-full border border-border bg-surface text-gold"
+          >
+            <ExternalLinkIcon className="size-3" />
+          </span>
+        )}
       </span>
-    )}
-    <span className="line-clamp-2 text-xs text-text">{provider.name}</span>
-  </li>
-);
+      <span
+        className={`line-clamp-2 text-xs text-text ${href ? "transition-colors group-hover:text-gold" : ""}`}
+      >
+        {provider.name}
+      </span>
+    </>
+  );
+  const layout = "flex w-20 flex-col items-center gap-1 text-center";
+  return (
+    <li>
+      {href ? (
+        <a
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Ver en ${provider.name}`}
+          title={`Ver en ${provider.name}`}
+          className={`group rounded-xl ${layout}`}
+        >
+          {content}
+        </a>
+      ) : (
+        <div className={layout}>{content}</div>
+      )}
+    </li>
+  );
+};
 
 // "en" → "Inglés" (nombre del idioma en español). Un código que el navegador no conoce se muestra tal cual.
 const languageNames = new Intl.DisplayNames(["es"], { type: "language" });
@@ -383,10 +424,20 @@ export const TitleDetail = () => {
           <Card>
             <ul className="flex flex-wrap gap-4">
               {title.providersAR.map((provider) => (
-                <ProviderLogo key={provider.name} provider={provider} />
+                <ProviderLogo
+                  key={provider.name}
+                  provider={provider}
+                  href={providerHref(title, provider)}
+                />
               ))}
             </ul>
             <p className="mt-3 text-xs text-muted">Plataformas de streaming con suscripción.</p>
+            {/* Solo si algún ícono es un link: sin watchLink ni homepage no hay nada que tocar. */}
+            {title.providersAR.some((provider) => providerHref(title, provider)) && (
+              <p className="mt-1 text-xs text-muted">
+                Tocá una plataforma para ver dónde está disponible
+              </p>
+            )}
           </Card>
         ) : (
           <p className="text-sm text-muted">

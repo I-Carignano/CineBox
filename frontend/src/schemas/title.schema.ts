@@ -123,7 +123,12 @@ export const toTitlePayload = (values: TitleFormValues, existing: Title | null):
           airDate: airDate?.slice(0, 10),
         }))
       : [],
-  providersAR: (existing?.providersAR ?? []).map(({ name, logoUrl }) => ({ name, logoUrl })),
+  // Sin `homepage` (solo lectura, el servidor la rechaza); sí el providerId, para que el PUT no lo pierda (DF74).
+  providersAR: (existing?.providersAR ?? []).map(({ name, logoUrl, providerId }) => ({
+    name,
+    logoUrl,
+    providerId,
+  })),
   ...(existing
     ? {
         tmdbId: existing.tmdbId,
