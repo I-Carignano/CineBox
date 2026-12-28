@@ -1,6 +1,6 @@
 # DISEÑO — CineBox (TP Final)
 
-Guía visual y de interfaz. Referencia funcional: **Glynbox** (capturas en el proyecto de Claude de Nacho). La idea es tomar su estructura y resolverla mejor: con datos que cargan bien, estadísticas que se calculan de verdad y una versión de escritorio cuidada, no un celular estirado.
+Guía visual y de interfaz. Referencia funcional: **Glynbox**. La idea es tomar su estructura y resolverla mejor: con datos que cargan bien, estadísticas que se calculan de verdad y una versión de escritorio cuidada, no un celular estirado.
 
 ## 1. Paleta (elegida: B, negro y dorado)
 
@@ -79,20 +79,18 @@ Contenedor máximo de 1280 px. Carruseles horizontales con scroll y snap en mobi
 
 ## 6. Pantallas y referencias de Glynbox
 
-Los números corresponden a `referencias/glynbox/NN.jpeg` del proyecto de Claude.
-
-| Pantalla CineBox | Referencia | Qué tomamos | Qué mejoramos |
-|---|---|---|---|
-| Login / registro | 00-login | Tarjeta con pestañas, "o continuá con" | Email + Google + GitHub; errores visibles por campo |
-| Inicio | 01, 03, 05, 07, 08 | Carrusel de destacadas, accesos a Deslizar y ¿Qué veo hoy?, secciones horizontales | Sin anuncios; "Tendencias" calculadas en CineBox |
-| ¿Qué veo hoy? | 02, 06 | 3 preguntas de a una, con tarjetas | Un título principal y hasta 3 alternativas, botón "Dame otra" y "por qué te lo recomendamos" |
-| Descubrir | 04 | Pestañas por tipo y filtros (plataforma, género, año, orden) | Paginación real (opcional de la consigna) |
-| Modo deslizar | 22 | Póster grande con La vi / Me gusta / ★ / Para ver | Agregar "Pasar" explícito y una ayuda corta sobre para qué sirve |
-| Buscar | 11 | Pestañas Todo / Películas / Series / Personas | Resultados locales + TMDB bajo demanda |
-| Comunidad (DF73) | 09, 10, 15 | Feed, Descubrir usuarios, Rankings | Versión de solo lectura: pestañas Ranking de críticos (por defecto) / Listas destacadas / Reseñas recientes con la pestaña y la página en la URL, perfil público y estados vacíos útiles; sin seguir, comentar ni feed. Las capturas 09, 10 y 15 no están en el repo: se siguió el estilo del resto de la app |
-| Perfil | 12, 13, 14, 20, 21 | Avatar, nivel con barra, contadores, pestañas, actividad reciente, menú (editar perfil, mis sesiones, mis listas, cerrar sesión) | **Sin favoritas fijadas ni redes sociales**, sin "Ajustes" ni "Compartir" (DF41, DF42) |
-| Ya vi / Para ver / Me gusta | 16, 17, 18, 19 | Grilla con puntaje y "Ver como carrusel" | Filtros por tipo y orden |
-| Estadísticas | 23, 24 | Vistas por mes, gustos, extremos, nivel | Que **sí** calcule género, década, director, actor y horas |
+| Pantalla CineBox | Qué tomamos | Qué mejoramos |
+|---|---|---|
+| Login / registro | Tarjeta con pestañas, "o continuá con" | Email + Google + GitHub; errores visibles por campo |
+| Inicio | Carrusel de destacadas, accesos a Deslizar y ¿Qué veo hoy?, secciones horizontales | Sin anuncios; "Tendencias" calculadas en CineBox |
+| ¿Qué veo hoy? | 3 preguntas de a una, con tarjetas | Un título principal y hasta 3 alternativas, botón "Dame otra" y "por qué te lo recomendamos" |
+| Descubrir | Pestañas por tipo y filtros (plataforma, género, año, orden) | Paginación real |
+| Modo deslizar | Póster grande con La vi / Me gusta / ★ / Para ver | Agregar "Pasar" explícito y una ayuda corta sobre para qué sirve |
+| Buscar | Pestañas Todo / Películas / Series / Personas | Resultados locales + TMDB bajo demanda |
+| Comunidad (DF73) | Feed, Descubrir usuarios, Rankings | Versión de solo lectura: pestañas Ranking de críticos (por defecto) / Listas destacadas / Reseñas recientes con la pestaña y la página en la URL, perfil público y estados vacíos útiles; sin seguir, comentar ni feed. Las capturas 09, 10 y 15 no están en el repo: se siguió el estilo del resto de la app |
+| Perfil | Avatar, nivel con barra, contadores, pestañas, actividad reciente, menú (editar perfil, mis sesiones, mis listas, cerrar sesión) | **Sin favoritas fijadas ni redes sociales**, sin "Ajustes" ni "Compartir" (DF41, DF42) |
+| Ya vi / Para ver / Me gusta | Grilla con puntaje y "Ver como carrusel" | Filtros por tipo y orden |
+| Estadísticas | Vistas por mes, gustos, extremos, nivel | Que **sí** calcule género, década, director, actor y horas |
 
 ## 7. Accesibilidad
 
