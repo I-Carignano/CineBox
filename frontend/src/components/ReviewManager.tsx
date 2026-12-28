@@ -1,7 +1,7 @@
 // ABM de reseñas del panel de admin (/admin/resenas). La ruta ya exige admin/superadmin y el backend responde 403 a un
 // user. Pestañas Activas / Ocultas / Todas (?estado= en la URL, como en títulos) y filtro por título: se busca el título
 // por nombre (GET /titulos?search=) y se filtra por su id (?titleId=).
-// Alta y modificación (DF60, consigna §4.4 y §6.5): "+ Nueva reseña" (a nombre del admin, DF59) y "Editar" en cada fila,
+// Alta y modificación (DF60): "+ Nueva reseña" (a nombre del admin, DF59) y "Editar" en cada fila,
 // de cualquier usuario, con el mismo formulario (ReviewFormModal).
 //   Fila activa:  Editar · Ocultar (baja lógica, modal ámbar: deja de verse en lo público y se puede restaurar).
 //   Fila oculta:  Editar · Restaurar · Eliminar definitivamente (baja física, modal rojo).

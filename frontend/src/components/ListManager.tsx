@@ -1,6 +1,6 @@
 // ABM de listas del panel de admin (/admin/listas, F5, DF35, DF60). La ruta ya exige admin/superadmin y el backend
 // responde 403 a un user. Pestañas Activas / Ocultas / Todas y búsqueda por nombre (?estado=&q=&page= en la URL).
-// Alta y modificación (consigna §4.4 y §6.5): "+ Nueva lista" (a nombre del admin, DF59) y "Editar" (AdminListFormModal:
+// Alta y modificación: "+ Nueva lista" (a nombre del admin, DF59) y "Editar" (AdminListFormModal:
 // nombre, descripción, visibilidad y títulos). Se edita la propia y cualquier PÚBLICA ajena; lo privado es del usuario
 // (DF35): en una privada ajena "Editar" está deshabilitado y no hay ninguna acción.
 //   Pública ajena activa:  Editar · Ocultar (baja lógica, modal ámbar: deja de verse en /listas y se puede restaurar).

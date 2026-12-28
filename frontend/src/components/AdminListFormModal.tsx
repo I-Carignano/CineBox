@@ -1,4 +1,4 @@
-// Alta y edición de una lista desde el panel de admin (DF60, consigna §4.4 y §6.5), con sus títulos.
+// Alta y edición de una lista desde el panel de admin (DF60), con sus títulos.
 //   - Nueva: nombre, descripción, visibilidad y títulos → POST /listas, a nombre del admin (DF59). Los títulos se
 //     eligen en el selector con pósters (DF62), se arman en memoria (con una nota opcional cada uno) y viajan en el
 //     mismo POST.

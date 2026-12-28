@@ -1,5 +1,5 @@
 // Documentación de la API (F6, DF18): Swagger UI en /api/docs y la especificación Swagger 2.0 en
-// /api/docs/swagger.json. Pública, como pide la consigna ("servida desde el backend").
+// /api/docs/swagger.json. Pública y servida desde el backend.
 import { Router } from "express";
 import swaggerUi from "swagger-ui-express";
 import { swaggerSpec } from "../docs/swagger.js";

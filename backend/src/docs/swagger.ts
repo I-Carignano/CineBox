@@ -1,4 +1,4 @@
-// Especificación Swagger 2.0 de la API de CineBox (F6, DF18: la consigna pide Swagger 2.0, no OpenAPI 3).
+// Especificación Swagger 2.0 de la API de CineBox (F6, DF18: se usa Swagger 2.0, no OpenAPI 3).
 // Se sirve en /api/docs (interfaz) y /api/docs/swagger.json (el JSON). Cubre todos los endpoints propios y los de
 // Better Auth que usa la app. Body y query params salen de los schemas de Zod (zod-to-swagger.ts); las respuestas,
 // de definitions.ts. Cada respuesta de error trae su ejemplo con el mensaje REAL que devuelve ese código.
