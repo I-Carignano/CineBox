@@ -7,7 +7,7 @@
 
 # CineBox
 
-Aplicación web full stack para descubrir, calificar y organizar películas y series, con recomendaciones personales y un asistente conversacional que consulta tu propia información.
+Aplicación web full stack para descubrir, calificar y organizar películas y series, con recomendaciones personales y un asistente conversacional que consulta el catálogo y las calificaciones y listas del propio usuario.
 
 ![Node](https://img.shields.io/badge/Node-22-339933?logo=nodedotjs&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
@@ -32,10 +32,10 @@ Nació como trabajo final universitario individual (UAI, 2026) y sigue como proy
 ## Lo más interesante
 
 - **Asistente con *tool calling* sobre la base propia.** El backend le da al modelo (Groq) seis herramientas de solo lectura —buscar títulos, ver un detalle, mis calificaciones, mis listas, recomendar y títulos parecidos— que llaman a los mismos services que usa la API. El usuario sale siempre de la sesión, nunca de lo que diga el modelo, así que no puede leer datos de otra persona. Si el modelo principal agota su cupo (429), el pedido se reintenta con un modelo de respaldo.
-- **Recomendaciones que explican el motivo.** El perfil de gustos se calcula sin LLM: pondera puntajes, "Me gusta", "Quiero ver", listas y reseñas, y las calificaciones bajas restan. Con eso se ordenan las recomendaciones y cada una trae su razón ("Porque te gustó…").
+- **Recomendaciones que explican el motivo.** El perfil de gustos se calcula sin LLM: pondera puntajes, "Me gusta", "Para ver", listas y reseñas, y las calificaciones bajas restan. Con eso se ordenan las recomendaciones y cada una trae su razón ("Porque te gustó…").
 - **Modo deslizar.** Un póster por vez, con gestos y atajos de teclado, sin librerías de gestos. Cada marca es una calificación real, se puede deshacer y mejora el perfil de gustos.
 - **¿Qué veo hoy?** Tres preguntas (tipo, ánimo y tiempo disponible) y hasta tres alternativas del catálogo. Funciona sin sesión; con sesión excluye lo ya visto.
-- **Roles y permisos en el backend.** `user`, `admin` y `superadmin` se validan en cada ruta con middlewares y con el plugin `admin` de Better Auth; el frontend solo oculta lo que no corresponde. Lo privado de cada usuario (listas, sesiones) no lo ve ni el administrador.
+- **Roles y permisos en el backend.** `user`, `admin` y `superadmin` se validan en cada ruta con middlewares y con el plugin `admin` de Better Auth; el frontend solo oculta lo que no corresponde. El administrador ve y cierra las sesiones de los usuarios con rol `user` (el superadmin, las de todos); de las listas privadas ajenas ve solo el nombre, el dueño y la cantidad de títulos, sin poder abrirlas, editarlas ni moderarlas.
 - **Panel de administración con baja lógica y física.** Los tres modelos se pueden ocultar (restaurables) o eliminar definitivamente, cada acción con su endpoint y su modal de confirmación.
 
 ## Recorrido
@@ -45,6 +45,10 @@ Nació como trabajo final universitario individual (UAI, 2026) y sigue como proy
 Catálogo con filtros por género, año y plataforma, detalle de cada título (reparto, temporadas, dónde verlo en Argentina), listas de la comunidad, reseñas, ranking de críticos y ¿Qué veo hoy?.
 
 ![Catálogo](docs/capturas/02-catalogo.webp)
+
+![Detalle de un título](docs/capturas/03-detalle-titulo.webp)
+
+El detalle reúne sinopsis, reparto, temporadas, puntaje de TMDB y las plataformas donde verlo en Argentina, además de las reseñas de la comunidad.
 
 ![Descubrir con filtros](docs/capturas/04-descubrir-filtros.webp)
 
@@ -124,7 +128,7 @@ Todo lo público se explora sin cuenta en la [demo](https://tp2-peliculas.onrend
 | Autenticación | Better Auth 1.7: email y contraseña, GitHub y Google; plugins `admin` y `username` |
 | Base de datos | MongoDB Atlas |
 | Frontend | React 19, Vite 8, React Router 7, React Hook Form + Zod, Redux Toolkit (RTK Query) + axios, Tailwind CSS 4 |
-| Servicios externos | TMDB (catálogo), Cloudflare R2 (fotos de perfil, procesadas con sharp), Groq (asistente) |
+| Servicios externos | TMDB (catálogo), Cloudflare R2 (fotos de perfil y póster y fondo de los títulos manuales, procesados con sharp), Groq (asistente) |
 | Despliegue | Render: backend como Web Service y frontend como Static Site |
 
 Monorepo con dos carpetas: `backend/` (API REST) y `frontend/` (SPA).
@@ -173,9 +177,9 @@ erDiagram
 - **Catálogo propio en vez de consultar TMDB en cada pedido.** Los títulos se guardan en MongoDB. Así los filtros, el orden y las recomendaciones corren sobre la base, la app sigue andando si TMDB falla y el asistente consulta los mismos datos con las mismas funciones que la API.
 - **Asistente sin LangChain.** El ciclo de *tool calling* (hasta cinco vueltas, historial recortado, 20 pedidos por minuto por usuario) es un `fetch` a Groq con herramientas que son funciones sobre los services propios. Hay menos código que entender y ninguna dependencia que esconda qué se le manda al modelo.
 - **Recomendaciones calculadas, no generadas.** El perfil de gustos se deriva de las calificaciones con pesos fijos, sin LLM. Es barato, determinístico, se puede explicar ("Porque te gustó X") y no gasta el cupo del asistente.
-- **Sesión por cookie del mismo origen.** El rewrite de Render hace que front y API compartan dominio: no hay CORS ni tokens en el navegador, y los endpoints de Better Auth que exponen tokens de sesión están bloqueados en favor de `/api/sesiones`.
+- **Sesión por cookie del mismo origen.** El rewrite de Render hace que front y API compartan dominio: no hay CORS, el token de sesión viaja en una cookie httpOnly que JavaScript no puede leer, y los endpoints de Better Auth que exponen tokens de sesión están bloqueados en favor de `/api/sesiones`.
 - **Dos tipos de baja.** La baja lógica (`active: false` + `deletedAt`) oculta sin perder datos y permite restaurar; la física elimina. Separarlas evita borrar por error y deja moderar sin destruir contenido.
-- **Permisos en el backend.** El frontend nunca es la barrera: cada ruta valida rol y propiedad del recurso, y lo privado queda fuera del alcance incluso del administrador.
+- **Permisos en el backend.** El frontend nunca es la barrera: cada ruta valida rol y propiedad del recurso, y el contenido de las listas privadas queda fuera del alcance incluso del administrador (de ellas solo ve nombre, dueño y cantidad de títulos).
 
 El registro completo de decisiones está en [`docs/DECISIONES.md`](docs/DECISIONES.md).
 
@@ -240,5 +244,7 @@ Nada de esto está hecho todavía; el detalle está en [`docs/ROADMAP.md`](docs/
 <a href="https://www.themoviedb.org/"><img src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="TMDB" height="16"></a>
 
 This product uses the TMDB API but is not endorsed or certified by TMDB. Datos e imágenes de películas y series: [The Movie Database (TMDB)](https://www.themoviedb.org/).
+
+La interfaz toma como referencia apps como Letterboxd y Glynbox.
 
 Autor: [Ignacio Carignano](https://github.com/I-Carignano).
