@@ -10,9 +10,9 @@
 </p>
 
 <p align="center">
-  <a href="https://tp2-peliculas.onrender.com"><img src="docs/botones/demo.svg" alt="Ver demo" height="44"></a>
-  <a href="https://tp2-peliculas.onrender.com/api/docs"><img src="docs/botones/api.svg" alt="API en Swagger" height="44"></a>
-  <a href="LICENSE"><img src="docs/botones/licencia.svg" alt="Licencia MIT" height="44"></a>
+  <a href="https://tp2-peliculas.onrender.com" title="Abrir la demo en vivo"><img src="docs/botones/demo.svg" alt="Ver demo" title="Abrir la demo en vivo" height="48"></a>&nbsp;
+  <a href="https://tp2-peliculas.onrender.com/api/docs" title="Ver la documentación de la API"><img src="docs/botones/api.svg" alt="API en Swagger" title="Ver la documentación de la API" height="48"></a>&nbsp;
+  <a href="LICENSE" title="Leer la licencia MIT"><img src="docs/botones/licencia.svg" alt="Licencia MIT" title="Leer la licencia MIT" height="48"></a>
 </p>
 
 <p align="center">
