@@ -15,6 +15,7 @@ Aplicación web full stack para descubrir, calificar y organizar películas y se
 ![Express](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)
 ![MongoDB](https://img.shields.io/badge/MongoDB-Atlas-47A248?logo=mongodb&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind-4-06B6D4?logo=tailwindcss&logoColor=white)
+[![Licencia: MIT](https://img.shields.io/badge/Licencia-MIT-yellow.svg)](LICENSE)
 
 - **Demo:** <https://tp2-peliculas.onrender.com>
 - **API (Swagger 2.0):** <https://tp2-peliculas.onrender.com/api/docs>
@@ -248,3 +249,7 @@ This product uses the TMDB API but is not endorsed or certified by TMDB. Datos e
 La interfaz toma como referencia apps como Letterboxd y Glynbox.
 
 Autor: [Ignacio Carignano](https://github.com/I-Carignano).
+
+## Licencia
+
+El código se distribuye bajo la licencia MIT; el texto completo está en [`LICENSE`](LICENSE). La licencia cubre el código del proyecto, no los datos ni las imágenes de TMDB (pósters, fondos, fotos del reparto y puntajes), que pertenecen a sus dueños y se usan según los términos de TMDB.
