@@ -1,7 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="192" height="48" viewBox="0 0 192 48" role="img" aria-label="API Swagger">
+  <defs>
+    <clipPath id="pill-api"><rect x="2" y="2" width="188" height="44" rx="22"/></clipPath>
+    <style>
+      .shine { animation: sweep 6s ease-in-out 0.25s infinite both; }
+      @keyframes sweep {
+        0% { transform: translateX(-70px); }
+        20%, 100% { transform: translateX(232px); }
+      }
+      @media (prefers-reduced-motion: reduce) { .shine { animation: none; display: none; } }
+    </style>
+  </defs>
   <rect x="2" y="2" width="188" height="44" rx="22" fill="#111111" stroke="#E8AD33" stroke-width="1.5"/>
   <circle cx="168" cy="24" r="15" fill="#E8AD33"/>
   <path d="M163 29l9-9M165 19.5h7.5v7.5" fill="none" stroke="#111111" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M25 18l-6 6 6 6M33 18l6 6-6 6" fill="none" stroke="#E8AD33" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
   <text x="49" y="29.5" fill="#F5F5F5" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="15" font-weight="600">API <tspan fill="#E8AD33">Swagger</tspan></text>
+  <g clip-path="url(#pill-api)">
+    <g class="shine"><rect x="0" y="-6" width="34" height="60" fill="#FFFFFF" opacity="0.2" transform="skewX(-20)"/></g>
+  </g>
 </svg>
