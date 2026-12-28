@@ -225,7 +225,7 @@ function titleImagePaths(
         tag: "Títulos",
         summary: `Subir o cambiar el ${label} de un título cargado a mano`,
         description:
-          `F7, DF39. Solo admin y superadmin. \`multipart/form-data\` con la imagen en el campo \`imagen\`: JPG, PNG o WEBP (se verifica por el contenido, no solo por la extensión), de hasta 5 MB. ` +
+          `Solo admin y superadmin. \`multipart/form-data\` con la imagen en el campo \`imagen\`: JPG, PNG o WEBP (se verifica por el contenido, no solo por la extensión), de hasta 5 MB. ` +
           `El server la recorta (\`cover\`, sin deformar) a ${size} y la guarda como WEBP en Cloudflare R2 con la clave \`titulos/<id>/${kind}-<timestamp>.webp\`; ` +
           `en la base se guarda **solo la URL pública** (\`${field}\`). Si la imagen anterior era nuestra se borra de R2; una URL de otro sitio no se toca. ` +
           "Un título de TMDB no se puede modificar: 409.",
@@ -289,7 +289,7 @@ const titlesPaths = {
       tag: "Títulos",
       summary: "Catálogo paginado de películas y series",
       description:
-        "Solo títulos activos, salvo que un admin pida `estado`. Es el listado del catálogo y de **Descubrir** (F10, DF56): todos los filtros son opcionales y se combinan (Y entre filtros). " +
+        "Solo títulos activos, salvo que un admin pida `estado`. Es el listado del catálogo y de **Descubrir**: todos los filtros son opcionales y se combinan (Y entre filtros). " +
         "**Orden:** `sort` = `popular` (por defecto), `puntaje`, `recientes` (estreno más nuevo primero, **solo lo ya estrenado**: hasta el fin del día de hoy en Argentina; los que no tienen fecha tampoco entran, y `total` cuenta solo esos) o `titulo` (A-Z). Los demás órdenes no filtran por fecha. El par viejo `sortBy` + `sortOrder` (catálogo, panel y búsqueda) sigue andando, pero no se puede mezclar con `sort` (400). " +
         "Los que no tienen el dato del orden (ej.: sin puntaje) quedan al final y el desempate es siempre por `_id`: las páginas no repiten títulos. " +
         "**Paginado:** `page` desde 1 y `limit` de 1 a 60 (24 por defecto); `meta` trae `total` y `totalPages`, y una página más allá de la última da `data` vacío. " +
@@ -299,7 +299,7 @@ const titlesPaths = {
         page: "Página, desde 1. Ej.: `1`",
         limit: "Resultados por página, de 1 a 60 (por defecto 24). Ej.: `24`",
         search:
-          "Busca en el título, en el título original y en los títulos alternativos, sin distinguir mayúsculas ni tildes (DF61, DF68). Ej.: `padrino`, `prisoners`, `seven` o `nino`",
+          "Busca en el título, en el título original y en los títulos alternativos, sin distinguir mayúsculas ni tildes. Ej.: `padrino`, `prisoners`, `seven` o `nino`",
         type: "Solo películas (`movie`) o solo series (`series`)",
         genre:
           "Uno o varios géneros separados por coma; alcanza con que el título tenga uno. Ej.: `accion,comedia`",
@@ -341,7 +341,7 @@ const titlesPaths = {
       tag: "Títulos",
       summary: "Opciones para los filtros de Descubrir",
       description:
-        "F10, DF56. Lo que hay para elegir **hoy** en el catálogo (solo títulos activos): los géneros de películas y de series con su cantidad, el rango de años de estreno y las plataformas con suscripción en Argentina. " +
+        "Lo que hay para elegir **hoy** en el catálogo (solo títulos activos): los géneros de películas y de series con su cantidad, el rango de años de estreno y las plataformas con suscripción en Argentina. " +
         "Los valores se usan tal cual en `genre`, `yearFrom`, `yearTo` y `provider` de `GET /api/titulos`. Sin parámetros.",
       auth: "none",
       responses: {
@@ -379,7 +379,7 @@ const titlesPaths = {
       tag: "Títulos",
       summary: "Título por id de TMDB (lo trae y lo guarda si no está)",
       description:
-        "Pública: guardarlo en caché es una operación del sistema (DF14). No reactiva uno dado de baja.",
+        "Pública: guardarlo en caché es una operación del sistema. No reactiva uno dado de baja.",
       auth: "optional",
       parameters: [
         pathParam("type", "Tipo", { enum: ["movie", "series"] }),
@@ -404,7 +404,7 @@ const titlesPaths = {
       tag: "Títulos",
       summary: "Detalle de un título",
       description:
-        'DF74, "Dónde ver en Argentina": `watchLink` es la página de TMDB para Argentina (`.../watch?locale=AR`), desde donde cada plataforma lleva directo al título (TMDB no da links directos por plataforma: los datos son de JustWatch, ya atribuidos en el footer). Cada plataforma de `providersAR` trae además `homepage`, la home de la plataforma (o `null` si no está en la tabla `lib/streaming-platforms`): es el respaldo cuando no hay `watchLink`. Los dos se completan con `npm run resync:tmdb`.',
+        '"Dónde ver en Argentina": `watchLink` es la página de TMDB para Argentina (`.../watch?locale=AR`), desde donde cada plataforma lleva directo al título (TMDB no da links directos por plataforma: los datos son de JustWatch, ya atribuidos en el footer). Cada plataforma de `providersAR` trae además `homepage`, la home de la plataforma (o `null` si no está en la tabla `lib/streaming-platforms`): es el respaldo cuando no hay `watchLink`. Los dos se completan con `npm run resync:tmdb`.',
       auth: "optional",
       parameters: [idParam("el título")],
       responses: {
@@ -442,7 +442,7 @@ const titlesPaths = {
       tag: "Títulos",
       summary: "Dar de baja un título (lógica o física)",
       description:
-        "Solo admin y superadmin. Sin `permanente`: baja lógica (200, idempotente; no toca las imágenes). Con `permanente=true`: baja física (204), que además borra de R2 las imágenes del título (DF39; si R2 falla se loguea y se sigue).",
+        "Solo admin y superadmin. Sin `permanente`: baja lógica (200, idempotente; no toca las imágenes). Con `permanente=true`: baja física (204), que además borra de R2 las imágenes del título (si R2 falla se loguea y se sigue).",
       auth: "required",
       parameters: [idParam("el título"), ...permanenteParam(deleteTitleQuerySchema)],
       responses: {
@@ -530,7 +530,7 @@ const ratingsPaths = {
       tag: "Calificaciones",
       summary: "Crear mi calificación de un título",
       description:
-        "DF59. Cualquier rol, siempre **a nombre de quien pide**: el `userId` sale de la sesión y no se puede mandar (campo no permitido → 400). El admin califica con su propio usuario (contenido editorial de CineBox). " +
+        "Cualquier rol, siempre **a nombre de quien pide**: el `userId` sale de la sesión y no se puede mandar (campo no permitido → 400). El admin califica con su propio usuario (contenido editorial de CineBox). " +
         "`titleId` obligatorio; `season` null u omitido = el título completo, un número = esa temporada (solo series). Además hace falta al menos un dato: `score` (0,5 a 5 en pasos de 0,5), `watched`, `liked`, `watchlist`, `review`, `hasSpoilers` o `watchedAt`. " +
         "Si ya existe la calificación de ese título y temporada, **409** (no la pisa): para cambiarla, `PUT /api/calificaciones/titulo/{titleId}` o `PATCH /api/calificaciones/{id}`.",
       auth: "required",
@@ -573,7 +573,7 @@ const ratingsPaths = {
       summary: "Mis calificaciones",
       description:
         "Todas las propias (también las ocultas por moderación), de títulos activos. " +
-        "`type` (`movie` o `series`) filtra por el tipo del título: es el filtro del perfil (F7, DF41).",
+        "`type` (`movie` o `series`) filtra por el tipo del título: es el filtro del perfil.",
       auth: "required",
       parameters: zodToQueryParams(myRatingsQuerySchema),
       responses: { 200: ok("Página de calificaciones", page("Rating")), ...ratingErrors(400, 401) },
@@ -640,8 +640,8 @@ const ratingsPaths = {
       tag: "Calificaciones",
       summary: "Editar una calificación",
       description:
-        "La propia, cualquier rol. Una ajena, solo admin y superadmin (DF59). Cualquier subconjunto de campos, con al menos uno. " +
-        "**Cambiar de título o temporada (DF61):** `titleId` mueve la calificación a otro título y `season` a otra temporada (`null` = el título completo). " +
+        "La propia, cualquier rol. Una ajena, solo admin y superadmin. Cualquier subconjunto de campos, con al menos uno. " +
+        "**Cambiar de título o temporada:** `titleId` mueve la calificación a otro título y `season` a otra temporada (`null` = el título completo). " +
         "Si cambia el título y no mandás `season`, pasa al título completo. El destino tiene que ser un título activo (**404** si no existe o está dado de baja), " +
         "la temporada tiene que ser de una serie y existir (**400**) y el dueño no puede tener ya otra calificación de ese título y temporada (**409**). " +
         "Si no mandás `titleId` ni `season` (o mandás los mismos), no se valida nada de eso.",
@@ -720,7 +720,7 @@ const ratingsPaths = {
 
 // ---- Listas ----
 const LIST_OWNER_OR_ADMIN =
-  "El dueño, o admin y superadmin sobre una lista PÚBLICA ajena (DF59). Un `user` sobre una ajena que ve: 403; si no la ve, 404. Una PRIVADA ajena no se toca ni siendo admin: 403 (DF35).";
+  "El dueño, o admin y superadmin sobre una lista PÚBLICA ajena. Un `user` sobre una ajena que ve: 403; si no la ve, 404. Una PRIVADA ajena no se toca ni siendo admin: 403.";
 const LIST_OF_OTHER = "No tenés permisos para modificar una lista de otro usuario";
 const listsPaths = {
   "/api/listas": {
@@ -728,7 +728,7 @@ const listsPaths = {
       tag: "Listas",
       summary: "Listas públicas paginadas",
       description:
-        "Sin `estado`: solo públicas y activas, para cualquier rol (DF34). Un admin con `estado` ve también las privadas; las privadas ajenas llegan solo con `_id`, `name`, `owner`, `isPublic`, `itemsCount` y `active` (`PrivateListStub`, DF35).",
+        "Sin `estado`: solo públicas y activas, para cualquier rol. Un admin con `estado` ve también las privadas; las privadas ajenas llegan solo con `_id`, `name`, `owner`, `isPublic`, `itemsCount` y `active` (`PrivateListStub`).",
       auth: "optional",
       parameters: zodToQueryParams(listListsQuerySchema, {
         ownerId: "Solo las de ese usuario",
@@ -783,7 +783,7 @@ const listsPaths = {
       tag: "Listas",
       summary: "Detalle de una lista",
       description:
-        "Una privada solo la ve su dueño (404 para cualquier otro, admin incluido, DF35).",
+        "Una privada solo la ve su dueño (404 para cualquier otro, admin incluido).",
       auth: "optional",
       parameters: [idParam("la lista")],
       responses: {
@@ -818,7 +818,7 @@ const listsPaths = {
       tag: "Listas",
       summary: "Borrar u ocultar una lista",
       description:
-        "Dueño: baja física (204). Admin y superadmin sobre una PÚBLICA ajena: baja lógica (200) o, con `permanente=true`, física (204). Sobre una PRIVADA ajena, 403 (DF35).",
+        "Dueño: baja física (204). Admin y superadmin sobre una PÚBLICA ajena: baja lógica (200) o, con `permanente=true`, física (204). Sobre una PRIVADA ajena, 403.",
       auth: "required",
       parameters: [idParam("la lista"), ...permanenteParam(deleteListQuerySchema)],
       responses: {
@@ -951,7 +951,7 @@ const sessionsList = (description: string) =>
 const revokedCount = (description: string) =>
   ok(description, { type: "object", properties: { revoked: { type: "integer", example: 2 } } });
 const ADMIN_SESSIONS_RULE =
-  "Solo admin y superadmin. Un admin, solo sobre usuarios con rol `user` (o sobre sí mismo); el superadmin, sobre todos (DF17).";
+  "Solo admin y superadmin. Un admin, solo sobre usuarios con rol `user` (o sobre sí mismo); el superadmin, sobre todos.";
 
 const sessionsPaths = {
   "/api/sesiones": {
@@ -959,7 +959,7 @@ const sessionsPaths = {
       tag: "Sesiones",
       summary: "Mis sesiones activas",
       description:
-        "Cualquier rol. Solo las no vencidas, la actual primero (`current: true`). Sin tokens (DF37).",
+        "Cualquier rol. Solo las no vencidas, la actual primero (`current: true`). Sin tokens.",
       auth: "required",
       responses: { 200: sessionsList("Sesiones"), ...sessionErrors(401) },
     }),
@@ -1038,9 +1038,9 @@ const agentPaths = {
       tag: "Agente",
       summary: "Conversar con el asistente",
       description:
-        "F8, DF43. El modelo (Groq) responde usando **herramientas** de solo lectura sobre nuestra base: `buscar_titulos` (con edad máxima y palabra clave), `detalle_titulo`, `mis_calificaciones`, `mis_listas`, `recomendar` y `titulos_parecidos` (DF63: a partir de títulos que nombra el usuario, con los motivos de cada uno) (hasta 5 vueltas por pedido). " +
+        "El modelo (Groq) responde usando **herramientas** de solo lectura sobre nuestra base: `buscar_titulos` (con edad máxima y palabra clave), `detalle_titulo`, `mis_calificaciones`, `mis_listas`, `recomendar` y `titulos_parecidos` (a partir de títulos que nombra el usuario, con los motivos de cada uno) (hasta 5 vueltas por pedido). " +
         "Las herramientas personales usan **siempre el usuario de la sesión**. " +
-        "La conversación **no se guarda**: el front manda el historial (hasta 20 mensajes de 2000 caracteres; el último, del usuario) y el backend se queda con los últimos 6 (DF64). Las respuestas del asistente pueden traer `titleIds` (los ids de las tarjetas que mostró) para que no se repitan recomendaciones (DF68). Sin streaming. " +
+        "La conversación **no se guarda**: el front manda el historial (hasta 20 mensajes de 2000 caracteres; el último, del usuario) y el backend se queda con los últimos 6. Las respuestas del asistente pueden traer `titleIds` (los ids de las tarjetas que mostró) para que no se repitan recomendaciones. Sin streaming. " +
         "Si Groq limita los tokens por minuto (429), espera el `retry-after` si es corto y reintenta una vez; si sigue limitando responde 503 con `Retry-After`. " +
         "Límite: **20 mensajes por minuto por usuario**.",
       auth: "required",
@@ -1126,7 +1126,7 @@ const swipePaths = {
       tag: "Deslizar",
       summary: "Próximo lote de tarjetas del Modo deslizar",
       description:
-        "F10, DF51, DF53 y DF70. **Personal y de todas las épocas:** con tu historial (lo que viste y cómo lo calificaste, tus reseñas, tus Me gusta, tu Quiero ver y tus listas) se puntúa lo que más se parece, y lo parecido a lo que calificaste con 2 o menos **resta**. Sin historial, o si no alcanza, salen los mejor puntuados de cualquier época (con póster y votos suficientes; `meta.personalized` lo dice). " +
+        "**Personal y de todas las épocas:** con tu historial (lo que viste y cómo lo calificaste, tus reseñas, tus Me gusta, tu Quiero ver y tus listas) se puntúa lo que más se parece, y lo parecido a lo que calificaste con 2 o menos **resta**. Sin historial, o si no alcanza, salen los mejor puntuados de cualquier época (con póster y votos suficientes; `meta.personalized` lo dice). " +
         "Solo títulos **ya estrenados** (hasta hoy en Argentina) y con al menos 300 votos si el dato existe. " +
         "**Diversidad y azar:** como mucho ~30 % del lote de una misma década y, con `type=all`, ni todo películas ni todo series; el orden tiene azar, así que dos pedidos seguidos no dan el mismo lote. Ya no importa estrenos de TMDB. " +
         "No vuelven los títulos con alguna marca tuya (La vi, Me gusta, Para ver, puntaje o reseña) ni los que están en cualquiera de tus listas. " +
@@ -1162,7 +1162,7 @@ const quizPaths = {
       tag: "¿Qué veo hoy?",
       summary: "Elegir qué ver según 3 respuestas",
       description:
-        "F10, DF54 y DF70. Un título **principal** y hasta 3 **alternativas** del catálogo (activos, con póster, ya estrenados y con votos suficientes). No guarda nada. **Tiene azar:** entre los mejores candidatos se elige con peso, así que dos pedidos iguales pueden dar otro principal (no más de 2 del mismo decenio). " +
+        "Un título **principal** y hasta 3 **alternativas** del catálogo (activos, con póster, ya estrenados y con votos suficientes). No guarda nada. **Tiene azar:** entre los mejores candidatos se elige con peso, así que dos pedidos iguales pueden dar otro principal (no más de 2 del mismo decenio). " +
         "**Ánimo** (`mood`, alcanza con uno de los géneros): `reir` = comedia; `emocionarme` = drama o romance; `accion` = acción, aventura, bélico o western; `intriga` = suspenso, misterio, crimen o terror; `otro_mundo` = ciencia ficción o fantasía. " +
         "**Tiempo** (`time`): en películas, `corto` hasta 105 min, `normal` 106 a 135 y `largo` más de 135; en series, `corto` 1 temporada, `normal` 2 o 3 y `largo` 4 o más. " +
         'De lo que cumple se toman los 150 de mejor puntaje y se puntúan contra tus gustos (con sesión: lo parecido a lo que te gustó suma y lo parecido a lo que calificaste mal resta; sin lo que ya viste o calificaste); sin sesión o sin historial pesa solo la calidad. `meta.because` dice por qué se eligió el principal (por ejemplo "Porque te gustó Prisoners"). ' +
@@ -1212,7 +1212,7 @@ const homePaths = {
       tag: "Inicio",
       summary: "Estrenos populares (carrusel grande)",
       description:
-        "F9, DF47. Lo más popular de TMDB entre lo **estrenado en los últimos 90 días** (películas por fecha de estreno, series por primera emisión), en es-MX, **intercalando** película y serie. Sin contenido adulto ni títulos sin imagen de fondo o sin sinopsis. " +
+        "Lo más popular de TMDB entre lo **estrenado en los últimos 90 días** (películas por fecha de estreno, series por primera emisión), en es-MX, **intercalando** película y serie. Sin contenido adulto ni títulos sin imagen de fondo o sin sinopsis. " +
         "Si en 90 días no se llega a 6, el rango se amplía a 180 y a 365. Lo que no está en el catálogo **se importa** (carga bajo demanda); los títulos dados de baja no salen. " +
         "La lista se guarda **en memoria 1 hora** por `type`. " +
         '**Respaldo:** si TMDB falla o tarda más de 8 s, responde igual 200 con las **destacadas** (`featured`, por puntaje) y `meta.source = "featured"` (se reintenta al minuto); si no, `"tmdb"`. `data` puede venir vacío si no hay destacadas.',
@@ -1249,7 +1249,7 @@ const homePaths = {
       tag: "Inicio",
       summary: "Tendencias de la semana",
       description:
-        'F9, DF46 y DF48. Fuente de la sección **"Tendencias de la semana"** del inicio, que la pide con `window=week`. Lo que es tendencia en TMDB en la semana (`week`) o en el día (`day`, el valor por defecto si no se manda `window`), en es-MX y en el orden de TMDB. Lo que no está en el catálogo **se importa** (carga bajo demanda); los títulos dados de baja no salen. ' +
+        'Fuente de la sección **"Tendencias de la semana"** del inicio, que la pide con `window=week`. Lo que es tendencia en TMDB en la semana (`week`) o en el día (`day`, el valor por defecto si no se manda `window`), en es-MX y en el orden de TMDB. Lo que no está en el catálogo **se importa** (carga bajo demanda); los títulos dados de baja no salen. ' +
         "La lista se guarda **en memoria 1 hora** por `window` y `type`. " +
         '**Respaldo:** si TMDB falla o tarda más de 8 s, responde igual 200 con las **destacadas** (`featured`, por puntaje) y `meta.source = "featured"` (se reintenta al minuto); con TMDB, `"tmdb"`. `data` puede venir vacío si no hay destacadas.',
       parameters: zodToQueryParams(tmdbTrendingQuerySchema, {
@@ -1289,7 +1289,7 @@ const homePaths = {
       tag: "Inicio",
       summary: "Recomendado para vos",
       description:
-        "F9, DF45 y DF70. Misma regla que el asistente, el Modo deslizar y ¿Qué veo hoy?: se arma el perfil de tus gustos (calificados con 4 o más, Me gusta, Quiero ver y títulos de tus listas; lo calificado con 2 o menos resta) y van primero los que más se parecen y que no viste (recomendadas de TMDB, director, palabras clave y géneros). Sin azar: el mismo historial da la misma lista. " +
+        "Misma regla que el asistente, el Modo deslizar y ¿Qué veo hoy?: se arma el perfil de tus gustos (calificados con 4 o más, Me gusta, Quiero ver y títulos de tus listas; lo calificado con 2 o menos resta) y van primero los que más se parecen y que no viste (recomendadas de TMDB, director, palabras clave y géneros). Sin azar: el mismo historial da la misma lista. " +
         "`basedOn` dice en qué se basó; sin nada que sirva de base viene vacío y `data` son los mejor puntuados que no viste. El usuario sale de la sesión.",
       auth: "required",
       parameters: HOME_PARAMS,
@@ -1306,7 +1306,7 @@ const homePaths = {
       tag: "Inicio",
       summary: "Tendencias en CineBox (últimos 7 días)",
       description:
-        "F9, DF45. Aggregation sobre las calificaciones **con puntaje**, visibles y creadas o cambiadas en los últimos 7 días: ordena los títulos activos por **cuántas personas** los puntuaron (varias temporadas cuentan una vez) y, a igualdad, por el promedio. " +
+        "Aggregation sobre las calificaciones **con puntaje**, visibles y creadas o cambiadas en los últimos 7 días: ordena los títulos activos por **cuántas personas** los puntuaron (varias temporadas cuentan una vez) y, a igualdad, por el promedio. " +
         "Si no alcanza para `limit`, **completa detrás con los mejor puntuados de TMDB** sin repetir: `meta.fromRatings` dice cuántos salen de la semana y `meta.filled` cuántos son relleno.",
       parameters: HOME_PARAMS,
       responses: {
@@ -1322,7 +1322,7 @@ const homePaths = {
       tag: "Inicio",
       summary: "Populares",
       description:
-        "F9, DF45. Títulos activos ordenados por la popularidad de TMDB **guardada en la base** (la escriben el import y `npm run resync:tmdb`): no llama a TMDB. Los que no la tienen (manuales) quedan al final, por puntaje. " +
+        "Títulos activos ordenados por la popularidad de TMDB **guardada en la base** (la escriben el import y `npm run resync:tmdb`): no llama a TMDB. Los que no la tienen (manuales) quedan al final, por puntaje. " +
         "TMDB mide películas y series con escalas distintas, así que **sin `type` se intercalan** (película, serie, película…).",
       parameters: HOME_PARAMS,
       responses: { 200: homeOk("Títulos populares", "HomeSection"), ...otherErrors(400) },
@@ -1385,7 +1385,7 @@ const communityPaths = {
       tag: "Comunidad",
       summary: "Reseñas recientes de la comunidad",
       description:
-        "F11, DF72. Calificaciones **con texto**, de la más nueva a la más vieja, de usuarios activos y de títulos activos. El texto se recorta a 280 caracteres (`truncated: true`; el entero está en el detalle del título) y `hasSpoilers` avisa si hay que taparlo. Filtro opcional `type`. Paginado con `page` y `limit` (hasta 50, 12 por defecto), como el resto de los listados. " +
+        "Calificaciones **con texto**, de la más nueva a la más vieja, de usuarios activos y de títulos activos. El texto se recorta a 280 caracteres (`truncated: true`; el entero está en el detalle del título) y `hasSpoilers` avisa si hay que taparlo. Filtro opcional `type`. Paginado con `page` y `limit` (hasta 50, 12 por defecto), como el resto de los listados. " +
         PRIVACY_NOTE,
       parameters: zodToQueryParams(communityReviewsQuerySchema, {
         page: "Página (desde 1)",
@@ -1411,7 +1411,7 @@ const communityPaths = {
       tag: "Comunidad",
       summary: "Listas públicas destacadas",
       description:
-        "F11, DF72. Solo listas **públicas y activas** con al menos un título visible, ordenadas por **cantidad de títulos** (los dados de baja no cuentan) y, a igualdad, por la **última vez que se tocaron**. Cada una trae su dueño, `itemsCount` y hasta 4 pósters (lo mismo que `GET /api/listas`). Las privadas nunca. " +
+        "Solo listas **públicas y activas** con al menos un título visible, ordenadas por **cantidad de títulos** (los dados de baja no cuentan) y, a igualdad, por la **última vez que se tocaron**. Cada una trae su dueño, `itemsCount` y hasta 4 pósters (lo mismo que `GET /api/listas`). Las privadas nunca. " +
         PRIVACY_NOTE,
       parameters: zodToQueryParams(communityListsQuerySchema, {
         page: "Página (desde 1)",
@@ -1431,7 +1431,7 @@ const communityPaths = {
       tag: "Comunidad",
       summary: "Ranking de críticos",
       description:
-        "F11, DF72. Usuarios con **al menos una reseña pública**, ordenados por **nivel** (DF41 y DF77: del más alto, Leyenda del cineclub, al más bajo, Espectador), después por **cantidad de reseñas**, luego por títulos vistos. Top 10 por defecto, hasta 20 con `limit`. Cada uno trae sus contadores (`watched`, `reviews`, `lists` públicas). " +
+        "Usuarios con **al menos una reseña pública**, ordenados por **nivel** (del más alto, Leyenda del cineclub, al más bajo, Espectador), después por **cantidad de reseñas**, luego por títulos vistos. Top 10 por defecto, hasta 20 con `limit`. Cada uno trae sus contadores (`watched`, `reviews`, `lists` públicas). " +
         PRIVACY_NOTE,
       parameters: zodToQueryParams(communityCriticsQuerySchema, {
         limit: "Cuántos críticos traer (1 a 20)",
@@ -1450,7 +1450,7 @@ const communityPaths = {
       tag: "Comunidad",
       summary: "Perfil público de un usuario",
       description:
-        "F11, DF72. Nombre, @usuario, foto, nivel, fecha de alta, contadores (`watched`, `reviews`, `lists` públicas), sus **últimas 10 reseñas** y sus **listas públicas** (hasta 12). **404** si no existe, se eliminó o está dado de baja (el mismo mensaje en los tres casos). " +
+        "Nombre, @usuario, foto, nivel, fecha de alta, contadores (`watched`, `reviews`, `lists` públicas), sus **últimas 10 reseñas** y sus **listas públicas** (hasta 12). **404** si no existe, se eliminó o está dado de baja (el mismo mensaje en los tres casos). " +
         PRIVACY_NOTE,
       parameters: [
         pathParam(
@@ -1492,7 +1492,7 @@ const communityPaths = {
       tag: "Comunidad",
       summary: "Resumen de la comunidad para el inicio",
       description:
-        "F11, DF72. En **un solo pedido**: las 6 reseñas más recientes, las 4 listas destacadas y los 5 primeros críticos (las mismas reglas que los tres listados de `/api/comunidad`). Sin parámetros. " +
+        "En **un solo pedido**: las 6 reseñas más recientes, las 4 listas destacadas y los 5 primeros críticos (las mismas reglas que los tres listados de `/api/comunidad`). Sin parámetros. " +
         PRIVACY_NOTE,
       responses: {
         200: {
@@ -1539,7 +1539,7 @@ const miscPaths = {
       tag: "Perfil",
       summary: "Resumen de mi perfil: contadores y nivel",
       description:
-        "F7, DF41. Lo que arma el encabezado de `/perfil` en una sola llamada: desde cuándo es miembro, los contadores y el nivel. " +
+        "Lo que arma el encabezado de `/perfil` en una sola llamada: desde cuándo es miembro, los contadores y el nivel. " +
         "Todo se calcula con calificaciones y listas que ya existen, solo de títulos activos. " +
         "El nivel sale de los **títulos vistos**: Espectador (0), Espectador curioso (10), Aficionado (50), Entusiasta (100), Crítico (200), Experto (350), Cinéfilo (550), Cinéfilo experimentado (800), Cinéfilo veterano (1200) y Leyenda del cineclub (1800).",
       auth: "required",
@@ -1551,7 +1551,7 @@ const miscPaths = {
       tag: "Perfil",
       summary: "Subir o cambiar mi foto de perfil",
       description:
-        "F7, DF38. `multipart/form-data` con la imagen en el campo `avatar`: JPG, PNG o WEBP (se verifica por el contenido, no solo por la extensión), de hasta 2 MB. " +
+        "`multipart/form-data` con la imagen en el campo `avatar`: JPG, PNG o WEBP (se verifica por el contenido, no solo por la extensión), de hasta 2 MB. " +
         "Se sube a Cloudflare R2 con la clave `avatars/<userId>/<uuid>.<ext>` y en la base se guarda **solo la URL pública** (`user.image`). " +
         "Si la foto anterior era nuestra, se borra de R2; una de Google o GitHub no se toca.",
       auth: "required",
@@ -1582,7 +1582,7 @@ const miscPaths = {
       tag: "Perfil",
       summary: "Quitar mi foto de perfil",
       description:
-        "Deja `user.image` en null (el front vuelve a mostrar la inicial, DF33). Si la foto era nuestra, se borra de R2; una de Google o GitHub solo se desvincula. Sin foto, 204 igual.",
+        "Deja `user.image` en null (el front vuelve a mostrar la inicial). Si la foto era nuestra, se borra de R2; una de Google o GitHub solo se desvincula. Sin foto, 204 igual.",
       auth: "required",
       responses: { 204: ok("Foto quitada"), ...otherErrors(401) },
     }),
@@ -1840,7 +1840,7 @@ const authPaths = {
       tag: "Autenticación",
       summary: "Editar mi perfil",
       description:
-        "La foto (`image`) no se cambia por acá: 400 `USE_AVATAR_API`, se usa `/api/perfil/avatar` (DF38).",
+        "La foto (`image`) no se cambia por acá: 400 `USE_AVATAR_API`, se usa `/api/perfil/avatar`.",
       auth: "required",
       parameters: [body(obj({ name: s(), username: s(), firstName: s(), lastName: s() }))],
       responses: {
@@ -2056,7 +2056,7 @@ const authPaths = {
     post: op({
       tag: "Administración de usuarios",
       summary: "Eliminar a un usuario (definitivo)",
-      description: `Borra el usuario, sus sesiones y cuentas, y sus listas privadas. Sus calificaciones y listas públicas quedan como "Usuario eliminado" (DF36). ${ADMIN_ONLY_USER}`,
+      description: `Borra el usuario, sus sesiones y cuentas, y sus listas privadas. Sus calificaciones y listas públicas quedan como "Usuario eliminado". ${ADMIN_ONLY_USER}`,
       auth: "required",
       parameters: [userIdBody],
       responses: {
@@ -2081,7 +2081,7 @@ export const swaggerSpec = {
     title: "CineBox API",
     version: "1.0.0",
     description: [
-      "API REST de CineBox (TP Final de Metodologías y Desarrollos Web, UAI): títulos, calificaciones y listas.",
+      "API REST de CineBox: catálogo de películas y series, calificaciones y reseñas, listas, recomendaciones y un asistente conversacional.",
       "",
       '**Sesión:** la maneja Better Auth con una cookie. Abrí esta página desde la URL del **front** (en local `http://localhost:5173/api/docs`, en producción `https://tp2-peliculas.onrender.com/api/docs`) e iniciá sesión en la app o con `POST /api/auth/sign-in/email` acá mismo: el navegador manda la cookie solo en cada "Try it out".',
       "",
@@ -2105,37 +2105,37 @@ export const swaggerSpec = {
     },
   },
   tags: [
-    { name: "Títulos", description: "Modelo 1: películas y series (TMDB y altas manuales)" },
+    { name: "Títulos", description: "Catálogo de películas y series (TMDB y altas manuales)" },
     {
       name: "Calificaciones",
-      description: "Modelo 2: puntaje, La vi, Me gusta, Para ver y reseñas",
+      description: "Puntaje, La vi, Me gusta, Para ver y reseñas",
     },
-    { name: "Listas", description: "Modelo 3: listas públicas y privadas de títulos" },
+    { name: "Listas", description: "Listas públicas y privadas de títulos" },
     {
       name: "Inicio",
       description:
-        "Secciones de la home (F9). Las destacadas (featured) son el respaldo de los estrenos y de las tendencias de la semana",
+        "Secciones de la home. Las destacadas (featured) son el respaldo de los estrenos y de las tendencias de la semana",
     },
     {
       name: "Deslizar",
       description:
-        "Modo deslizar (F10): el mazo de tarjetas. Las marcas se guardan como calificaciones",
+        "Modo deslizar: el mazo de tarjetas. Las marcas se guardan como calificaciones",
     },
-    { name: "¿Qué veo hoy?", description: "El cuestionario de 3 preguntas (F10). No guarda nada" },
+    { name: "¿Qué veo hoy?", description: "El cuestionario de 3 preguntas. No guarda nada" },
     {
       name: "Comunidad",
       description:
-        "Reseñas recientes, listas destacadas, ranking de críticos y perfiles públicos (DF72). Todo público y de solo lectura; nunca devuelve email, rol ni listas privadas",
+        "Reseñas recientes, listas destacadas, ranking de críticos y perfiles públicos. Todo público y de solo lectura; nunca devuelve email, rol ni listas privadas",
     },
     { name: "TMDB", description: "Búsqueda e import desde The Movie Database" },
     {
       name: "Sesiones",
-      description: "Las propias y, para el admin, las de otro usuario (F6). Sin tokens",
+      description: "Las propias y, para el admin, las de otro usuario. Sin tokens",
     },
     { name: "Perfil" },
     {
       name: "Agente",
-      description: "Asistente conversacional con Groq y herramientas sobre nuestra base (F8)",
+      description: "Asistente conversacional con Groq y herramientas sobre nuestra base",
     },
     {
       name: "Autenticación",

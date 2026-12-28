@@ -91,7 +91,7 @@ export const definitions: Record<string, SwaggerSchema> = {
     {
       id: str("Id del usuario de Better Auth"),
       name: nullableStr(
-        'null si el usuario se eliminó (el front muestra "Usuario eliminado", DF36)',
+        'null si el usuario se eliminó (el front muestra "Usuario eliminado")',
       ),
       username: nullableStr("null si se eliminó o es una cuenta social sin username"),
       image: nullableStr("URL de la foto, si tiene"),
@@ -113,13 +113,13 @@ export const definitions: Record<string, SwaggerSchema> = {
           example: "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
         }),
         providerId: int(
-          "Id de la plataforma en TMDB (DF74). Lo completa `npm run resync:tmdb`; los altas manuales y los títulos sin resincronizar no lo tienen",
+          "Id de la plataforma en TMDB. Lo completa `npm run resync:tmdb`; los altas manuales y los títulos sin resincronizar no lo tienen",
         ),
         homepage: {
           type: "string",
           "x-nullable": true,
           description:
-            "Home de la plataforma en Argentina (DF74), de la tabla `lib/streaming-platforms`. Solo lectura: se calcula a partir de `providerId`. null si la plataforma no está en la tabla o el título no tiene `providerId`. Es el respaldo del link: el que abre el título es `watchLink`",
+            "Home de la plataforma en Argentina, de la tabla `lib/streaming-platforms`. Solo lectura: se calcula a partir de `providerId`. null si la plataforma no está en la tabla o el título no tiene `providerId`. Es el respaldo del link: el que abre el título es `watchLink`",
           example: "https://www.netflix.com/ar/",
         },
       }),
@@ -128,7 +128,7 @@ export const definitions: Record<string, SwaggerSchema> = {
       type: "string",
       "x-nullable": true,
       description:
-        'Página "dónde ver" de TMDB para Argentina (DF74): `results.AR.link` de `watch/providers`, ej. `https://www.themoviedb.org/movie/157336-interstellar/watch?locale=AR`. Desde ahí cada plataforma lleva directo al título. TMDB no da links directos por plataforma (los datos son de JustWatch). null si TMDB no tiene datos de Argentina o es un alta manual. Lo completa el import y `npm run resync:tmdb`; el PUT del admin no lo borra',
+        'Página "dónde ver" de TMDB para Argentina: `results.AR.link` de `watch/providers`, ej. `https://www.themoviedb.org/movie/157336-interstellar/watch?locale=AR`. Desde ahí cada plataforma lleva directo al título. TMDB no da links directos por plataforma (los datos son de JustWatch). null si TMDB no tiene datos de Argentina o es un alta manual. Lo completa el import y `npm run resync:tmdb`; el PUT del admin no lo borra',
       example: "https://www.themoviedb.org/movie/157336-interstellar/watch?locale=AR",
     },
     popularity: {
@@ -137,40 +137,40 @@ export const definitions: Record<string, SwaggerSchema> = {
     },
     tmdbVotes: {
       type: "integer",
-      description: "Votos detrás de `tmdbRating` (solo lectura; DF63)",
+      description: "Votos detrás de `tmdbRating` (solo lectura)",
       example: 36500,
     },
     certification: {
       type: "string",
       description:
-        'Clasificación por edad tal como la da TMDB, de Argentina o, si no hay, de Estados Unidos (solo lectura; DF63). Ej.: "+13", "PG-13", "TV-14"',
+        'Clasificación por edad tal como la da TMDB, de Argentina o, si no hay, de Estados Unidos (solo lectura). Ej.: "+13", "PG-13", "TV-14"',
       example: "PG-13",
     },
     minAge: {
       type: "integer",
       "x-nullable": true,
       description:
-        "Edad mínima normalizada de `certification` (solo lectura; DF63): 0 (ATP, G, TV-Y), 7, 10 (PG), 13, 14, 16, 17 (R, TV-MA) o 18. null = sin clasificación",
+        "Edad mínima normalizada de `certification` (solo lectura): 0 (ATP, G, TV-Y), 7, 10 (PG), 13, 14, 16, 17 (R, TV-MA) o 18. null = sin clasificación",
       example: 13,
     },
     keywords: {
       type: "array",
       items: { type: "string" },
-      description: "Palabras clave de la trama, en inglés, hasta 15 (solo lectura; DF63)",
+      description: "Palabras clave de la trama, en inglés, hasta 15 (solo lectura)",
       example: ["space", "time travel", "black hole"],
     },
     similarTmdbIds: {
       type: "array",
       items: { type: "integer" },
       description:
-        "Ids de TMDB de los títulos parecidos (del mismo tipo), hasta 10 (solo lectura; DF63). Los completa `npm run resync:tmdb`",
+        "Ids de TMDB de los títulos parecidos (del mismo tipo), hasta 10 (solo lectura). Los completa `npm run resync:tmdb`",
       example: [157336, 27205],
     },
     alternativeTitles: {
       type: "array",
       items: { type: "string" },
       description:
-        'Otros nombres del título (títulos alternativos de TMDB para US, GB, AR, MX y ES, sin repetir el título ni el original), hasta 10; solo lectura (DF68). Sirven para encontrarlo por nombre (`seven` → "Se7en"). Los completa `npm run resync:tmdb`',
+        'Otros nombres del título (títulos alternativos de TMDB para US, GB, AR, MX y ES, sin repetir el título ni el original), hasta 10; solo lectura. Sirven para encontrarlo por nombre (`seven` → "Se7en"). Los completa `npm run resync:tmdb`',
       example: ["Seven"],
     },
     ...softDelete,
@@ -302,7 +302,7 @@ export const definitions: Record<string, SwaggerSchema> = {
             }),
             text: str('Frase lista para mostrar, por ejemplo "Porque te gustó Prisoners"'),
           },
-          "Por qué se eligió el principal (DF70)",
+          "Por qué se eligió el principal",
         ),
         "x-nullable": true,
         description:
@@ -317,7 +317,7 @@ export const definitions: Record<string, SwaggerSchema> = {
       rangeDays: {
         type: "integer",
         "x-nullable": true,
-        description: "Ya no se usa (DF70, antes el rango de estreno más amplio): siempre null",
+        description: "Ya no se usa (antes el rango de estreno más amplio): siempre null",
       },
       personalized: {
         type: "boolean",
@@ -439,7 +439,7 @@ export const definitions: Record<string, SwaggerSchema> = {
           "Los títulos que nombra la respuesta, en orden. Solo salen títulos que devolvieron las herramientas",
       },
     },
-    "Respuesta del asistente (F8, DF43)",
+    "Respuesta del asistente",
   ),
 
   ProfileSummary: object(
@@ -476,10 +476,10 @@ export const definitions: Record<string, SwaggerSchema> = {
             "0 a 100: avance dentro del nivel actual hacia el siguiente (100 en el último)",
           ),
         },
-        "Nivel por títulos vistos (DF41, escala de DF77): Espectador 0, Espectador curioso 10, Aficionado 50, Entusiasta 100, Crítico 200, Experto 350, Cinéfilo 550, Cinéfilo experimentado 800, Cinéfilo veterano 1200, Leyenda del cineclub 1800",
+        "Nivel por títulos vistos (escala de 10 niveles): Espectador 0, Espectador curioso 10, Aficionado 50, Entusiasta 100, Crítico 200, Experto 350, Cinéfilo 550, Cinéfilo experimentado 800, Cinéfilo veterano 1200, Leyenda del cineclub 1800",
       ),
     },
-    "Encabezado del perfil: miembro desde, contadores y nivel (F7, DF41)",
+    "Encabezado del perfil: miembro desde, contadores y nivel",
   ),
 
   ListSummary: object(
@@ -509,7 +509,7 @@ export const definitions: Record<string, SwaggerSchema> = {
       itemsCount: int(),
       active: bool(),
     },
-    "Lista PRIVADA de otro usuario en la moderación de un admin (DF35): solo lo mínimo",
+    "Lista PRIVADA de otro usuario en la moderación de un admin: solo lo mínimo",
   ),
 
   ListItem: object({
@@ -656,7 +656,7 @@ export const definitions: Record<string, SwaggerSchema> = {
       image: nullableStr("URL de la foto, si tiene"),
       level: ref("CommunityLevel"),
     },
-    "Usuario público con su nivel (DF41, por títulos vistos). Nunca el email, el rol ni las sesiones",
+    "Usuario público con su nivel (por títulos vistos). Nunca el email, el rol ni las sesiones",
   ),
 
   CommunityReview: object(
