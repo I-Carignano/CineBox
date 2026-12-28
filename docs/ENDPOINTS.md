@@ -1,6 +1,6 @@
 # Endpoints de la API
 
-Referencia completa de los endpoints propios de la API de CineBox y de los de autenticación (Better Auth) que usa la app. La misma información, ejecutable con "Try it out", está en Swagger 2.0: `/api/docs` ([producción](https://tp2-peliculas.onrender.com/api/docs)). El resumen está en el [README](../README.md#7-api-endpoints-y-swagger).
+Referencia completa de los endpoints propios de la API de CineBox y de los de autenticación (Better Auth) que usa la app. La misma información, ejecutable con "Try it out", está en Swagger 2.0: `/api/docs` ([producción](https://tp2-peliculas.onrender.com/api/docs)). Una vista general del proyecto está en el [README](../README.md).
 
 Base: `/api`. Los errores responden con el formato `{ success: false, error: { message, details? } }` (los de Better Auth, en `/api/auth/*`, con `{ code, message }`). Los listados devuelven `{ data, meta }` con `meta = { total, page, limit, totalPages }`. Códigos: 201 creado, 204 sin contenido, 400 validación, 401 sin sesión, 403 sin permisos, 404 inexistente.
 
@@ -75,3 +75,33 @@ Base: `/api`. Los errores responden con el formato `{ success: false, error: { m
 Filtros de `/api/titulos` (todos opcionales y combinables): `page` y `limit` (de 1 a 60; 24 por defecto), `search` (título o título original, sin distinguir mayúsculas ni tildes), `type` (`movie` o `series`), `genre` (uno o varios separados por coma, ej.: `accion,comedia`), `yearFrom` y `yearTo` (año de estreno), `provider` (plataforma en Argentina, ej.: `Netflix`) y `featured` (`true` o `false`). Orden: `sort` (`popular` por defecto, `puntaje`, `recientes` —los estrenos más nuevos primero, solo lo ya estrenado hasta hoy (hora de Argentina)— o `titulo`) o, como antes, `sortBy` (`createdAt`, `title`, `releaseDate`, `tmdbRating`) con `sortOrder`; no se mezclan. Los valores para armar los filtros salen de `GET /api/titulos/filtros`. Solo para admin: `estado` (`activas`, `inactivas` o `todas`; por defecto `activas`; para cualquier otro rol se ignora). Un valor inválido da 400. La baja física se pide con `?permanente=true`.
 
 El recurso `/api/peliculas` del TP2 se sacó (DF65): el front usa solo `/api/titulos` (F3) y las direcciones viejas `/peliculas` y `/peliculas/:id` del front redirigen a `/titulos`.
+
+## Autenticación (Better Auth)
+
+Los maneja Better Auth y no un controlador propio; están documentados en la sección **Autenticación** de Swagger.
+
+| Método | Ruta | Rol | Qué hace |
+|---|---|---|---|
+| POST | `/api/auth/sign-up/email` | Público | Registro con email y contraseña (nombre, apellido y @usuario) |
+| POST | `/api/auth/sign-in/email` | Público | Ingreso con email y contraseña |
+| POST | `/api/auth/sign-in/social` | Público | Inicio del ingreso con Google o GitHub |
+| GET | `/api/auth/callback/{provider}` | Público | Vuelta del proveedor (`google` o `github`) |
+| POST | `/api/auth/sign-out` | Logueado | Cierra la sesión |
+| GET | `/api/auth/get-session` | Público | Sesión actual (o `null`) |
+| POST | `/api/auth/change-password` | Logueado | Cambia la contraseña |
+| * | `/api/auth/admin/*` | admin, superadmin | Usuarios y roles (listar, cambiar rol, dar de baja, reactivar y eliminar), con las restricciones de [`PERMISOS.md`](PERMISOS.md) |
+
+## Swagger
+
+La especificación **Swagger 2.0** la sirve el backend: `GET /api/docs` (Swagger UI) y `GET /api/docs/swagger.json`. Tiene las 55 rutas propias de la API y 16 operaciones de Better Auth, agrupadas por sección.
+
+| Entorno | Swagger UI | JSON |
+|---|---|---|
+| Local | <http://localhost:5173/api/docs> (con backend y frontend corriendo) | <http://localhost:5173/api/docs/swagger.json> |
+| Producción | <https://tp2-peliculas.onrender.com/api/docs> | <https://tp2-peliculas.onrender.com/api/docs/swagger.json> |
+
+Para probar con "Try it out" los endpoints con candado, abrir Swagger desde la URL del **frontend** e iniciar sesión antes, en la aplicación o con `POST /api/auth/sign-in/email` desde el mismo Swagger: la sesión es una cookie de Better Auth y el navegador la envía solo en el mismo dominio.
+
+## Asistente
+
+`POST /api/agente/chat` (con sesión): un modelo de Groq responde con herramientas de solo lectura sobre los servicios de la API: busca por nombre, género, tipo, años y edad, cuenta de qué trata un título, muestra las calificaciones y listas del usuario, recomienda sin repetir lo ya visto y encuentra títulos parecidos. No crea ni modifica datos y la conversación no se guarda. En local requiere `GROQ_API_KEY`; el plan gratuito de Groq tiene un tope por minuto y por día.

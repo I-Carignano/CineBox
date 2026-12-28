@@ -1,5 +1,5 @@
 // Cliente de Cloudflare R2 (F7, DF38): almacenamiento de objetos compatible con S3, así que se usa el SDK de AWS
-// apuntando al endpoint de la cuenta. En Mongo se guarda SOLO la URL pública (consigna); el archivo vive en R2.
+// apuntando al endpoint de la cuenta. En Mongo se guarda SOLO la URL pública; el archivo vive en R2.
 // Las 5 variables se validan al arrancar: si falta alguna (o R2_PUBLIC_URL no es una URL), R2 queda desactivado,
 // la subida responde 503 y el resto de la app anda igual. Nunca se loguean los valores, solo los nombres.
 import {

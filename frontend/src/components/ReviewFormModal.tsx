@@ -1,4 +1,4 @@
-// Alta y edición de una reseña (calificación) desde el panel de admin (DF60, consigna §4.4 y §6.5).
+// Alta y edición de una reseña (calificación) desde el panel de admin (DF60).
 // El título se elige con el selector de pósters (TitlePicker, DF62): una tarjeta con el póster y el nombre, y el botón
 // "Elegir título" / "Cambiar título". Si es una serie, después se elige la temporada (o "Serie completa").
 //   - Nueva: título, temporada, puntaje, reseña y marcas. POST /calificaciones, SIEMPRE a nombre del admin (DF59). Si ya

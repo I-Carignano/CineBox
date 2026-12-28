@@ -1,8 +1,8 @@
-# SPEC — CineBox (TP Final)
+# SPEC — CineBox
 
-> **Estado al cierre del TP2.** Evoluciona según [`docs/PLAN_FINAL.md`](PLAN_FINAL.md); cada fase actualiza las secciones que toca.
+> **Estado actual del sistema.** Se actualiza con cada cambio. Las decisiones están en [`DECISIONES.md`](DECISIONES.md) y lo que falta, en [`ROADMAP.md`](ROADMAP.md).
 
-Especificación técnica del sistema. Si algo de acá contradice a [`CONSIGNA_FINAL.md`](CONSIGNA_FINAL.md), **gana la consigna**: avisar y corregir este archivo. La consigna y el plan del TP2 quedaron como historia en [`docs/tp2/`](tp2/).
+Especificación técnica del sistema: lo que está implementado hoy (modelos, endpoints, formato de errores y rutas del frontend). Los modelos, los endpoints y los permisos también están resumidos en [`MODELOS.md`](MODELOS.md), [`ENDPOINTS.md`](ENDPOINTS.md) y [`PERMISOS.md`](PERMISOS.md).
 
 ## 1. Qué es la app
 
@@ -16,9 +16,9 @@ Catálogo de películas full stack.
 - **Calificaciones (F4, DF09):** cualquier usuario logueado marca "La vi", "Me gusta", "Para ver", puntúa (0,5 a 5) y reseña títulos (o una temporada de una serie); edita y borra **solo las suyas** (403 sobre ajenas). El admin y el superadmin **crean las suyas** (contenido editorial de CineBox, DF59) y **modifican y moderan todas**: editar, ocultar (baja lógica), restaurar y borrar (baja física). Ver §3d.
 - **Perfil completo obligatorio (F8e):** con sesión y sin nombre de usuario (cuentas sociales), todas las rutas redirigen a `/completar-perfil`.
 
-> **Desvío aprobado de la consigna.** La consigna dice "user: solo puede leer" y "escritura con `requireRole("admin")`". El profe aprobó (respuesta a P03: "Sí") este esquema, en el que el `user` también escribe sobre lo suyo. Conviene guardar esa respuesta (captura o mail) por si hace falta mostrarla; el README (F11) lo aclara.
+> **Permisos del `user`.** El `user` no solo lee: también escribe sobre lo suyo (sus calificaciones y listas). El catálogo es solo del admin.
 
-> **Reemplazado en el TP Final (backend en F1, PR `fix/f1-permisos-backend`).** Este desvío del TP2 (el `user` crea películas) queda reemplazado por **DF08/DF09**: los **Títulos son solo del admin** (el `user` recibe 403 al escribir) y el `user` escribe **solo sus propias calificaciones y listas** (F4/F5). Las películas que cargaron users en el TP2 quedan en el catálogo con su `createdBy` histórico (DF26). Ver `docs/DECISIONES.md`, `docs/PLAN_FINAL.md` §1–2 y los acuerdos con el docente en `docs/CONSIGNA_FINAL.md`.
+> **Reemplazado en el TP Final (backend en F1, PR `fix/f1-permisos-backend`).** El esquema anterior de la primera versión (el `user` crea películas) quedó reemplazado por **DF08/DF09**: los **Títulos son solo del admin** (el `user` recibe 403 al escribir) y el `user` escribe **solo sus propias calificaciones y listas** (F4/F5). Las películas que cargaron usuarios en la primera versión quedan en el catálogo con su `createdBy` histórico (DF26). Ver `docs/DECISIONES.md`.
 
 ## 2. Stack y versiones
 
@@ -33,11 +33,11 @@ Las mismas del repo de la materia a noviembre de 2026. No cambiar versiones mayo
 | Base | MongoDB Atlas (una base para dev y otra para prod en el mismo cluster) |
 | Deploy | Render: backend como Web Service, frontend como Static Site |
 
-**No se usan:** `cors`, `cookie-parser`, `jsonwebtoken`, `bcrypt` (auth hecha a mano), ni LangChain: el asistente de F8 llama a la API de Groq directamente (DF43), no como las clases 14–15.
+**No se usan:** `cors`, `cookie-parser`, `jsonwebtoken`, `bcrypt` (auth hecha a mano), ni LangChain: el asistente llama a la API de Groq directamente con `fetch` (DF43).
 
 ## 3. Entidad `Movie` (histórica: sin endpoints desde DF65)
 
-El código va en inglés, como en el repo del profe (`Movie`, `movies.service.ts`). El recurso `/api/peliculas` se sacó en el cierre (DF65): el modelo queda solo para la migración a `Title` (`npm run migrate:titulos`) y el seed.
+El código va en inglés (`Movie`, `movies.service.ts`). El recurso `/api/peliculas` se sacó en el cierre (DF65): el modelo queda solo para la migración a `Title` (`npm run migrate:titulos`) y el seed.
 
 | Campo | Tipo Mongoose | Zod (crear) | Reglas |
 |---|---|---|---|
@@ -327,7 +327,7 @@ La forma de la respuesta no cambió (`total`, `page`, `limit`, `totalPages`). Un
 
 ### 4.3 Formato de errores
 
-Uno solo en toda la API (el repo del profe mezcla dos):
+Uno solo en toda la API:
 
 ```json
 { "success": false, "error": { "message": "Texto claro en español", "details": { "title": ["El título es obligatorio"] } } }
@@ -359,7 +359,7 @@ router.patch("/:id/restaurar", onlyAdmin, restoreMovie);
 
 **Permisos de películas (DF08, F1).** Como en la clase (`requireRole("admin")`): sin sesión → **401** (`authMiddleware`); con sesión y rol `user` → **403** (`requireRole`), antes de validar el body o buscar la película; admin y superadmin → validación (400) → 404 si no existe → modificar. El permiso depende **solo del rol**: no hay regla de dueño (se borró `lib/ownership.ts`). `createdBy` se sigue guardando como dato de quién la cargó (el `author` de las respuestas). GET, QUERY y GET `/:id` son públicos con `optionalAuth` (leen la sesión si existe, sin exigirla) solo para saber si quien pide es admin (`isAdmin` de `lib/roles.ts`) y puede ver inactivas.
 
-**Baja lógica y física (DF10, DF27, F1).** Toda la lógica vive en el service: `listMovies(input, canSeeInactive)` arma el filtro de estado (`activas` = `{ active: { $ne: false } }`, `inactivas` = `{ active: false }`, `todas` = sin filtro) junto con los demás filtros, así la paginación cuenta bien; `findMovieById(id, includeInactive)`; `deactivateMovie`, `restoreMovie` y `deleteMovie` (física). Las rutas de escritura buscan **incluyendo** las inactivas (el admin puede editar, restaurar o borrar definitivamente una dada de baja). El repo del profe no tiene baja lógica (su DELETE es físico), por eso se sigue DF27.
+**Baja lógica y física (DF10, DF27, F1).** Toda la lógica vive en el service: `listMovies(input, canSeeInactive)` arma el filtro de estado (`activas` = `{ active: { $ne: false } }`, `inactivas` = `{ active: false }`, `todas` = sin filtro) junto con los demás filtros, así la paginación cuenta bien; `findMovieById(id, includeInactive)`; `deactivateMovie`, `restoreMovie` y `deleteMovie` (física). Las rutas de escritura buscan **incluyendo** las inactivas (el admin puede editar, restaurar o borrar definitivamente una dada de baja). La baja lógica sigue DF27.
 
 | | `user` | `admin` | `superadmin` |
 |---|---|---|---|
@@ -531,7 +531,7 @@ Backend de los links de plataformas del detalle (el front los usa en otro PR). *
 
 ## 5. Better Auth (backend)
 
-`src/lib/auth.ts`, basado en el del profe:
+`src/lib/auth.ts`:
 
 - `baseURL: requireEnv("BETTER_AUTH_URL")`: es la URL **del front**.
 - `database: mongodbAdapter(client.db(), { client })`.
@@ -637,7 +637,7 @@ Un modal de **pantalla completa** (en celular ocupa todo; desde 640 px, una caja
 - Mensajes de login y registro (F1, `schemas/auth.schema.ts`): un campo **vacío** dice "… es obligatorio" ("El email es obligatorio", "La contraseña es obligatoria", "El nombre de usuario es obligatorio", "El nombre es obligatorio", "El apellido es obligatorio"; la confirmación, "Repetí la contraseña"); con texto inválido, el motivo ("El email no tiene un formato válido", "al menos N caracteres", etc.).
 - Schemas del front espejan los del back (mismas reglas y mensajes).
 - Filtros del listado sincronizados con la URL (`useSearchParams`): así se pueden compartir y sobreviven al F5.
-- Logout (F1): `signOut()` y después `window.location.replace("/")`, al inicio (consigna 4.4). La recarga completa reinicia `useSession` y la caché de RTK Query. Lo mismo en el "Cerrar sesión" de `/completar-perfil`.
+- Logout (F1): `signOut()` y después `window.location.replace("/")`, al inicio. La recarga completa reinicia `useSession` y la caché de RTK Query. Lo mismo en el "Cerrar sesión" de `/completar-perfil`.
 - Tailwind v4 con `@theme` (colores de marca propios). Responsive mobile-first. Estados de carga, vacío y error en cada pantalla.
 
 ### 6.3 `vite.config.ts`

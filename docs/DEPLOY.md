@@ -132,7 +132,7 @@ npm run seed
 - Verificá en la salida la línea `[seed] base de datos: <nombre>`: tiene que ser la de producción y no la de desarrollo.
 - Para que no quede la URI en el historial de Git Bash, podés anteponer un espacio al comando (según la config de `HISTCONTROL`) o borrar la línea después.
 - Se puede correr más de una vez: a los usuarios existentes les actualiza datos y rol, las películas del seed se insertan solo si no existe una con ese título (nunca duplica ni toca las que cargaron los usuarios) y a las que ya existen solo se les sincroniza el póster. El final de la salida resume `películas nuevas: N, pósters actualizados: M`.
-- Los emails y contraseñas de prueba que elijas acá son los que van al README (sección "Usuarios de prueba"). Usá contraseñas de prueba, no reales: van a figurar en el README.
+- Los emails y contraseñas del seed los elegís vos: no se publican en el repositorio ni en el README. Usá valores de prueba, nunca reales.
 
 ## 5. Checklist de verificación
 
