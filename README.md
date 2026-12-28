@@ -1,24 +1,23 @@
-<p align="center">
+<h1 align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="frontend/public/brand/logo-cinebox-dark-bg.png" />
     <img src="frontend/public/brand/logo-cinebox-light-bg.png" alt="CineBox" width="360" />
   </picture>
+</h1>
+
+<p align="center">
+  Aplicación web full stack para descubrir, calificar y organizar películas y series, con recomendaciones personales y un asistente conversacional que consulta el catálogo y las calificaciones y listas del propio usuario.
 </p>
 
-# CineBox
+<p align="center">
+  <a href="https://tp2-peliculas.onrender.com" title="Abrir la demo en vivo"><img src="docs/botones/demo.svg" alt="Ver demo" title="Abrir la demo en vivo" height="48"></a>&nbsp;
+  <a href="https://tp2-peliculas.onrender.com/api/docs" title="Ver la documentación de la API"><img src="docs/botones/api.svg" alt="API en Swagger" title="Ver la documentación de la API" height="48"></a>&nbsp;
+  <a href="LICENSE" title="Leer la licencia MIT"><img src="docs/botones/licencia.svg" alt="Licencia MIT" title="Leer la licencia MIT" height="48"></a>
+</p>
 
-Aplicación web full stack para descubrir, calificar y organizar películas y series, con recomendaciones personales y un asistente conversacional que consulta el catálogo y las calificaciones y listas del propio usuario.
-
-![Node](https://img.shields.io/badge/Node-22-339933?logo=nodedotjs&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
-![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
-![Express](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)
-![MongoDB](https://img.shields.io/badge/MongoDB-Atlas-47A248?logo=mongodb&logoColor=white)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind-4-06B6D4?logo=tailwindcss&logoColor=white)
-[![Licencia: MIT](https://img.shields.io/badge/Licencia-MIT-yellow.svg)](LICENSE)
-
-- **Demo:** <https://tp2-peliculas.onrender.com>
-- **API (Swagger 2.0):** <https://tp2-peliculas.onrender.com/api/docs>
+<p align="center">
+  <img src="https://skillicons.dev/icons?i=ts,react,vite,redux,tailwind,nodejs,express,mongodb&theme=dark" alt="TypeScript, React, Vite, Redux Toolkit, Tailwind CSS, Node.js, Express y MongoDB">
+</p>
 
 > La demo corre en el plan gratuito de Render: si nadie la usó en los últimos ~15 minutos, el backend está dormido y **la primera carga puede tardar cerca de 50 segundos**.
 

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="48" viewBox="0 0 192 48" role="img" aria-label="API Swagger">
+  <rect x="2" y="2" width="188" height="44" rx="22" fill="#111111" stroke="#E8AD33" stroke-width="1.5"/>
+  <circle cx="168" cy="24" r="15" fill="#E8AD33"/>
+  <path d="M163 29l9-9M165 19.5h7.5v7.5" fill="none" stroke="#111111" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M25 18l-6 6 6 6M33 18l6 6-6 6" fill="none" stroke="#E8AD33" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="49" y="29.5" fill="#F5F5F5" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="15" font-weight="600">API <tspan fill="#E8AD33">Swagger</tspan></text>
+</svg>
